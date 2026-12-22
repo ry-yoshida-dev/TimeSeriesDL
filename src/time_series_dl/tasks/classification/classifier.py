@@ -6,12 +6,13 @@ from typing import Final, Self, cast
 
 import numpy as np
 import torch
+from array_type import FloatArray, IndexArray
 from classreg.classification import ClassScoreKind, ClassScores, MetricValues
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ...array_types import FloatArray, IndexArray, LabelArray
+from ...array_types import LabelArray
 from ...data import ChannelScaler, SequenceArray
 from ...models import SummaryNetwork, SummaryShape
 from ...models.interfaces.protocols.summary import SummaryModel

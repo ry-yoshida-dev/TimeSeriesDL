@@ -6,11 +6,11 @@ from typing import Final, Self
 
 import numpy as np
 import torch
+from array_type import BoolArray, FloatArray
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ...array_types import BoolArray, FloatArray
 from ...data import ChannelScaler, SequenceArray
 from ...models import ReconstructionModel, SequenceShape
 from ...models.interfaces.masked_reconstruction_network import MaskedReconstructionNetwork

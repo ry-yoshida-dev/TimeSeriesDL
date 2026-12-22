@@ -4,8 +4,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import FloatArray, IndexArray
 
-from ...array_types import FloatArray, IndexArray
 from .padded_sequences import PaddedIrregularSequences
 from .sequence import IrregularSequence
 

@@ -7,11 +7,11 @@ from typing import Final, Self
 
 import numpy as np
 import torch
+from array_type import BoolArray, FloatArray, IndexArray
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ...array_types import BoolArray, FloatArray, IndexArray
 from ...data import ChannelScaler, SeriesCollection, SlidingWindows
 from ...models import ForecastNetwork, ReconstructionNetwork, SequenceShape
 from ...models.interfaces.anomaly_scoring_network import AnomalyScoringNetwork

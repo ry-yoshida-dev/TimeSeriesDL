@@ -2,10 +2,10 @@ from dataclasses import dataclass
 
 import numpy as np
 import torch
+from array_type import FloatArray, IndexArray
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ....array_types import FloatArray, IndexArray
 from ....runtime import BatchedInference
 from ....training import Trainer, TrainingSettings
 from .discrimination_step import DiscriminationStep

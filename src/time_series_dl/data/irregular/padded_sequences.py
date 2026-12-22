@@ -4,9 +4,8 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 import torch
+from array_type import BoolArray, FloatArray, IndexArray
 from torch import Tensor
-
-from ...array_types import BoolArray, FloatArray, IndexArray
 
 
 @dataclass(frozen=True, eq=False)

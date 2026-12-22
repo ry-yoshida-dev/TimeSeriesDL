@@ -6,12 +6,12 @@ from typing import Final, Self
 
 import numpy as np
 import torch
+from array_type import FloatArray
 from classreg.regression import MetricValues
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ....array_types import FloatArray
 from ....data import ChannelScaler
 from ....data.irregular import IrregularScaler, IrregularSequenceCollection
 from ....models.architectures.continuous_time import (

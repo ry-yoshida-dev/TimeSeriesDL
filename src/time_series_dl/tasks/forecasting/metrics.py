@@ -4,8 +4,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import BoolArray, FloatArray
 
-from ...array_types import BoolArray, FloatArray
 from .prediction import ForecastPrediction
 
 _LEVEL_DIGITS: int = 10

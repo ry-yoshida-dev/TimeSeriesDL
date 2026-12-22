@@ -5,8 +5,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import BoolArray, FloatArray
 
-from ....array_types import BoolArray, FloatArray
 from ....data.irregular import IrregularSequenceCollection
 
 

@@ -3,9 +3,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+from array_type import BoolArray, FloatArray, IndexArray
 from sklearn.exceptions import NotFittedError
 
-from ....array_types import BoolArray, FloatArray, IndexArray
 from ....data import SeriesCovariates, WindowCovariates
 from ..backtest import ForecastBacktest
 from ..forecaster import Forecaster

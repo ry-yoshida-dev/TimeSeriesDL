@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
-from ...array_types import FloatArray
+from array_type import FloatArray
+
 from .prediction import ForecastPrediction
 
 

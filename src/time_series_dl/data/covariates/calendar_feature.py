@@ -1,9 +1,8 @@
 from enum import Enum
 
 import numpy as np
+from array_type import FloatArray
 from numpy.typing import NDArray
-
-from ...array_types import FloatArray
 
 
 class CalendarFeature(Enum):

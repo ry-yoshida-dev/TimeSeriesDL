@@ -3,8 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-
-from ...array_types import BoolArray, FloatArray, IndexArray
+from array_type import BoolArray, FloatArray, IndexArray
 
 
 @dataclass(frozen=True)

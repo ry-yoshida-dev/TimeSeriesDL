@@ -6,11 +6,11 @@ from typing import Final, Self
 
 import numpy as np
 import torch
+from array_type import BoolArray, FloatArray, IndexArray
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ....array_types import BoolArray, FloatArray, IndexArray
 from ....data.irregular import IrregularScaler, IrregularSequenceCollection, PaddedIrregularSequences, QueryTimes
 from ....models.architectures.continuous_time import LatentODEParameters, MTANParameters
 from ....models.interfaces.irregular_interpolation_network import IrregularInterpolationNetwork

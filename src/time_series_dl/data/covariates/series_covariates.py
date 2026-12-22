@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import FloatArray
 from numpy.typing import NDArray
 
-from ...array_types import FloatArray
 from ..sliding_windows import SlidingWindows
 from .array_validation import CovariateArrayValidation
 from .dimensions import CovariateDimensions

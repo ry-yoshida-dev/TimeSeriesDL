@@ -1,8 +1,8 @@
 from enum import Enum
 
 import numpy as np
+from array_type import FloatArray
 
-from ....array_types import FloatArray
 from ..prediction import ForecastPrediction
 
 

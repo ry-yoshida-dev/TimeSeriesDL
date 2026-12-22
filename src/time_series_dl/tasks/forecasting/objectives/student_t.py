@@ -4,11 +4,11 @@ from typing import override
 import numpy as np
 import torch
 import torch.nn.functional as functional
+from array_type import FloatArray
 from scipy.special import stdtrit
 from torch import Tensor
 from torch.distributions import StudentT
 
-from ....array_types import FloatArray
 from ..objective import ForecastObjective
 
 _MINIMUM_SCALE: float = 1e-4

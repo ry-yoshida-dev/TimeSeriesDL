@@ -1,8 +1,7 @@
 from dataclasses import dataclass
 
 import numpy as np
-
-from ..array_types import FloatArray
+from array_type import FloatArray
 
 
 @dataclass(frozen=True, eq=False)

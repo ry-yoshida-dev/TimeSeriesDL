@@ -3,10 +3,10 @@ from typing import override
 
 import numpy as np
 import torch
+from array_type import FloatArray
 from numpy.typing import NDArray
 from torch import Tensor
 
-from .....array_types import FloatArray
 from ....components.random_convolution import KernelPooling, KernelTransform
 
 _KERNEL_LENGTH: int = 9

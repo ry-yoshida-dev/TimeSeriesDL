@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ...array_types import FloatArray
+from array_type import FloatArray
+
 from .evaluation import (
     AutocorrelationDistance,
     DiscriminativeScore,

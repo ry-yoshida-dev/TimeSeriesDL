@@ -7,11 +7,11 @@ from typing import Final, Self
 
 import numpy as np
 import torch
+from array_type import FloatArray
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ...array_types import FloatArray
 from ...data import ChannelScaler, SequenceArray, SeriesCollection, SlidingWindows
 from ...models import SequenceEncoder, SequenceShape
 from ...models.architectures.convolutional.ts2vec import TS2VecParameters

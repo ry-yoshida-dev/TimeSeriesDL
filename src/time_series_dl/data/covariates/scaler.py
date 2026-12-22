@@ -5,11 +5,11 @@ from dataclasses import dataclass, field
 from typing import Final
 
 import numpy as np
+from array_type import FloatArray
 from data_scaler import ScalerState, ScalingParameters
 from numpy.typing import NDArray
 from sklearn.exceptions import NotFittedError
 
-from ...array_types import FloatArray
 from ..channel_scaler import ChannelScaler
 from .collection import CovariateCollection
 from .dimensions import CovariateDimensions

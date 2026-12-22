@@ -3,10 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
+from array_type import FloatArray
 from data_scaler import InvertibleScaler, Scaler, ScalerState, ScalingKind, ScalingParameters
 from sklearn.exceptions import NotFittedError
-
-from ..array_types import FloatArray
 
 
 @dataclass(eq=False)
