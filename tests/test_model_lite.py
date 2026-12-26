@@ -11,7 +11,7 @@ from time_series_dl.models.architectures.convolutional.lite import (
     LITEParameters,
     LITESeparableConvolutionBlock,
 )
-from time_series_dl.models.components.layers import SameLengthConvolution
+from time_series_dl.models.components.convolution import SameLengthConvolution
 
 MODELS: list[LITEParameters] = [
     LITEParameters(num_filters=4, kernel_size=9),

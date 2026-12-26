@@ -2,7 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from ....components.layers import SeriesDecomposition, TemporalLinear
+from ....components.temporal import SeriesDecomposition, TemporalLinear
 
 
 class DecompositionLinear(nn.Module):

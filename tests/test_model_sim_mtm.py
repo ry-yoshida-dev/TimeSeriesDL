@@ -4,7 +4,7 @@ from torch import Tensor
 
 from time_series_dl.models import LITEParameters, S4Parameters, SequenceShape, TSTParameters
 from time_series_dl.models.architectures.pretrained import SimMTMParameters
-from time_series_dl.models.components.layers import TemporalPooling
+from time_series_dl.models.components.temporal import TemporalPooling
 from time_series_dl.models.interfaces.protocols.encoding import EncodingModel
 
 ENCODERS: list[EncodingModel] = [

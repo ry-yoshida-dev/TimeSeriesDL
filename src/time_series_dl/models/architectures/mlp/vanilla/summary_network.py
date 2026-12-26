@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, override
 
 from torch import Tensor
 
-from ....components.layers import MultilayerPerceptron
+from ....components.feedforward import MultilayerPerceptron
 from ....interfaces import SummaryNetwork, SummaryShape
 
 if TYPE_CHECKING:

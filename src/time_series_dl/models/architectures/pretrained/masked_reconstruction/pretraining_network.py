@@ -2,8 +2,8 @@ from typing import override
 
 from torch import Tensor
 
-from ....components.layers import TemporalPooling
 from ....components.masked_modeling import Masking, SequenceDecoder
+from ....components.temporal import TemporalPooling
 from ....interfaces import SequenceEncoder, SequenceShape
 from ....interfaces.pretraining_network import PretrainingNetwork
 

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
+from ....components.feedforward import Activation
 from ....components.heads import EncoderHead
-from ....components.layers import Activation
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,

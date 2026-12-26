@@ -9,7 +9,9 @@ from the generic heads.
 
 | Component | Description |
 | --------- | ----------- |
-| [layers/](./layers/README.md) | Shared layers and options. |
+| [feedforward/](./feedforward/README.md) | Fully connected layers and their activations. |
+| [temporal/](./temporal/README.md) | Pooling, linear maps and moving-average decomposition along time. |
+| [convolution/](./convolution/README.md) | Length-keeping convolutions and convolution blocks. |
 | [attention/](./attention/README.md) | Multi-head attention with full, ProbSparse, auto-correlation and Fourier mechanisms. |
 | [state_space/](./state_space/README.md) | HiPPO memories, kernels, scans and layers of the state space models. |
 | [heads/](./heads/README.md) | Generic heads that turn an encoder into a network of every task. |

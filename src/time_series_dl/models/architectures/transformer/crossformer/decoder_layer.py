@@ -4,8 +4,7 @@ from torch import Tensor, nn
 
 from ....components.attention.attention_mechanisms.full import FullAttentionMechanism
 from ....components.attention.multi_head_attention import MultiHeadAttention
-from ....components.layers.activation import Activation
-from ....components.layers.multilayer_perceptron import MultilayerPerceptron
+from ....components.feedforward import Activation, MultilayerPerceptron
 from .two_stage_attention_layer import CrossformerTwoStageAttentionLayer
 
 

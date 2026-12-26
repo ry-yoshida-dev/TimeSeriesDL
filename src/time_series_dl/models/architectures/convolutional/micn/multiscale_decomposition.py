@@ -3,7 +3,7 @@ from typing import cast
 import torch
 from torch import Tensor, nn
 
-from ....components.layers import SeriesDecomposition
+from ....components.temporal import SeriesDecomposition
 
 
 class MICNMultiScaleDecomposition(nn.Module):

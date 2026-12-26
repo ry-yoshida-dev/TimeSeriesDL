@@ -4,7 +4,7 @@ from typing import override
 import torch
 from torch import Tensor, nn
 
-from ....components.layers import MultilayerPerceptron
+from ....components.feedforward import MultilayerPerceptron
 from ....interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
 from ....interfaces.irregular_tensors import IrregularTensors
 from .multi_time_attention import MultiTimeAttention

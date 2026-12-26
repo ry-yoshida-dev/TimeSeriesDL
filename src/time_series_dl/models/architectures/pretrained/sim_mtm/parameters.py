@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
-from ....components.layers import TemporalPooling
 from ....components.masked_modeling import GeometricMasking, Masking
+from ....components.temporal import TemporalPooling
 from ....interfaces import SequenceShape
 from ....interfaces.protocols.encoding import EncodingModel
 from ...transformer.vanilla import TransformerParameters

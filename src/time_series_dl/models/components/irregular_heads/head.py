@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from ...interfaces.irregular_sequence_encoder import IrregularSequenceEncoder
 from ...interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ...interfaces.shapes.irregular_summary import IrregularSummaryShape
-from ..layers import Activation, MultilayerPerceptron
+from ..feedforward import Activation, MultilayerPerceptron
 from .irregular_summary_network import EncodedIrregularSummaryNetwork
 
 

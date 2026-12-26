@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from ....components.heads import EncoderHead
-from ....components.layers import TemporalPooling
+from ....components.temporal import TemporalPooling
 from ....interfaces import ForecastNetwork, ForecastShape, SummaryNetwork, SummaryShape
 from .forecast_network import LSTNetForecastNetwork
 from .sequence_encoder import LSTNetSequenceEncoder

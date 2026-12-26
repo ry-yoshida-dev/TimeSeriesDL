@@ -2,7 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from ....components.layers import Activation
+from ....components.feedforward import Activation
 from ....components.state_space import MambaStateSpaceLayer
 
 

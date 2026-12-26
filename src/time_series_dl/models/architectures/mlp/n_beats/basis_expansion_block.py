@@ -2,7 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from ....components.layers import MultilayerPerceptron
+from ....components.feedforward import MultilayerPerceptron
 
 
 class BasisExpansionBlock(nn.Module):

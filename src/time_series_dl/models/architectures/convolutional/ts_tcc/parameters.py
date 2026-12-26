@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from deep_learning_loss import NTXentLoss
 
 from ....components.heads import EncoderHead
-from ....components.layers import TemporalPooling
+from ....components.temporal import TemporalPooling
 from ....interfaces import ForecastNetwork, ForecastShape, SequenceShape, SummaryNetwork, SummaryShape
 from .augmentation import TSTCCAugmentation
 from .pretraining_network import TSTCCPretrainingNetwork

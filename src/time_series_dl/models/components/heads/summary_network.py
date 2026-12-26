@@ -3,7 +3,7 @@ from typing import override
 from torch import Tensor, nn
 
 from ...interfaces import SequenceEncoder, SummaryNetwork, SummaryShape
-from ..layers import TemporalPooling
+from ..temporal import TemporalPooling
 
 
 class EncodedSummaryNetwork(SummaryNetwork):

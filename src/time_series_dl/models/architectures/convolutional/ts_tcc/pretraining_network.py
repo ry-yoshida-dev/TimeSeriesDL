@@ -5,7 +5,7 @@ import torch.nn.functional as functional
 from deep_learning_loss import NTXentLoss
 from torch import Tensor, nn
 
-from ....components.layers import TemporalPooling
+from ....components.temporal import TemporalPooling
 from ....interfaces.pretraining_network import PretrainingNetwork
 from .augmentation import TSTCCAugmentation
 from .sequence_encoder import TSTCCSequenceEncoder

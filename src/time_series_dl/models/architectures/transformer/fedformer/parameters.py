@@ -4,8 +4,8 @@ from ....components.attention.attention_mechanism import AttentionMechanism
 from ....components.attention.attention_mechanisms.fourier import FourierAttentionMechanism
 from ....components.attention.attention_mechanisms.fourier_cross import FourierCrossAttentionMechanism
 from ....components.attention.fourier_mode_selection import FourierModeSelection
+from ....components.feedforward import Activation
 from ....components.heads import EncoderHead
-from ....components.layers import Activation
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,

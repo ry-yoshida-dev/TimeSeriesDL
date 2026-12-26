@@ -4,8 +4,8 @@ import torch
 import torch.nn.functional as functional
 from torch import Tensor, nn
 
-from ....components.layers import TemporalPooling
 from ....components.masked_modeling import Masking, SequenceDecoder
+from ....components.temporal import TemporalPooling
 from ....interfaces import SequenceEncoder, SequenceShape
 from ....interfaces.pretraining_network import PretrainingNetwork
 from .automatic_loss_weighting import SimMTMAutomaticLossWeighting

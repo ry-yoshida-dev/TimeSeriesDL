@@ -2,7 +2,8 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from ....components.layers import Activation, MultilayerPerceptron, SeriesDecomposition
+from ....components.feedforward import Activation, MultilayerPerceptron
+from ....components.temporal import SeriesDecomposition
 from .season_mixing import TimeMixerSeasonMixing
 from .trend_mixing import TimeMixerTrendMixing
 

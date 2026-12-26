@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, cast
 
 from torch import Tensor, nn
 
-from ....components.layers import MultilayerPerceptron
+from ....components.feedforward import MultilayerPerceptron
 from ..patch_tst import PatchTSTTokenNorm
 
 if TYPE_CHECKING:

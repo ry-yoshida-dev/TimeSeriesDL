@@ -2,7 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from ....components.layers import SinusoidalPositionalEncoding
+from ....components.attention import SinusoidalPositionalEncoding
 
 
 class TimesNetEmbedding(nn.Module):

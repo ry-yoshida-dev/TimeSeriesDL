@@ -8,7 +8,7 @@ from torch import Tensor, nn
 from .sequence_encoder import SequenceEncoder
 
 if TYPE_CHECKING:
-    from ..components.layers import TemporalPooling
+    from ..components.temporal import TemporalPooling
 
 
 class PretrainingNetwork(nn.Module, ABC):

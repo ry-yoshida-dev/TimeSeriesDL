@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, override
 import torch
 from torch import Tensor, nn
 
-from ....components.layers import SeriesDecomposition
+from ....components.temporal import SeriesDecomposition
 from ....interfaces import ForecastNetwork, ForecastShape
 from ..xlstm import XLSTMBlockStack
 

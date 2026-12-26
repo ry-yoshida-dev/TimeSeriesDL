@@ -2,8 +2,8 @@ from dataclasses import dataclass, field
 
 from ....components.attention.attention_mechanism import AttentionMechanism
 from ....components.attention.attention_mechanisms.auto_correlation import AutoCorrelationAttentionMechanism
+from ....components.feedforward import Activation
 from ....components.heads import EncoderHead
-from ....components.layers import Activation
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,

@@ -4,7 +4,7 @@ import torch
 from torch import Tensor, nn
 
 from ....components.attention.value_embedding import ValueEmbedding
-from ....components.layers.series_decomposition import SeriesDecomposition
+from ....components.temporal import SeriesDecomposition
 from ....interfaces import ForecastNetwork, ForecastShape
 from .configuration import DecompositionTransformerConfiguration
 from .decoder_layer import DecompositionDecoderLayer

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, cast
 import torch
 from torch import Tensor, nn
 
-from ....components.layers import SinusoidalPositionalEncoding
+from ....components.attention import SinusoidalPositionalEncoding
 from .encoder_layer import SAITSEncoderLayer
 
 if TYPE_CHECKING:

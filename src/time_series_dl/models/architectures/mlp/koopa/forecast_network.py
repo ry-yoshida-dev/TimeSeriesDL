@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, override
 import torch
 from torch import Tensor, nn
 
-from ....components.layers import Activation, MultilayerPerceptron
+from ....components.feedforward import Activation, MultilayerPerceptron
 from ....interfaces import ForecastNetwork, ForecastShape
 from .fourier_filter import KoopaFourierFilter
 from .time_invariant_predictor import KoopaTimeInvariantPredictor

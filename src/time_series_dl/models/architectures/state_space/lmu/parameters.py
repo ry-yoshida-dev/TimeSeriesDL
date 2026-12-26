@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 
 from ....components.heads import EncoderHead
-from ....components.layers import TemporalPooling
 from ....components.state_space import Discretization
+from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,

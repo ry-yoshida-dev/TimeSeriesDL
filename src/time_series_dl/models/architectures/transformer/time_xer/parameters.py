@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from ....components.layers import Activation
+from ....components.feedforward import Activation
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import TimeXerForecastNetwork
 

@@ -3,7 +3,7 @@
 from typing import Protocol
 
 from ....components.attention.attention_mechanism import AttentionMechanism
-from ....components.layers.activation import Activation
+from ....components.feedforward import Activation
 
 
 class DecompositionTransformerConfiguration(Protocol):

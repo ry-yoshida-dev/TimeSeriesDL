@@ -2,8 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from ....components.layers.activation import Activation
-from ....components.layers.multilayer_perceptron import MultilayerPerceptron
+from ....components.feedforward import Activation, MultilayerPerceptron
 from .de_stationary_attention import DeStationaryAttention
 from .de_stationary_factors import DeStationaryFactors
 

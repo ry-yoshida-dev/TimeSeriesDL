@@ -6,7 +6,7 @@ import torch
 from torch import Tensor, nn
 
 from ....components.attention import FullAttentionMechanism, MultiHeadAttention
-from ....components.layers import MultilayerPerceptron
+from ....components.feedforward import MultilayerPerceptron
 
 if TYPE_CHECKING:
     from .parameters import TimeXerParameters

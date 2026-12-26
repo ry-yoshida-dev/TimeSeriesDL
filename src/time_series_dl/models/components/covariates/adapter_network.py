@@ -6,7 +6,7 @@ import torch
 from torch import Tensor
 
 from ...interfaces import CovariateForecastNetwork, CovariateForecastShape, CovariateTensors, ForecastNetwork
-from ..layers import Activation, MultilayerPerceptron
+from ..feedforward import Activation, MultilayerPerceptron
 from .static_embedding import StaticCovariateEmbedding
 
 if TYPE_CHECKING:

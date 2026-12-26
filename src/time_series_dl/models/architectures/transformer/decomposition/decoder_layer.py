@@ -4,9 +4,8 @@ from torch import Tensor, nn
 
 from ....components.attention.attention_mechanism import AttentionMechanism
 from ....components.attention.multi_head_attention import MultiHeadAttention
-from ....components.layers.activation import Activation
-from ....components.layers.multilayer_perceptron import MultilayerPerceptron
-from ....components.layers.series_decomposition import SeriesDecomposition
+from ....components.feedforward import Activation, MultilayerPerceptron
+from ....components.temporal import SeriesDecomposition
 
 
 class DecompositionDecoderLayer(nn.Module):

@@ -3,7 +3,7 @@ from typing import cast
 import torch.nn.functional as functional
 from torch import Tensor, nn
 
-from .same_length_convolution import SameLengthConvolution
+from .same_length import SameLengthConvolution
 
 
 class ConvolutionBlock(nn.Module):

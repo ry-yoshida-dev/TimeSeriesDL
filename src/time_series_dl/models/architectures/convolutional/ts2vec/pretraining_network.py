@@ -3,7 +3,7 @@ from typing import override
 import torch
 from torch import Tensor
 
-from ....components.layers import TemporalPooling
+from ....components.temporal import TemporalPooling
 from ....interfaces.pretraining_network import PretrainingNetwork
 from .hierarchical_contrastive_loss import HierarchicalContrastiveLoss
 from .sequence_encoder import TS2VecSequenceEncoder

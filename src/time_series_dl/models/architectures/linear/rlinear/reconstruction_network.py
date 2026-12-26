@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING, override
 
 from torch import Tensor, nn
 
-from ....components.layers import TemporalLinear
 from ....components.normalization import InstanceStatistics, ReversibleInstanceNormalization
+from ....components.temporal import TemporalLinear
 from ....interfaces import ReconstructionNetwork, SequenceShape
 
 if TYPE_CHECKING:

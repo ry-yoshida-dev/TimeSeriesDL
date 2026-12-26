@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
 
+from ....components.feedforward import Activation
 from ....components.heads import EncoderHead
-from ....components.layers import Activation, TemporalPooling
+from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,

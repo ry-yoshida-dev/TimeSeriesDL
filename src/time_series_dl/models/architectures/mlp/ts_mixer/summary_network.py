@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, override
 
 from torch import Tensor, nn
 
-from ....components.layers import TemporalPooling
+from ....components.temporal import TemporalPooling
 from ....interfaces import SummaryNetwork, SummaryShape
 
 if TYPE_CHECKING:

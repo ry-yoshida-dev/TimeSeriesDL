@@ -8,6 +8,7 @@ from .attention_mechanisms import (
 )
 from .fourier_mode_selection import FourierModeSelection
 from .multi_head_attention import MultiHeadAttention
+from .positional_encoding import SinusoidalPositionalEncoding
 from .value_embedding import ValueEmbedding
 
 __all__ = [
@@ -19,5 +20,6 @@ __all__ = [
     "FullAttentionMechanism",
     "MultiHeadAttention",
     "ProbSparseAttentionMechanism",
+    "SinusoidalPositionalEncoding",
     "ValueEmbedding",
 ]

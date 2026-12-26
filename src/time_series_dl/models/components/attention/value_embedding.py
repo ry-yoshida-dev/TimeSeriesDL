@@ -2,7 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from ..layers.positional_encoding import SinusoidalPositionalEncoding
+from .positional_encoding import SinusoidalPositionalEncoding
 
 
 class ValueEmbedding(nn.Module):

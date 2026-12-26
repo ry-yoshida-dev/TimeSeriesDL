@@ -8,8 +8,10 @@ from .attention import (
     FullAttentionMechanism,
     MultiHeadAttention,
     ProbSparseAttentionMechanism,
+    SinusoidalPositionalEncoding,
     ValueEmbedding,
 )
+from .convolution import ConvolutionBlock, SameLengthConvolution
 from .covariates import (
     CovariateAdapterNetwork,
     CovariateAdapterParameters,
@@ -35,6 +37,7 @@ from .diffusion import (
     NoiseSchedule,
     NoiseScheduleKind,
 )
+from .feedforward import Activation, MultilayerPerceptron
 from .graph import (
     AdaptiveAdjacency,
     ChebyshevPolynomials,
@@ -50,16 +53,6 @@ from .heads import (
     EncoderHead,
 )
 from .irregular_heads import EncodedIrregularSummaryNetwork, IrregularEncoderHead
-from .layers import (
-    Activation,
-    ConvolutionBlock,
-    MultilayerPerceptron,
-    SameLengthConvolution,
-    SeriesDecomposition,
-    SinusoidalPositionalEncoding,
-    TemporalLinear,
-    TemporalPooling,
-)
 from .masked_modeling import GeometricMasking, Masking, PatchMasking, SequenceDecoder
 from .missing_values import LastObservation, TemporalDecay, TimeGap
 from .normalization import (
@@ -116,6 +109,7 @@ from .t5 import (
     T5OfficialNames,
     T5RelativePositionBias,
 )
+from .temporal import SeriesDecomposition, TemporalLinear, TemporalPooling
 
 __all__ = [
     "Activation",

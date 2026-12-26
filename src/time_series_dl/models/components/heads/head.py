@@ -9,7 +9,7 @@ from ...interfaces import (
     SummaryNetwork,
     SummaryShape,
 )
-from ..layers import TemporalPooling
+from ..temporal import TemporalPooling
 from .forecast_network import EncodedForecastNetwork
 from .reconstruction_network import EncodedReconstructionNetwork
 from .summary_network import EncodedSummaryNetwork

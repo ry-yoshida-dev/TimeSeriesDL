@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, override
 
 from torch import Tensor, nn
 
-from ....components.layers.convolution_block import ConvolutionBlock
+from ....components.convolution import ConvolutionBlock
 from ....interfaces import SequenceEncoder
 
 if TYPE_CHECKING:

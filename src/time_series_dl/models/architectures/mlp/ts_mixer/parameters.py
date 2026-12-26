@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from torch import nn
 
-from ....components.layers import TemporalPooling
+from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,

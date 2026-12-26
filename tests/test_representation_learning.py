@@ -19,7 +19,7 @@ from time_series_dl.models.architectures.pretrained import (
     SimMTMParameters,
 )
 from time_series_dl.models.components.heads import EncodedSummaryNetwork, EncoderHead
-from time_series_dl.models.components.layers import TemporalPooling
+from time_series_dl.models.components.temporal import TemporalPooling
 from time_series_dl.models.interfaces.protocols.pretraining import PretrainingModel
 from time_series_dl.models.settings.parameters_reader import ParametersReader
 from time_series_dl.tasks.classification import ClassifierSettings, SequenceClassifier

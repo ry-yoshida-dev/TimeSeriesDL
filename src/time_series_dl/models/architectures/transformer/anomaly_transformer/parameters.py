@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from ....components.layers import Activation
+from ....components.feedforward import Activation
 from ....interfaces import SequenceShape
 from ....interfaces.anomaly_scoring_network import AnomalyScoringNetwork
 from .anomaly_scoring_network import AnomalyTransformerAnomalyScoringNetwork

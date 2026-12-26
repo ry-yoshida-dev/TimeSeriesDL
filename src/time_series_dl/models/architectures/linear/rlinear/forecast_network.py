@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING, override
 import torch
 from torch import Tensor, nn
 
-from ....components.layers import TemporalLinear
 from ....components.normalization import InstanceStatistics, ReversibleInstanceNormalization
+from ....components.temporal import TemporalLinear
 from ....interfaces import ForecastNetwork, ForecastShape
 
 if TYPE_CHECKING:

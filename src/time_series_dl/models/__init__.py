@@ -99,11 +99,12 @@ from .components.attention import FourierModeSelection
 from .components.covariates import CovariateAdapterParameters
 from .components.differential_equations import CubicInterpolationKind, ODESolverKind
 from .components.diffusion import NoiseScheduleKind
+from .components.feedforward import Activation
 from .components.heads import EncoderHead
-from .components.layers import Activation, TemporalPooling
 from .components.masked_modeling import GeometricMasking, PatchMasking
 from .components.pretrained import PretrainedWeights
 from .components.state_space import DiagonalInitialization, Discretization, HiPPOMeasure
+from .components.temporal import TemporalPooling
 from .interfaces import (
     AnomalyScoringModel,
     AnomalyScoringNetwork,

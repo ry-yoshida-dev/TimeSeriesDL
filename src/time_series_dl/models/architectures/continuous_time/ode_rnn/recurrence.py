@@ -5,7 +5,7 @@ import torch
 from torch import Tensor, nn
 
 from ....components.differential_equations import ODESolver
-from ....components.layers import Activation, MultilayerPerceptron
+from ....components.feedforward import Activation, MultilayerPerceptron
 from ....interfaces.irregular_tensors import IrregularTensors
 
 

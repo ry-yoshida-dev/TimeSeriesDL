@@ -3,7 +3,7 @@ from typing import cast
 import torch.nn.functional as functional
 from torch import Tensor, nn
 
-from ....components.layers.convolution_block import ConvolutionBlock
+from ....components.convolution import ConvolutionBlock
 
 
 class ResNetResidualBlock(nn.Module):

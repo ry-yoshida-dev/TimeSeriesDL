@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, override
 
 from torch import Tensor, nn
 
-from ....components.layers import Activation, MultilayerPerceptron
+from ....components.feedforward import Activation, MultilayerPerceptron
 from ....interfaces import SequenceEncoder
 from .attention import ConvTranAttention
 from .convolutional_embedding import ConvTranConvolutionalEmbedding

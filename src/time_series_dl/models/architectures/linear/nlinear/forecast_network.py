@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, override
 import torch
 from torch import Tensor
 
-from ....components.layers import TemporalLinear
+from ....components.temporal import TemporalLinear
 from ....interfaces import ForecastNetwork, ForecastShape
 
 if TYPE_CHECKING:

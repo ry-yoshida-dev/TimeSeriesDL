@@ -4,7 +4,7 @@ import torch
 import torch.nn.functional as functional
 from torch import Tensor, nn
 
-from ....components.layers.same_length_convolution import SameLengthConvolution
+from ....components.convolution import SameLengthConvolution
 
 
 class InceptionTimeModule(nn.Module):

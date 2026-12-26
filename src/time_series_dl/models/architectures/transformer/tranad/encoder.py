@@ -4,7 +4,7 @@ from typing import cast
 import torch
 from torch import Tensor, nn
 
-from ....components.layers import SinusoidalPositionalEncoding
+from ....components.attention import SinusoidalPositionalEncoding
 from .encoder_layer import TranADEncoderLayer
 
 
