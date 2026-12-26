@@ -5,7 +5,7 @@
 Regression of one or more values from irregularly sampled sequences with any model that builds an irregular summary
 network. Losses are the point losses of
 [DeepLearningLoss](https://github.com/ry-yoshida-dev/DeepLearningLoss), and metrics are the types of
-`classreg.regression`, one per output.
+`classreg.tasks.regression`, one per output.
 
 ## Components
 

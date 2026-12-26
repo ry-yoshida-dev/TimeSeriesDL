@@ -7,7 +7,7 @@ from typing import Final, Self
 import numpy as np
 import torch
 from array_type import FloatArray
-from classreg.regression import MetricValues
+from classreg.tasks.regression import MetricValues
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
@@ -29,7 +29,7 @@ class SequenceRegressor:
     Predicts one or more values from each multivariate sequence.
 
     Sequences are scaled per channel and targets per output, both with training statistics; predictions are returned
-    in the original scale. Metrics are those of ``classreg.regression``, one per output.
+    in the original scale. Metrics are those of ``classreg.tasks.regression``, one per output.
 
     Parameters
     ----------

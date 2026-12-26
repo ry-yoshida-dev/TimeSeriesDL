@@ -47,7 +47,7 @@ def test_forecaster_round_trip(tmp_path: Path, fast_training: TrainingSettings, 
         window=ForecastWindow(input_length=24, horizon=6, stride=2),
         objective=QuantileObjective((0.1, 0.5, 0.9)),
         target_channels=(2, 0),
-        scaling=RobustScalingParameters(quantile_range=(10.0, 90.0)),
+        scaling=RobustScalingParameters(lower_percentile=10.0, upper_percentile=90.0),
         training=fast_training,
     ).build()
     with pytest.raises(NotFittedError):
@@ -151,7 +151,7 @@ def test_regressor_round_trip(tmp_path: Path, fast_training: TrainingSettings) -
         model=RNNParameters(hidden_size=8),
         training=fast_training,
         loss=HuberLoss(delta=0.5),
-        target_scaling=MinMaxScalingParameters(feature_range=(-1.0, 1.0)),
+        target_scaling=MinMaxScalingParameters(minimum=-1.0, maximum=1.0),
     ).build()
     _ = regressor.fit(X, y)
     path = tmp_path / "regressor.pt"

@@ -7,14 +7,14 @@ from typing import Final, cast
 
 import numpy as np
 import torch
-from data_scaler import ScalerState, ScalingStrategy
+from data_scaler import ScalerState, ScalingMethod
 from numpy.typing import NDArray
 from torch import Tensor, nn
 
 from .encoded_value import EncodedValue
 from .task_kind import TaskKind
 
-FORMAT_VERSION: Final[int] = 1
+FORMAT_VERSION: Final[int] = 2
 
 
 @dataclass(frozen=True, eq=False)
@@ -340,7 +340,7 @@ class Checkpoint:
     @staticmethod
     def _encode_scaler(state: ScalerState) -> dict[str, object]:
         return {
-            "strategy": state.strategy.value,
+            "method": state.method.value,
             "parameters": dict(state.parameters),
             "n_features": state.n_features,
             # A copy, since PyTorch warns about sharing the memory of read-only arrays.
@@ -352,7 +352,7 @@ class Checkpoint:
     @staticmethod
     def _decode_scaler(encoded: object, location: str) -> ScalerState:
         state: dict[str, object] = Checkpoint._require_dictionary(encoded, location)
-        strategy: object = state.get("strategy")
+        method: object = state.get("method")
         parameters: EncodedValue = Checkpoint._require_encoded(state.get("parameters"), f"{location}.parameters")
         n_features: object = state.get("n_features")
         arrays: dict[str, object] = Checkpoint._require_dictionary(state.get("arrays"), f"{location}.arrays")
@@ -361,7 +361,7 @@ class Checkpoint:
             state.get("empty_attributes"), f"{location}.empty_attributes"
         )
         if (
-            not isinstance(strategy, str)
+            not isinstance(method, str)
             or not isinstance(parameters, dict)
             or not isinstance(n_features, int)
             or isinstance(n_features, bool)
@@ -375,7 +375,7 @@ class Checkpoint:
             for name, tensor in arrays.items()
         }
         return ScalerState(
-            strategy=ScalingStrategy(strategy),
+            method=ScalingMethod(method),
             parameters=parameters,
             n_features=n_features,
             arrays=array_values,

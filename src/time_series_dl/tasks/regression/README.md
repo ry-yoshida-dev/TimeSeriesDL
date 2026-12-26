@@ -3,7 +3,7 @@
 ## Overview
 
 Regression of one or more values from whole sequences with any model that builds a summary network. Metrics are
-the types of `classreg.regression`, one per output.
+the types of `classreg.tasks.regression`, one per output.
 
 ## Components
 

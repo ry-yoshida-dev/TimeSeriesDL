@@ -7,7 +7,7 @@ from typing import Final, Self, cast
 import numpy as np
 import torch
 from array_type import FloatArray, IndexArray
-from classreg.classification import ClassScoreKind, ClassScores, MetricValues
+from classreg.tasks.classification import ClassScoreKind, ClassScores, MetricValues
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
@@ -47,7 +47,7 @@ class IrregularSequenceClassifier:
     records of PhysioNet.
 
     Values are scaled per channel with statistics of the observed training values, and times so that the training
-    times span [0, 1]. Metrics are those of ``classreg.classification``, as for ``SequenceClassifier``.
+    times span [0, 1]. Metrics are those of ``classreg.tasks.classification``, as for ``SequenceClassifier``.
 
     Parameters
     ----------

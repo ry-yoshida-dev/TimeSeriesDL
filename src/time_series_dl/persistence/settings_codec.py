@@ -115,8 +115,13 @@ class SettingsCodec:
         """
         found: dict[str, type[object]] = {}
         pending: list[object] = [*_COMMON_TYPES, *roots]
+        visited: list[object] = []
         while pending:
             annotation: object = pending.pop()
+            # Recursive type aliases, such as JSON values, would otherwise be expanded forever.
+            if any(annotation is seen for seen in visited):
+                continue
+            visited.append(annotation)
             arguments: tuple[object, ...] = get_args(annotation)
             if arguments:
                 pending.extend(arguments)

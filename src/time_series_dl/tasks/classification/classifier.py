@@ -7,7 +7,7 @@ from typing import Final, Self, cast
 import numpy as np
 import torch
 from array_type import FloatArray, IndexArray
-from classreg.classification import ClassScoreKind, ClassScores, MetricValues
+from classreg.tasks.classification import ClassScoreKind, ClassScores, MetricValues
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
@@ -31,7 +31,7 @@ class SequenceClassifier:
     Assigns one class to each multivariate sequence.
 
     Sequences are scaled per channel with statistics of the training sequences. Metrics are those of
-    ``classreg.classification``, so deep and classical classifiers can be compared directly.
+    ``classreg.tasks.classification``, so deep and classical classifiers can be compared directly.
 
     Parameters
     ----------

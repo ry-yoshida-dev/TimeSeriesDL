@@ -7,8 +7,18 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-15T02:41:38.919917Z"
+exclude-newer = "2026-12-19T13:29:08.136592Z"
 exclude-newer-span = "P7D"
+
+[options.exclude-newer-package]
+classreg = false
+time-series-dl = false
+parameter-validator = false
+data-scaler = false
+data-splitter = false
+deep-learning-loss = false
+array-type = false
+dataclass-initializer = false
 
 [[package]]
 name = "anyio"
@@ -26,9 +36,13 @@ wheels = [
 [[package]]
 name = "array-type"
 version = "0.1.0"
-source = { git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4#9000dfb88da405c2bff976895afdfff6a76096b4" }
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "numpy" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/ArrayType/releases/download/v0.1.0/array_type-0.1.0.tar.gz", hash = "sha256:9bc450039ef8919037d5f1b4e0645434271653b32ed7a3f474f7de0b56561a71" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/ArrayType/releases/download/v0.1.0/array_type-0.1.0-py3-none-any.whl", hash = "sha256:c26839c63ac8108cb09531525bc6a685ef40fd974cc09f660a2e93e221598416" },
 ]
 
 [[package]]
@@ -109,13 +123,21 @@ wheels = [
 
 [[package]]
 name = "classreg"
-version = "0.0.1"
-source = { git = "https://github.com/ry-yoshida-dev/ClassReg.git?rev=398b681cbffd29adc6cde0249e5e16b11acfc1f3#398b681cbffd29adc6cde0249e5e16b11acfc1f3" }
+version = "0.3.1"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
+    { name = "array-type" },
     { name = "data-scaler" },
     { name = "data-splitter" },
+    { name = "dataclass-initializer" },
     { name = "numpy" },
+    { name = "parameter-validator" },
     { name = "scikit-learn" },
+    { name = "scipy" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.3.1/classreg-0.3.1.tar.gz", hash = "sha256:877826a0e387f66166e5b26f28dc18242b4f5aa1018d054983d9c706b728dbff" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.3.1/classreg-0.3.1-py3-none-any.whl", hash = "sha256:52d3e6d5d2225a6c9a7e4725392c14e6ae08d2cfb4645938389c4b2896435ffd" },
 ]
 
 [[package]]
@@ -223,28 +245,58 @@ nvtx = [
 
 [[package]]
 name = "data-scaler"
-version = "0.0.1"
-source = { git = "https://github.com/ry-yoshida-dev/DataScaler.git?rev=13edc913fa2ea4da434455b62cf448c9af66a741#13edc913fa2ea4da434455b62cf448c9af66a741" }
+version = "0.1.1"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
+    { name = "array-type" },
+    { name = "dataclass-initializer" },
     { name = "numpy" },
+    { name = "parameter-validator" },
     { name = "scikit-learn" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/DataScaler/releases/download/v0.1.1/data_scaler-0.1.1.tar.gz", hash = "sha256:efe91d1c5d5699a4602a76667eda220af552090f94b5ae0a1797908ee713eee0" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/DataScaler/releases/download/v0.1.1/data_scaler-0.1.1-py3-none-any.whl", hash = "sha256:94e90898732a69b8a110615c5b73df70c1a5bba21446d8a7dd8a1cca925cc531" },
 ]
 
 [[package]]
 name = "data-splitter"
-version = "0.0.1"
-source = { git = "https://github.com/ry-yoshida-dev/DataSplitter.git?rev=eb453fb4f4e6d8d440ace155409ef055074228d5#eb453fb4f4e6d8d440ace155409ef055074228d5" }
+version = "0.1.1"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
+    { name = "array-type" },
+    { name = "dataclass-initializer" },
     { name = "numpy" },
+    { name = "parameter-validator" },
     { name = "scikit-learn" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/DataSplitter/releases/download/v0.1.1/data_splitter-0.1.1.tar.gz", hash = "sha256:23e0c4bd65f068e27edafe01347b5e983b007cc1dde866040f2cb66415b7cfea" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/DataSplitter/releases/download/v0.1.1/data_splitter-0.1.1-py3-none-any.whl", hash = "sha256:5d13e71bcbd2544bcc83a3b926bad09186c1a9c213f722e85908cc8e1cb867e0" },
+]
+
+[[package]]
+name = "dataclass-initializer"
+version = "0.2.0"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+dependencies = [
+    { name = "omegaconf" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/DataclassInitializer/releases/download/v0.2.0/dataclass_initializer-0.2.0.tar.gz", hash = "sha256:e471548483a072163c7c70720b8d772d0e9f2d0b645a64b6333183fc1ac8ccb8" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/DataclassInitializer/releases/download/v0.2.0/dataclass_initializer-0.2.0-py3-none-any.whl", hash = "sha256:d241c87261b79e8d8381783d80c3af28aee506b7b3444673f8908ec7ce5fa90e" },
 ]
 
 [[package]]
 name = "deep-learning-loss"
 version = "0.0.1"
-source = { git = "https://github.com/ry-yoshida-dev/DeepLearningLoss.git?rev=946e5aee637be0ab7b15bbd75b9182ef9b36c1ef#946e5aee637be0ab7b15bbd75b9182ef9b36c1ef" }
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "torch" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/DeepLearningLoss/releases/download/v0.0.1/deep_learning_loss-0.0.1.tar.gz", hash = "sha256:c7be341590808264ef46edbf17e73508e4026e35463b5235553eabb4ea4748b3" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/DeepLearningLoss/releases/download/v0.0.1/deep_learning_loss-0.0.1-py3-none-any.whl", hash = "sha256:296b61ddd29842e7582ec113b9e5f0416ba0c53156296c4ef20f9e86dcda4cf8" },
 ]
 
 [[package]]
@@ -948,12 +1000,36 @@ wheels = [
 ]
 
 [[package]]
+name = "omegaconf"
+version = "2.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/cc/10/1cabf3188a4d9684a06568c7fd76f9536eede625733c8399cf1f5337b83e/omegaconf-2.4.0.tar.gz", hash = "sha256:7e219a70bea371da250285b9c01c7db027bc421722799c2cc4ff14bc4a2a753b", size = 3544508, upload-time = "2026-10-09T12:44:02.326Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4f/bd/0d9f8247b0819385213d09564eda5c52d3673313c2414d51f72883ec24cd/omegaconf-2.4.0-py3-none-any.whl", hash = "sha256:f141a664c777582405e3cc6e0545ecc79429e79f844995b1a6e71c35946a025c", size = 254152, upload-time = "2026-10-09T12:43:59.764Z" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.3"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/7d/fa/3944b40b07da9ce895c0e6303a5ab7d53da063554f534556b134a54d6093/packaging-26.3.tar.gz", hash = "sha256:94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79", size = 313412, upload-time = "2026-08-04T18:15:28.737Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl", hash = "sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c", size = 129956, upload-time = "2026-08-04T18:15:27.159Z" },
+]
+
+[[package]]
+name = "parameter-validator"
+version = "0.1.0"
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/ParameterValidator/releases/download/v0.1.0/parameter_validator-0.1.0.tar.gz", hash = "sha256:841d028812c52c35234b786ed6593aa0bc197d8b73e34196a4b568b0870aadaf" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/ParameterValidator/releases/download/v0.1.0/parameter_validator-0.1.0-py3-none-any.whl", hash = "sha256:c000ad872450c5023e2798da437686bb8243fe5c1041642b1bbd75aa66986846" },
 ]
 
 [[package]]
@@ -1280,10 +1356,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4" },
-    { name = "classreg", git = "https://github.com/ry-yoshida-dev/ClassReg.git?rev=398b681cbffd29adc6cde0249e5e16b11acfc1f3" },
-    { name = "data-scaler", git = "https://github.com/ry-yoshida-dev/DataScaler.git?rev=13edc913fa2ea4da434455b62cf448c9af66a741" },
-    { name = "deep-learning-loss", git = "https://github.com/ry-yoshida-dev/DeepLearningLoss.git?rev=946e5aee637be0ab7b15bbd75b9182ef9b36c1ef" },
+    { name = "array-type", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "classreg", specifier = ">=0.3.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "data-scaler", specifier = ">=0.1.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "deep-learning-loss", specifier = ">=0.0.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "huggingface-hub", marker = "extra == 'pretrained'", specifier = ">=2.4" },
     { name = "numpy", specifier = ">=2.2" },
     { name = "safetensors", marker = "extra == 'pretrained'", specifier = ">=0.8" },

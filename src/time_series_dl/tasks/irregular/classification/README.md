@@ -4,7 +4,7 @@
 
 Classification of irregularly sampled sequences, such as in-hospital mortality from PhysioNet ICU records, with any
 model that builds an irregular summary network. Losses are those of [classification](../../classification/README.md),
-and probabilities and metrics are the types of `classreg.classification`.
+and probabilities and metrics are the types of `classreg.tasks.classification`.
 
 ## Components
 

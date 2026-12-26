@@ -3,7 +3,7 @@
 ## Overview
 
 Classification of whole sequences with any model that builds a summary network. Probabilities and metrics are the
-types of `classreg.classification`.
+types of `classreg.tasks.classification`.
 
 ## Components
 

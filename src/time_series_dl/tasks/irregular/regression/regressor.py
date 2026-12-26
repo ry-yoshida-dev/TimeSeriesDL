@@ -7,7 +7,7 @@ from typing import Final, Self
 import numpy as np
 import torch
 from array_type import FloatArray
-from classreg.regression import MetricValues
+from classreg.tasks.regression import MetricValues
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
@@ -43,7 +43,7 @@ class IrregularSequenceRegressor:
 
     Values are scaled per channel with statistics of the observed training values, times so that the training times
     span [0, 1], and targets per output; predictions are returned in the original scale. Metrics are those of
-    ``classreg.regression``, one per output.
+    ``classreg.tasks.regression``, one per output.
 
     Parameters
     ----------
