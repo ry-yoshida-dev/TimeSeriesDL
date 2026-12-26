@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T14:23:06.014232Z"
+exclude-newer = "2026-12-19T22:55:09.035735Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -290,14 +290,16 @@ wheels = [
 
 [[package]]
 name = "deep-learning-loss"
-version = "0.0.1"
+version = "0.1.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
+    { name = "dataclass-initializer" },
+    { name = "parameter-validator" },
     { name = "torch" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/DeepLearningLoss/releases/download/v0.0.1/deep_learning_loss-0.0.1.tar.gz", hash = "sha256:c7be341590808264ef46edbf17e73508e4026e35463b5235553eabb4ea4748b3" }
+sdist = { url = "https://github.com/ry-yoshida-dev/DeepLearningLoss/releases/download/v0.1.0/deep_learning_loss-0.1.0.tar.gz", hash = "sha256:247a51d903310aa766934e563e05e745918fd5bd7f009513e12c30adb6d2dc4d" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/DeepLearningLoss/releases/download/v0.0.1/deep_learning_loss-0.0.1-py3-none-any.whl", hash = "sha256:296b61ddd29842e7582ec113b9e5f0416ba0c53156296c4ef20f9e86dcda4cf8" },
+    { url = "https://github.com/ry-yoshida-dev/DeepLearningLoss/releases/download/v0.1.0/deep_learning_loss-0.1.0-py3-none-any.whl", hash = "sha256:d4c280a7228c25b1076d9a80918f748cb488e49612fdb1bb8890dbb31b24792d" },
 ]
 
 [[package]]
@@ -1375,7 +1377,7 @@ requires-dist = [
     { name = "classreg", specifier = ">=0.3.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "data-scaler", specifier = ">=0.1.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "dataclass-initializer", specifier = ">=0.2.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "deep-learning-loss", specifier = ">=0.0.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "deep-learning-loss", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "huggingface-hub", marker = "extra == 'pretrained'", specifier = ">=2.4" },
     { name = "numpy", specifier = ">=2.2" },
     { name = "parameter-validator", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },

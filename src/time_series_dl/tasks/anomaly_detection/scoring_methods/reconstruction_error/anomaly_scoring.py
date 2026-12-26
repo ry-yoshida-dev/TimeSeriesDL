@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from typing import override
 
-from .....losses import PointLossConfig
+from deep_learning_loss import PointLossConfig
+
 from .....models import ForecastingModel, ReconstructionModel, SequenceShape
 from .....models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
 from ...scoring_step import AnomalyScoringStep

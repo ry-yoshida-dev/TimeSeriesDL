@@ -1,9 +1,8 @@
 from typing import override
 
-from deep_learning_loss import PointLoss
+from deep_learning_loss import PointLoss, PointLossConfig
 from torch import Tensor
 
-from .....losses import PointLossConfig
 from .....models import ReconstructionNetwork
 from .....models.interfaces.anomaly_scoring_network import AnomalyScoringNetwork
 

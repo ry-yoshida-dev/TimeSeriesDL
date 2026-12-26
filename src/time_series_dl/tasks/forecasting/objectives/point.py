@@ -3,11 +3,10 @@ from functools import cached_property
 from typing import override
 
 import torch
-from deep_learning_loss import PointLoss
+from deep_learning_loss import PointLoss, PointLossConfig
 from parameter_validator import ParameterValidator
 from torch import Tensor
 
-from ....losses import PointLossConfig
 from ..objective import ForecastObjective
 
 

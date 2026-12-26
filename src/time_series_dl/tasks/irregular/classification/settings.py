@@ -4,9 +4,9 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from data_scaler import ScalingMethod, ScalingMethodConfig
+from deep_learning_loss import ClassificationLossConfig
 from parameter_validator import ParameterValidator
 
-from ....losses import ClassificationLossConfig
 from ....models import ModelSettings
 from ....models.interfaces.protocols.irregular_summary import IrregularSummaryModel
 from ....training import TrainingSettings

@@ -186,7 +186,7 @@ prediction = restored.forecast(recent_series)
 Classify sequences, or regress values from them, with the same models:
 
 ```python
-from time_series_dl.losses import PointLossConfig, PointLossMethod
+from deep_learning_loss import PointLossConfig, PointLossMethod
 from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.classification import ClassifierSettings
 from time_series_dl.tasks.regression import RegressorSettings
@@ -196,16 +196,14 @@ classifier = ClassifierSettings(model=inception_time).build()
 classifier.fit(X_train, y_train, validation=(X_valid, y_valid))  # X: (N, L, C)
 print(classifier.evaluate(X_test, y_test).macro_f1)
 
-regressor = RegressorSettings(
-    model=inception_time, loss=PointLossConfig(PointLossMethod.HUBER, {"delta": 0.5})
-).build()
+regressor = RegressorSettings(model=inception_time, loss=PointLossConfig(PointLossMethod.HUBER, {"delta": 0.5})).build()
 regressor.fit(X_train, targets_train)
 ```
 
 Impute missing values and detect anomalies:
 
 ```python
-from time_series_dl.losses import PointLossConfig, PointLossMethod
+from deep_learning_loss import PointLossConfig, PointLossMethod
 from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.anomaly_detection import AnomalyDetectorSettings
 from time_series_dl.tasks.imputation import ImputerSettings

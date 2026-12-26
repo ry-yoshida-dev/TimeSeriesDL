@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
-from ....losses import PointLossConfig
+from deep_learning_loss import PointLossConfig
+
 from ....models import ForecastingModel, ReconstructionModel, SequenceShape
 from ....models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
 from ..scoring_step import AnomalyScoringStep
