@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T22:57:43.775387Z"
+exclude-newer = "2026-12-19T22:57:46.406137Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -1340,7 +1340,7 @@ wheels = [
 
 [[package]]
 name = "time-series-dl"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },
