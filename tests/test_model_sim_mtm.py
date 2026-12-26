@@ -2,7 +2,7 @@ import pytest
 import torch
 from torch import Tensor
 
-from time_series_dl.models import LITEParameters, S4Parameters, SequenceShape, TSTParameters
+from time_series_dl.models import LITEParameters, ModelSettings, S4Parameters, SequenceShape, TSTParameters
 from time_series_dl.models.architectures.pretrained import SimMTMParameters
 from time_series_dl.models.components.temporal import TemporalPooling
 from time_series_dl.models.interfaces.protocols.encoding import EncodingModel
@@ -18,7 +18,12 @@ ENCODERS: list[EncodingModel] = [
 @pytest.mark.parametrize("constraint_weight", [None, 0.1])
 def test_pretraining_network_trains_every_parameter(encoder: EncodingModel, constraint_weight: float | None) -> None:
     _ = torch.manual_seed(0)
-    model = SimMTMParameters(encoder=encoder, num_masked=2, projection_size=4, constraint_weight=constraint_weight)
+    model = SimMTMParameters(
+        encoder=ModelSettings.from_parameters(encoder),
+        num_masked=2,
+        projection_size=4,
+        constraint_weight=constraint_weight,
+    )
     network = model.build_pretraining_network(SequenceShape(length=12, channels=2))
     loss: Tensor = network(torch.randn(3, 12, 2))
     assert loss.dim() == 0
@@ -28,9 +33,9 @@ def test_pretraining_network_trains_every_parameter(encoder: EncodingModel, cons
 
 def test_constraint_loss_matches_explicit_computation() -> None:
     _ = torch.manual_seed(0)
-    network = SimMTMParameters(encoder=ENCODERS[0], temperature=0.5).build_pretraining_network(
-        SequenceShape(length=6, channels=1)
-    )
+    network = SimMTMParameters(
+        encoder=ModelSettings.from_parameters(ENCODERS[0]), temperature=0.5
+    ).build_pretraining_network(SequenceShape(length=6, channels=1))
     series: Tensor = torch.nn.functional.normalize(torch.randn(6, 3), dim=1)
     similarity: Tensor = series @ series.T
     # Two sequences with two masked versions each: items 0, 2, 4 and items 1, 3, 5 are versions of one sequence.
@@ -46,9 +51,9 @@ def test_constraint_loss_matches_explicit_computation() -> None:
 
 def test_aggregation_weights_every_other_sequence_by_its_similarity() -> None:
     _ = torch.manual_seed(0)
-    network = SimMTMParameters(encoder=ENCODERS[0], temperature=0.5).build_pretraining_network(
-        SequenceShape(length=6, channels=1)
-    )
+    network = SimMTMParameters(
+        encoder=ModelSettings.from_parameters(ENCODERS[0]), temperature=0.5
+    ).build_pretraining_network(SequenceShape(length=6, channels=1))
     similarity: Tensor = torch.randn(4, 4)
     features: Tensor = torch.randn(4, 3, 2)
     aggregated: Tensor = network.aggregate(similarity[:2], features)
@@ -60,7 +65,7 @@ def test_aggregation_weights_every_other_sequence_by_its_similarity() -> None:
 
 
 def test_representation_uses_the_pooling() -> None:
-    model = SimMTMParameters(encoder=ENCODERS[0], pooling=TemporalPooling.FLATTEN)
+    model = SimMTMParameters(encoder=ModelSettings.from_parameters(ENCODERS[0]), pooling=TemporalPooling.FLATTEN)
     network = model.build_pretraining_network(SequenceShape(length=6, channels=1))
     assert network.representation_size == 6 * 8
 

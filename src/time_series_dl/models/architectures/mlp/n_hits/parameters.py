@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import NHITSForecastNetwork
 from .interpolation import NHITSInterpolation
@@ -41,6 +43,12 @@ class NHITSParameters:
     interpolation: NHITSInterpolation = NHITSInterpolation.LINEAR
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(NHITSPooling, pooling=self.pooling)
+        ParameterValidator.require_instances(NHITSInterpolation, interpolation=self.interpolation)
+        ParameterValidator.require_instances(tuple, stacks=self.stacks)
+        ParameterValidator.require_instances(
+            NHITSStack, **{f"stacks[{index}]": item for index, item in enumerate(self.stacks)}
+        )
         if not self.stacks:
             raise ValueError("stacks must not be empty.")
 

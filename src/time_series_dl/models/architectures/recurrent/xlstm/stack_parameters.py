@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from .block_stack import XLSTMBlockStack
 
 
@@ -51,6 +53,19 @@ class XLSTMStackParameters:
     dropout: float = 0.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            num_blocks=self.num_blocks,
+            mlstm_num_heads=self.mlstm_num_heads,
+            slstm_num_heads=self.slstm_num_heads,
+            mlstm_expansion=self.mlstm_expansion,
+            projection_block_size=self.projection_block_size,
+            convolution_size=self.convolution_size,
+        )
+        ParameterValidator.require_real_numbers(feedforward_factor=self.feedforward_factor, dropout=self.dropout)
+        ParameterValidator.require_instances(tuple, slstm_block_indices=self.slstm_block_indices)
+        ParameterValidator.require_integers(
+            **{f"slstm_block_indices[{index}]": item for index, item in enumerate(self.slstm_block_indices)}
+        )
         for name, value in (
             ("num_blocks", self.num_blocks),
             ("mlstm_num_heads", self.mlstm_num_heads),

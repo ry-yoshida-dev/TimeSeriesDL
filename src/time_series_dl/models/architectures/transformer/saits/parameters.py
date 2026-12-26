@@ -1,6 +1,8 @@
 import math
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import SequenceShape
 from ....interfaces.masked_reconstruction_network import MaskedReconstructionNetwork
 from .masked_reconstruction_network import SAITSMaskedReconstructionNetwork
@@ -57,6 +59,20 @@ class SAITSParameters:
     masked_imputation_weight: float = 1.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            num_layers=self.num_layers,
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            key_size=self.key_size,
+            value_size=self.value_size,
+            feedforward_size=self.feedforward_size,
+        )
+        ParameterValidator.require_real_numbers(
+            dropout=self.dropout,
+            attention_dropout=self.attention_dropout,
+            observed_reconstruction_weight=self.observed_reconstruction_weight,
+            masked_imputation_weight=self.masked_imputation_weight,
+        )
         for name, value in (
             ("num_layers", self.num_layers),
             ("model_size", self.model_size),

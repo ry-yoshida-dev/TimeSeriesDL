@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....components.random_convolution import KernelTransformSummaryNetwork
 from ....interfaces import SummaryNetwork, SummaryShape
 from .kernel_transform import RocketKernelTransform
@@ -35,6 +37,12 @@ class RocketParameters:
     is_normalized: bool = True
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_normalized=self.is_normalized)
+        ParameterValidator.require_integers(num_kernels=self.num_kernels)
+        ParameterValidator.require_instances(tuple, kernel_lengths=self.kernel_lengths)
+        ParameterValidator.require_integers(
+            **{f"kernel_lengths[{index}]": item for index, item in enumerate(self.kernel_lengths)}
+        )
         if self.num_kernels <= 0:
             raise ValueError(f"num_kernels must be positive, got {self.num_kernels}")
         if not self.kernel_lengths:

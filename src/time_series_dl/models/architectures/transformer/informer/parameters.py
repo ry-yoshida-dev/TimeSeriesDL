@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.feedforward import Activation
 from ....components.heads import EncoderHead
 from ....interfaces import (
@@ -67,6 +69,19 @@ class InformerParameters:
     head: EncoderHead = field(default_factory=EncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_distilling=self.is_distilling)
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            num_encoder_layers=self.num_encoder_layers,
+            num_decoder_layers=self.num_decoder_layers,
+            feedforward_size=self.feedforward_size,
+            factor=self.factor,
+            label_length=self.label_length,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(Activation, activation=self.activation)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),

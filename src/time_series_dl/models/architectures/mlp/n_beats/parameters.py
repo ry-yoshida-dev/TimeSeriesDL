@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .block_kind import NBEATSBlockKind
 from .forecast_network import NBEATSForecastNetwork
@@ -39,6 +41,11 @@ class NBEATSParameters:
     num_harmonics: int = 1
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(polynomial_degree=self.polynomial_degree, num_harmonics=self.num_harmonics)
+        ParameterValidator.require_instances(tuple, stacks=self.stacks)
+        ParameterValidator.require_instances(
+            NBEATSStack, **{f"stacks[{index}]": item for index, item in enumerate(self.stacks)}
+        )
         if not self.stacks:
             raise ValueError("stacks must not be empty.")
         if self.polynomial_degree < 0:

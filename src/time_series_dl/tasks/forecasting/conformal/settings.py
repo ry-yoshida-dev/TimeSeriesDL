@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from parameter_validator import ParameterValidator
+
 from .conformity_score import ConformityScore
 
 if TYPE_CHECKING:
@@ -36,6 +38,12 @@ class ConformalSettings:
     adaptation_rate: float = 0.005
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(adaptation_rate=self.adaptation_rate)
+        ParameterValidator.require_instances(ConformityScore, score=self.score)
+        ParameterValidator.require_instances(tuple, coverage_levels=self.coverage_levels)
+        ParameterValidator.require_real_numbers(
+            **{f"coverage_levels[{index}]": item for index, item in enumerate(self.coverage_levels)}
+        )
         if not self.coverage_levels:
             raise ValueError("coverage_levels must not be empty.")
         if any(not 0.0 < level < 1.0 for level in self.coverage_levels):

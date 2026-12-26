@@ -2,6 +2,7 @@ import math
 from dataclasses import dataclass
 
 import torch
+from parameter_validator import ParameterValidator
 from torch import Tensor
 
 from ..masking import Masking
@@ -32,6 +33,8 @@ class PatchMasking(Masking):
     patch_length: int = 12
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(patch_length=self.patch_length)
+        ParameterValidator.require_real_numbers(ratio=self.ratio)
         if not 0.0 < self.ratio < 1.0:
             raise ValueError(f"ratio must be in (0, 1), got {self.ratio}")
         if self.patch_length <= 0:

@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....interfaces import (
     ForecastNetwork,
@@ -56,6 +58,16 @@ class InceptionTimeParameters:
     head: EncoderHead = field(default_factory=EncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_residual=self.is_residual)
+        ParameterValidator.require_integers(
+            num_filters=self.num_filters,
+            bottleneck_size=self.bottleneck_size,
+            max_kernel_size=self.max_kernel_size,
+            num_kernel_sizes=self.num_kernel_sizes,
+            depth=self.depth,
+            residual_interval=self.residual_interval,
+        )
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         for name, value in (
             ("num_filters", self.num_filters),
             ("bottleneck_size", self.bottleneck_size),

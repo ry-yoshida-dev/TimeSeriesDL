@@ -3,10 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from data_scaler import ScalingParameters, StandardScalingParameters
-from deep_learning_loss import MSELoss, PointLoss
+from data_scaler import ScalingMethod, ScalingMethodConfig
+from parameter_validator import ParameterValidator
 
-from ...models import ReconstructionModel
+from ...losses import PointLossConfig
+from ...models import ModelSettings, ReconstructionModel
 from ...models.interfaces.protocols.masked_reconstruction import MaskedReconstructionModel
 from ...training import TrainingSettings
 
@@ -25,17 +26,17 @@ class ImputerSettings:
 
     Attributes
     ----------
-    model : ReconstructionModel | MaskedReconstructionModel
-        Parameters of the network architecture, such as ``TimesNetParameters`` or ``SAITSParameters``; a model that
+    model : ModelSettings
+        Network architecture and its parameters, such as ``times_net`` or ``saits``; a model that
         builds both networks is used through its masked reconstruction network.
     training : TrainingSettings
         Optimizer, epochs, early stopping and device.
     mask_ratio : float
         Fraction of the observed values hidden in each training batch; validation hides a fixed random set.
-    loss : PointLoss
+    loss : PointLossConfig
         Loss on the scaled hidden values: weighted by the network's ``hidden_value_loss_weight`` while training, and
         alone for validation.
-    scaling : ScalingParameters
+    scaling : ScalingMethodConfig
         Per-channel scaling fitted on the observed training values; it must be invertible. Missing values are
         allowed whatever its ``is_nan_allowed``.
 
@@ -45,15 +46,37 @@ class ImputerSettings:
         If mask_ratio is not in (0, 1).
     """
 
-    model: ReconstructionModel | MaskedReconstructionModel
+    model: ModelSettings
     training: TrainingSettings = field(default_factory=TrainingSettings)
     mask_ratio: float = 0.25
-    loss: PointLoss = field(default_factory=MSELoss)
-    scaling: ScalingParameters = field(default_factory=StandardScalingParameters)
+    loss: PointLossConfig = field(default_factory=PointLossConfig)
+    scaling: ScalingMethodConfig = field(default_factory=lambda: ScalingMethodConfig(ScalingMethod.STANDARD))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(mask_ratio=self.mask_ratio)
+        ParameterValidator.require_instances(ModelSettings, model=self.model)
+        ParameterValidator.require_instances(TrainingSettings, training=self.training)
+        ParameterValidator.require_instances(PointLossConfig, loss=self.loss)
+        ParameterValidator.require_instances(ScalingMethodConfig, scaling=self.scaling)
+        _ = self.build_model()
         if not 0.0 < self.mask_ratio < 1.0:
             raise ValueError(f"mask_ratio must be in (0, 1), got {self.mask_ratio}")
+
+    def build_model(self) -> ReconstructionModel | MaskedReconstructionModel:
+        """
+        Build the parameters of the model.
+
+        Returns
+        -------
+        ReconstructionModel | MaskedReconstructionModel
+            The parameters.
+
+        Raises
+        ------
+        ValueError
+            If the architecture does not support this task.
+        """
+        return self.model.build_imputation_model()
 
     def build(self) -> Imputer:
         """

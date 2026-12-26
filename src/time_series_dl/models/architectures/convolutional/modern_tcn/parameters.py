@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -54,6 +56,17 @@ class ModernTCNParameters:
     head_dropout: float = 0.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            patch_size=self.patch_size,
+            patch_stride=self.patch_stride,
+            downsample_ratio=self.downsample_ratio,
+            feedforward_ratio=self.feedforward_ratio,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout, head_dropout=self.head_dropout)
+        ParameterValidator.require_instances(tuple, stages=self.stages)
+        ParameterValidator.require_instances(
+            ModernTCNStage, **{f"stages[{index}]": item for index, item in enumerate(self.stages)}
+        )
         if not self.stages:
             raise ValueError("stages must not be empty.")
         for name, value in (

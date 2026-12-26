@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import GraphWaveNetForecastNetwork
 
@@ -53,6 +55,18 @@ class GraphWaveNetParameters:
     dropout: float = 0.3
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            residual_channels=self.residual_channels,
+            dilation_channels=self.dilation_channels,
+            skip_channels=self.skip_channels,
+            end_channels=self.end_channels,
+            kernel_size=self.kernel_size,
+            num_blocks=self.num_blocks,
+            num_layers=self.num_layers,
+            embedding_size=self.embedding_size,
+            diffusion_order=self.diffusion_order,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         for name, value in (
             ("residual_channels", self.residual_channels),
             ("dilation_channels", self.dilation_channels),

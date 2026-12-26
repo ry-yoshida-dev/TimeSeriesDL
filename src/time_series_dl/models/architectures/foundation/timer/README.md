@@ -13,7 +13,7 @@ The network normalizes each series itself, as the official generation does: the 
 number of patches, by its mean and sample standard deviation, and each generated patch by its own statistics before
 it is fed back (the effect of the official key-value cache, which normalizes only the newly appended values). The
 forecast is therefore unchanged by the task's scaling and instance normalization, up to rounding;
-`NoScalingParameters()` with `is_instance_normalized=False` is the simplest setting. Fine-tuning with `fit` trains
+`ScalingMethodConfig(ScalingMethod.NONE)` with `is_instance_normalized=False` is the simplest setting. Fine-tuning with `fit` trains
 on the forecast horizon with the task's objective, through the patch-by-patch generation, instead of the official
 next-patch loss over every position.
 
@@ -38,15 +38,16 @@ published checkpoint, also at inference), and only one output head is supported 
 ## Examples
 
 ```python
-from data_scaler import NoScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
 
+from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.foundation.timer import TimerParameters, TimerSize
 from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow
 
 forecaster = ForecasterSettings(
-    model=TimerParameters.pretrained(TimerSize.BASE),
+    model=ModelSettings.from_parameters(TimerParameters.pretrained(TimerSize.BASE)),
     window=ForecastWindow(input_length=672, horizon=96),
-    scaling=NoScalingParameters(),
+    scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,
 ).build()
 forecaster.prepare_zero_shot(series)  # downloads the weights; needs the `pretrained` extra

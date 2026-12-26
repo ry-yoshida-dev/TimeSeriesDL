@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import SequenceShape
 from ....interfaces.anomaly_scoring_network import AnomalyScoringNetwork
 from .anomaly_scoring_network import USADAnomalyScoringNetwork
@@ -35,6 +37,8 @@ class USADParameters:
     beta: float = 0.5
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(latent_size_per_step=self.latent_size_per_step)
+        ParameterValidator.require_real_numbers(alpha=self.alpha, beta=self.beta)
         if self.latent_size_per_step <= 0:
             raise ValueError(f"latent_size_per_step must be positive, got {self.latent_size_per_step}")
         if self.alpha < 0.0 or self.beta < 0.0:

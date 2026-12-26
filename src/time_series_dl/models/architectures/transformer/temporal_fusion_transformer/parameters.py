@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import CovariateForecastNetwork, CovariateForecastShape, ForecastNetwork, ForecastShape
 from .covariate_forecast_network import TemporalFusionTransformerCovariateForecastNetwork
 from .forecast_network import TemporalFusionTransformerForecastNetwork
@@ -40,6 +42,10 @@ class TemporalFusionTransformerParameters:
     dropout: float = 0.1
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            hidden_size=self.hidden_size, num_heads=self.num_heads, num_lstm_layers=self.num_lstm_layers
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("num_heads", self.num_heads),

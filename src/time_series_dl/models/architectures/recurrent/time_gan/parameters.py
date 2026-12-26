@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import SequenceShape
 from ....interfaces.sequence_generation_network import SequenceGenerationNetwork
 from ..vanilla import RecurrentCell
@@ -50,6 +52,15 @@ class TimeGANParameters:
     discriminator_loss_threshold: float = 0.15
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            hidden_size=self.hidden_size, num_layers=self.num_layers, noise_size=self.noise_size
+        )
+        ParameterValidator.require_real_numbers(
+            embedding_adversarial_weight=self.embedding_adversarial_weight,
+            discriminator_loss_threshold=self.discriminator_loss_threshold,
+        )
+        ParameterValidator.require_instances(RecurrentCell, cell=self.cell)
+        ParameterValidator.require_instances(TimeGANPhaseSchedule, schedule=self.schedule)
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
         if self.num_layers <= 0:

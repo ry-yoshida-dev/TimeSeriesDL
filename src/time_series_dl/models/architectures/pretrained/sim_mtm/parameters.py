@@ -1,15 +1,13 @@
 from dataclasses import dataclass, field
 
-from ....components.masked_modeling import GeometricMasking, Masking
+from parameter_validator import ParameterValidator
+
+from ....components.masked_modeling import MaskingConfig, MaskingMethod
 from ....components.temporal import TemporalPooling
 from ....interfaces import SequenceShape
-from ....interfaces.protocols.encoding import EncodingModel
-from ...transformer.vanilla import TransformerParameters
+from ....settings.architecture import ModelArchitecture
+from ....settings.model import ModelSettings
 from .pretraining_network import SimMTMPretrainingNetwork
-
-
-def _build_default_masking() -> Masking:
-    return GeometricMasking(ratio=0.5, mean_length=3.0)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -21,13 +19,13 @@ class SimMTMParameters:
 
     Defaults follow the official code (geometric masks hiding half of the values in segments of mean length 3,
     three masked versions, temperature 0.2, learned loss weights), with the official Transformer encoder of
-    ``TransformerParameters``. The series-wise representation averages the features over time by default.
+    ``transformer``. The series-wise representation averages the features over time by default.
 
     Attributes
     ----------
-    encoder : EncodingModel
-        Parameters of the model whose encoder is pretrained, such as ``TSTParameters`` or ``S4Parameters``.
-    masking : Masking
+    encoder : ModelSettings
+        The model whose encoder is pretrained, such as ``tst`` or ``s4``.
+    masking : MaskingConfig
         The random masks of the masked versions.
     num_masked : int
         Number of masked versions of each sequence.
@@ -48,8 +46,10 @@ class SimMTMParameters:
         If a count or size is not positive, temperature is not positive, or constraint_weight is negative.
     """
 
-    encoder: EncodingModel = field(default_factory=TransformerParameters)
-    masking: Masking = field(default_factory=_build_default_masking)
+    encoder: ModelSettings = field(default_factory=lambda: ModelSettings(ModelArchitecture.TRANSFORMER))
+    masking: MaskingConfig = field(
+        default_factory=lambda: MaskingConfig(MaskingMethod.GEOMETRIC, {"ratio": 0.5, "mean_length": 3.0})
+    )
     num_masked: int = 3
     temperature: float = 0.2
     projection_size: int = 128
@@ -57,6 +57,13 @@ class SimMTMParameters:
     constraint_weight: float | None = None
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(num_masked=self.num_masked, projection_size=self.projection_size)
+        ParameterValidator.require_real_numbers(temperature=self.temperature)
+        if self.constraint_weight is not None:
+            ParameterValidator.require_real_numbers(constraint_weight=self.constraint_weight)
+        ParameterValidator.require_instances(ModelSettings, encoder=self.encoder)
+        ParameterValidator.require_instances(MaskingConfig, masking=self.masking)
+        ParameterValidator.require_instances(TemporalPooling, pooling=self.pooling)
         if self.num_masked <= 0:
             raise ValueError(f"num_masked must be positive, got {self.num_masked}")
         if self.projection_size <= 0:
@@ -81,9 +88,9 @@ class SimMTMParameters:
             The network.
         """
         return SimMTMPretrainingNetwork(
-            self.encoder.build_encoder(shape.length, shape.channels),
+            self.encoder.build_encoding_model().build_encoder(shape.length, shape.channels),
             shape,
-            self.masking,
+            self.masking.build(),
             self.num_masked,
             self.temperature,
             self.projection_size,

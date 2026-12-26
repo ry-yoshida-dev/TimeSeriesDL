@@ -1,10 +1,13 @@
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import override
 
 import torch
-from deep_learning_loss import MSELoss, PointLoss
+from deep_learning_loss import PointLoss
+from parameter_validator import ParameterValidator
 from torch import Tensor
 
+from ....losses import PointLossConfig
 from ..objective import ForecastObjective
 
 
@@ -15,11 +18,26 @@ class PointObjective(ForecastObjective):
 
     Attributes
     ----------
-    loss : PointLoss
+    loss : PointLossConfig
         The training loss on the scaled values.
     """
 
-    loss: PointLoss = field(default_factory=MSELoss)
+    loss: PointLossConfig = field(default_factory=PointLossConfig)
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(PointLossConfig, loss=self.loss)
+
+    @cached_property
+    def built_loss(self) -> PointLoss:
+        """
+        Get the training loss.
+
+        Returns
+        -------
+        PointLoss
+            The loss built from ``loss``.
+        """
+        return self.loss.build()
 
     @property
     @override
@@ -52,7 +70,7 @@ class PointObjective(ForecastObjective):
 
     @override
     def compute_loss(self, parameters: Tensor, targets: Tensor) -> Tensor:
-        return self.loss.compute(parameters[..., 0], targets)
+        return self.built_loss.compute(parameters[..., 0], targets)
 
     @override
     def compute_point(self, parameters: Tensor) -> Tensor:

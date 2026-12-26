@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....components.feedforward import Activation
 from ....interfaces import (
     ForecastNetwork,
@@ -64,6 +66,17 @@ class PatchTSTParameters:
     normalization: TokenNormalization = TokenNormalization.BATCH
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            patch_length=self.patch_length,
+            stride=self.stride,
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            num_layers=self.num_layers,
+            feedforward_size=self.feedforward_size,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout, head_dropout=self.head_dropout)
+        ParameterValidator.require_instances(Activation, activation=self.activation)
+        ParameterValidator.require_instances(TokenNormalization, normalization=self.normalization)
         for name, value in (
             ("patch_length", self.patch_length),
             ("stride", self.stride),

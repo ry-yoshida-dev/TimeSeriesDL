@@ -1,0 +1,15 @@
+architecture: sim_mtm
+parameters:
+  encoder:
+    architecture: transformer
+    parameters: {}
+  masking:
+    method: geometric
+    parameters:
+      ratio: 0.5
+      mean_length: 3.0
+  num_masked: 3
+  temperature: 0.2
+  projection_size: 128
+  pooling: mean
+  constraint_weight: null

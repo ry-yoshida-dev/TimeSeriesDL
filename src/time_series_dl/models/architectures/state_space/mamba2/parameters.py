@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
 from torch import nn
 
 from ....components.heads import EncoderHead
@@ -62,6 +63,18 @@ class Mamba2Parameters:
     head: EncoderHead = field(default_factory=EncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_bidirectional=self.is_bidirectional)
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            state_size=self.state_size,
+            expansion=self.expansion,
+            head_size=self.head_size,
+            convolution_size=self.convolution_size,
+            chunk_length=self.chunk_length,
+            num_layers=self.num_layers,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("state_size", self.state_size),

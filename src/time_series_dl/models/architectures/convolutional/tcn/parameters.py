@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
@@ -43,6 +45,13 @@ class TCNParameters:
     head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(kernel_size=self.kernel_size)
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(tuple, channel_sizes=self.channel_sizes)
+        ParameterValidator.require_integers(
+            **{f"channel_sizes[{index}]": item for index, item in enumerate(self.channel_sizes)}
+        )
         if not self.channel_sizes or any(size <= 0 for size in self.channel_sizes):
             raise ValueError(f"channel_sizes must be non-empty and positive, got {self.channel_sizes}")
         if self.kernel_size <= 0:

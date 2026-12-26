@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 
-from deep_learning_loss import PointLoss
-
+from ....losses import PointLossConfig
 from ....models import ForecastingModel, ReconstructionModel, SequenceShape
 from ....models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
 from ..scoring_step import AnomalyScoringStep
@@ -49,7 +48,7 @@ class AnomalyScoring(ABC):
         self,
         model: ReconstructionModel | ForecastingModel | AnomalyScoringModel,
         shape: SequenceShape,
-        loss: PointLoss,
+        loss: PointLossConfig,
     ) -> AnomalyScoringStep:
         """
         Build the untrained network of a model and its training and scoring step.
@@ -60,7 +59,7 @@ class AnomalyScoring(ABC):
             The model parameters.
         shape : SequenceShape
             The window length of the detector settings and the number of channels.
-        loss : PointLoss
+        loss : PointLossConfig
             The point loss of reconstruction and forecast errors; unused by scorings that do not measure errors.
 
         Returns

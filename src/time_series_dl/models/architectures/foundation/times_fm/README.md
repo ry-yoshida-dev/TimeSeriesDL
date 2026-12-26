@@ -14,7 +14,7 @@ autoregressively by appending the mean forecast to the context, which keeps its 
 channels; with one parameter per value it outputs the mean head (the official point forecast), and with
 `QuantileObjective((0.1, 0.2, ..., 0.9))` the quantile heads, so it forecasts zero-shot through
 `Forecaster.prepare_zero_shot` and fine-tunes through `fit`. The model normalizes each series itself; use
-`NoScalingParameters()` and `is_instance_normalized=False` to feed it raw values (its normalization is affine
+`ScalingMethodConfig(ScalingMethod.NONE)` and `is_instance_normalized=False` to feed it raw values (its normalization is affine
 invariant, so other settings change the forecasts only through numerical precision).
 
 Differences from the official code: the published PyTorch weights are those of the Hugging Face `transformers` port

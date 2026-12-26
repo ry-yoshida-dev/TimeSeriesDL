@@ -1,5 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+
+from parameter_validator import ParameterValidator
 
 from .....runtime import Device
 from ....components.heads import EncoderHead
@@ -38,9 +40,11 @@ class PretrainedEncoderParameters:
         working directory when a network is built.
     is_encoder_frozen : bool
         Whether the encoder's weights stay fixed while the task trains.
-    head : EncoderHead | None
-        Output layers of every task; when None, summaries pool the features like the instance-level
-        representation of the pretraining method (such as the maximum over time of TS2Vec), without dropout.
+    is_pretraining_pooling_used : bool
+        Whether summaries pool the features like the instance-level representation of the pretraining method (such
+        as the maximum over time of TS2Vec), without dropout, in place of ``head``.
+    head : EncoderHead
+        Output layers of every task when ``is_pretraining_pooling_used`` is False.
 
     Raises
     ------
@@ -50,9 +54,14 @@ class PretrainedEncoderParameters:
 
     checkpoint_path: str
     is_encoder_frozen: bool = False
-    head: EncoderHead | None = None
+    is_pretraining_pooling_used: bool = True
+    head: EncoderHead = field(default_factory=EncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(
+            is_encoder_frozen=self.is_encoder_frozen, is_pretraining_pooling_used=self.is_pretraining_pooling_used
+        )
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         if not self.checkpoint_path.strip():
             raise ValueError("checkpoint_path must not be empty.")
 
@@ -170,5 +179,5 @@ class PretrainedEncoderParameters:
         learner: RepresentationLearner = RepresentationLearner.load(Path(self.checkpoint_path), device=Device.CPU)
         network: PretrainingNetwork = learner.build_transfer_network(input_length, input_channels)
         encoder: SequenceEncoder = FrozenSequenceEncoder(network.encoder) if self.is_encoder_frozen else network.encoder
-        head: EncoderHead = EncoderHead(pooling=network.pooling) if self.head is None else self.head
+        head: EncoderHead = EncoderHead(pooling=network.pooling) if self.is_pretraining_pooling_used else self.head
         return encoder, head

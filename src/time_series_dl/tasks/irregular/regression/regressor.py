@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Final, Self
+from typing import Self
 
 import numpy as np
 import torch
@@ -14,12 +14,6 @@ from torch.utils.data import TensorDataset
 
 from ....data import ChannelScaler
 from ....data.irregular import IrregularScaler, IrregularSequenceCollection
-from ....models.architectures.continuous_time import (
-    LatentODEParameters,
-    MTANParameters,
-    NeuralCDEParameters,
-    ODERNNParameters,
-)
 from ....models.interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ....models.interfaces.irregular_tensors import IrregularTensors
 from ....models.interfaces.protocols.irregular_summary import IrregularSummaryModel
@@ -29,11 +23,6 @@ from ....runtime import BatchedInference, Device
 from ....training import Trainer, TrainingHistory
 from .regression_step import IrregularRegressionStep
 from .settings import IrregularRegressorSettings
-
-# The irregular models are listed until ModelArchitecture names them, which adds them to every codec.
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(
-    IrregularRegressorSettings, MTANParameters, NeuralCDEParameters, ODERNNParameters, LatentODEParameters
-)
 
 
 class IrregularSequenceRegressor:
@@ -58,11 +47,11 @@ class IrregularSequenceRegressor:
 
     def __init__(self, settings: IrregularRegressorSettings) -> None:
         self.settings: IrregularRegressorSettings = settings
-        self._scaler: IrregularScaler = IrregularScaler(settings.scaling)
-        self._target_scaler: ChannelScaler = ChannelScaler(settings.target_scaling)
+        self._scaler: IrregularScaler = IrregularScaler(settings.scaling.build_parameters())
+        self._target_scaler: ChannelScaler = ChannelScaler(settings.target_scaling.build_parameters())
         if not self._target_scaler.is_invertible:
             raise ValueError(
-                f"{type(settings.target_scaling).__name__} has no inverse; predictions could not be unscaled."
+                f"{settings.target_scaling.method.value} scaling has no inverse; predictions could not be unscaled."
             )
         self._trainer: Trainer = Trainer(settings.training)
         self._network: IrregularSummaryNetwork | None = None
@@ -160,7 +149,7 @@ class IrregularSequenceRegressor:
         network: IrregularSummaryNetwork = self._build_network()
         history: TrainingHistory = self._trainer.fit(
             network,
-            IrregularRegressionStep(network=network, loss=self.settings.loss),
+            IrregularRegressionStep(network=network, loss=self.settings.loss.build()),
             self._build_dataset(X, targets),
             None if validation_data is None else self._build_dataset(*validation_data),
         )
@@ -251,8 +240,8 @@ class IrregularSequenceRegressor:
         network: IrregularSummaryNetwork = self.network
         Checkpoint(
             task=TaskKind.IRREGULAR_REGRESSION,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={
                 "channels": self._channels,
                 "num_outputs": self._num_outputs,
@@ -289,7 +278,7 @@ class IrregularSequenceRegressor:
             If the file is not an irregular regressor checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.IRREGULAR_REGRESSION)
-        settings: IrregularRegressorSettings = _CODEC.decode(IrregularRegressorSettings, checkpoint.settings)
+        settings: IrregularRegressorSettings = SettingsCodec.decode(IrregularRegressorSettings, checkpoint.settings)
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         regressor: Self = cls(settings)
@@ -306,11 +295,13 @@ class IrregularSequenceRegressor:
         network: IrregularSummaryNetwork = regressor._build_network(is_restoring=True)
         checkpoint.restore_network(network, regressor._trainer.device)
         regressor._network = network
-        regressor._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        regressor._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return regressor
 
     def _build_network(self, is_restoring: bool = False) -> IrregularSummaryNetwork:
-        model: IrregularSummaryModel = restorable_model(self.settings.model) if is_restoring else self.settings.model
+        model: IrregularSummaryModel = (
+            restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
+        )
         return model.build_irregular_summary_network(
             IrregularSummaryShape(input_channels=self._channels, output_size=self._num_outputs)
         )

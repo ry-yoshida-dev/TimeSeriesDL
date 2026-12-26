@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import FiLMForecastNetwork
 
@@ -33,6 +35,9 @@ class FiLMParameters:
     num_modes: int = 32
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(state_size=self.state_size, num_modes=self.num_modes)
+        ParameterValidator.require_instances(tuple, scales=self.scales)
+        ParameterValidator.require_integers(**{f"scales[{index}]": item for index, item in enumerate(self.scales)})
         if self.state_size <= 0:
             raise ValueError(f"state_size must be positive, got {self.state_size}")
         if self.num_modes <= 0:

@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape, ReconstructionNetwork, SequenceShape
 from .forecast_network import FITSForecastNetwork
 from .reconstruction_network import FITSReconstructionNetwork
@@ -35,6 +37,8 @@ class FITSParameters:
     is_individual: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_individual=self.is_individual)
+        ParameterValidator.require_integers(base_period=self.base_period, harmonic_order=self.harmonic_order)
         if self.base_period <= 0:
             raise ValueError(f"base_period must be positive, got {self.base_period}")
         if self.harmonic_order <= 0:

@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+from config_sections import scaling_config
 from data_scaler import NoScalingParameters
 from forecast_shape_cases import FORECAST_SHAPE_CASES
 from generative_network_checks import check_generative_forecast_network, check_loss_decreases
@@ -10,7 +11,7 @@ from masked_network_checks import check_masked_reconstruction_network, check_rea
 from torch import Tensor
 
 from time_series_dl import Device, TrainingSettings
-from time_series_dl.models import ForecastShape, SequenceShape
+from time_series_dl.models import ForecastShape, ModelSettings, SequenceShape
 from time_series_dl.models.architectures.transformer.csdi import CSDIMaskedReconstructionNetwork, CSDIParameters
 from time_series_dl.models.components.diffusion import NoiseSchedule
 from time_series_dl.tasks.imputation import Imputer, ImputerSettings
@@ -150,7 +151,9 @@ def test_imputer_trains_saves_and_loads(tmp_path: Path) -> None:
     missing = windows.copy()
     missing[rng.random(missing.shape) < 0.2] = np.nan
     training = TrainingSettings(max_epochs=2, batch_size=8, device=Device.CPU, random_seed=0)
-    imputer = ImputerSettings(model=SMALL, training=training, scaling=NoScalingParameters()).build()
+    imputer = ImputerSettings(
+        model=ModelSettings.from_parameters(SMALL), training=training, scaling=scaling_config(NoScalingParameters())
+    ).build()
     history = imputer.fit(missing, validation=windows[:8])
     assert all(np.isfinite(history.training_losses + history.validation_losses))
     assert isinstance(imputer.network, CSDIMaskedReconstructionNetwork)

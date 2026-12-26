@@ -1,0 +1,33 @@
+model:
+  architecture: patch_tst
+  parameters: {}
+window:
+  input_length: 336
+  horizon: 96
+  stride: 1
+objective:
+  method: point
+  parameters: {}
+training:
+  max_epochs: 100
+  batch_size: 32
+  learning_rate: 0.001
+  weight_decay: 0.0
+  optimizer: adamw
+  schedule: constant
+  early_stopping_patience: 10
+  gradient_clip_norm: null
+  device: auto
+  random_seed: 0
+  is_verbose: false
+target_channels: []
+scaling:
+  method: standard
+  parameters: {}
+is_instance_normalized: true
+covariate_scaling:
+  method: standard
+  parameters: {}
+covariate_adapter:
+  hidden_size: 64
+  dropout: 0.0

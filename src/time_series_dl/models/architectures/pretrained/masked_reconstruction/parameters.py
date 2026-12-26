@@ -1,10 +1,12 @@
 from dataclasses import dataclass, field
 
-from ....components.masked_modeling import GeometricMasking, Masking
+from parameter_validator import ParameterValidator
+
+from ....components.masked_modeling import MaskingConfig
 from ....components.temporal import TemporalPooling
 from ....interfaces import SequenceShape
-from ....interfaces.protocols.encoding import EncodingModel
-from ...transformer.tst import TSTParameters
+from ....settings.architecture import ModelArchitecture
+from ....settings.model import ModelSettings
 from .pretraining_network import MaskedReconstructionPretrainingNetwork
 
 
@@ -15,22 +17,27 @@ class MaskedReconstructionParameters:
     any model.
 
     The defaults are those of TST: its encoder and geometric masks hiding 15% of the values of each channel in
-    segments of mean length 3. ``PatchMasking()`` gives the masking of the self-supervised PatchTST (40% of the
+    segments of mean length 3. A ``patch`` masking gives the masking of the self-supervised PatchTST (40% of the
     non-overlapping patches of 12 steps).
 
     Attributes
     ----------
-    encoder : EncodingModel
-        Parameters of the model whose encoder is pretrained, such as ``TSTParameters``.
-    masking : Masking
+    encoder : ModelSettings
+        The model whose encoder is pretrained, such as ``tst``.
+    masking : MaskingConfig
         The random masks of hidden values.
     pooling : TemporalPooling
         Reduction of the features to the instance-level representation; flattening, as the output layers of TST.
     """
 
-    encoder: EncodingModel = field(default_factory=TSTParameters)
-    masking: Masking = field(default_factory=GeometricMasking)
+    encoder: ModelSettings = field(default_factory=lambda: ModelSettings(ModelArchitecture.TST))
+    masking: MaskingConfig = field(default_factory=MaskingConfig)
     pooling: TemporalPooling = TemporalPooling.FLATTEN
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(ModelSettings, encoder=self.encoder)
+        ParameterValidator.require_instances(MaskingConfig, masking=self.masking)
+        ParameterValidator.require_instances(TemporalPooling, pooling=self.pooling)
 
     def build_pretraining_network(self, shape: SequenceShape) -> MaskedReconstructionPretrainingNetwork:
         """
@@ -47,5 +54,8 @@ class MaskedReconstructionParameters:
             The network.
         """
         return MaskedReconstructionPretrainingNetwork(
-            self.encoder.build_encoder(shape.length, shape.channels), shape, self.masking, self.pooling
+            self.encoder.build_encoding_model().build_encoder(shape.length, shape.channels),
+            shape,
+            self.masking.build(),
+            self.pooling,
         )

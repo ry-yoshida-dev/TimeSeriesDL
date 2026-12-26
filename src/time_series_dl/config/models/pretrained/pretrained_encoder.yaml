@@ -1,0 +1,9 @@
+architecture: pretrained_encoder
+parameters:
+  # Required: the file written by RepresentationLearner.save, relative to the working directory.
+  checkpoint_path: representation_learner.pt
+  is_encoder_frozen: false
+  is_pretraining_pooling_used: true
+  head:
+    pooling: mean
+    dropout: 0.0

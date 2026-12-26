@@ -1,7 +1,8 @@
 import torch
+from config_sections import masking_config
 from torch import Tensor
 
-from time_series_dl.models import SequenceShape, TCNParameters, TSTParameters
+from time_series_dl.models import ModelSettings, SequenceShape, TCNParameters, TSTParameters
 from time_series_dl.models.architectures.pretrained import MaskedReconstructionParameters
 from time_series_dl.models.components.masked_modeling import PatchMasking
 
@@ -10,7 +11,7 @@ ENCODER: TSTParameters = TSTParameters(model_size=8, num_heads=2, num_layers=1, 
 
 def test_loss_is_the_error_of_the_hidden_values_only() -> None:
     _ = torch.manual_seed(0)
-    network = MaskedReconstructionParameters(encoder=ENCODER).build_pretraining_network(
+    network = MaskedReconstructionParameters(encoder=ModelSettings.from_parameters(ENCODER)).build_pretraining_network(
         SequenceShape(length=10, channels=2)
     )
     _ = network.eval()
@@ -29,7 +30,9 @@ def test_loss_is_the_error_of_the_hidden_values_only() -> None:
 def test_patch_masked_pretraining_trains_every_parameter() -> None:
     _ = torch.manual_seed(0)
     for encoder in (ENCODER, TCNParameters(channel_sizes=(4, 4))):
-        model = MaskedReconstructionParameters(encoder=encoder, masking=PatchMasking(patch_length=3))
+        model = MaskedReconstructionParameters(
+            encoder=ModelSettings.from_parameters(encoder), masking=masking_config(PatchMasking(patch_length=3))
+        )
         network = model.build_pretraining_network(SequenceShape(length=12, channels=2))
         network(torch.randn(4, 12, 2)).backward()
         assert all(parameter.grad is not None for parameter in network.parameters())

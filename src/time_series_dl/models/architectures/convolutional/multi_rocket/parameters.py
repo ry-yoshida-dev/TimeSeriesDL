@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....components.random_convolution import KernelTransformSummaryNetwork
 from ....interfaces import SummaryNetwork, SummaryShape
 from .kernel_transform import MultiRocketKernelTransform
@@ -35,6 +37,9 @@ class MultiRocketParameters:
     max_dilations_per_kernel: int = 32
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            num_features=self.num_features, max_dilations_per_kernel=self.max_dilations_per_kernel
+        )
         if self.num_features < _MIN_NUM_FEATURES:
             raise ValueError(f"num_features must be at least {_MIN_NUM_FEATURES}, got {self.num_features}")
         if self.max_dilations_per_kernel <= 0:

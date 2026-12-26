@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....components.feedforward import Activation
 from ....interfaces import (
     ForecastNetwork,
@@ -61,6 +63,17 @@ class CrossformerParameters:
     activation: Activation = Activation.GELU
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            segment_length=self.segment_length,
+            merge_size=self.merge_size,
+            num_routers=self.num_routers,
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            num_layers=self.num_layers,
+            feedforward_size=self.feedforward_size,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(Activation, activation=self.activation)
         for name, value in (
             ("segment_length", self.segment_length),
             ("num_routers", self.num_routers),

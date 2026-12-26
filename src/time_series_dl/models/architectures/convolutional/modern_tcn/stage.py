@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 
 @dataclass(frozen=True, kw_only=True)
 class ModernTCNStage:
@@ -29,6 +31,12 @@ class ModernTCNStage:
     model_size: int = 64
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            num_blocks=self.num_blocks,
+            large_kernel_size=self.large_kernel_size,
+            small_kernel_size=self.small_kernel_size,
+            model_size=self.model_size,
+        )
         for name, value in (
             ("num_blocks", self.num_blocks),
             ("large_kernel_size", self.large_kernel_size),

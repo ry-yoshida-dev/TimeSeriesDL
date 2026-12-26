@@ -3,6 +3,7 @@ from typing import override
 from deep_learning_loss import PointLoss
 from torch import Tensor
 
+from .....losses import PointLossConfig
 from .....models import ReconstructionNetwork
 from .....models.interfaces.anomaly_scoring_network import AnomalyScoringNetwork
 
@@ -15,14 +16,14 @@ class ReconstructionErrorScoringNetwork(AnomalyScoringNetwork):
     ----------
     network : ReconstructionNetwork
         The reconstruction network of the model.
-    loss : PointLoss
+    loss : PointLossConfig
         The loss of each reconstructed value.
     """
 
-    def __init__(self, network: ReconstructionNetwork, loss: PointLoss) -> None:
+    def __init__(self, network: ReconstructionNetwork, loss: PointLossConfig) -> None:
         super().__init__()
         self.network: ReconstructionNetwork = network
-        self.loss: PointLoss = loss
+        self.loss: PointLoss = loss.build()
 
     @override
     def compute_loss(self, values: Tensor, epoch: int) -> Tensor:

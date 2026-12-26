@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import SparseTSFForecastNetwork
 
@@ -26,6 +28,7 @@ class SparseTSFParameters:
     period: int = 24
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(period=self.period)
         if self.period <= 0:
             raise ValueError(f"period must be positive, got {self.period}")
 

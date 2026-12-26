@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -45,6 +47,12 @@ class MICNParameters:
     dropout: float = 0.05
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(model_size=self.model_size, num_layers=self.num_layers)
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(tuple, kernel_sizes=self.kernel_sizes)
+        ParameterValidator.require_integers(
+            **{f"kernel_sizes[{index}]": item for index, item in enumerate(self.kernel_sizes)}
+        )
         if self.model_size <= 0:
             raise ValueError(f"model_size must be positive, got {self.model_size}")
         if self.num_layers <= 0:

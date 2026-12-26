@@ -21,8 +21,10 @@ dependencies = [
     "array-type>=0.1.0",
     "classreg>=0.3.1",
     "data-scaler>=0.1.1",
+    "dataclass-initializer>=0.2.0",
     "deep-learning-loss>=0.0.1",
     "numpy>=2.2",
+    "parameter-validator>=0.1.0",
     "scikit-learn>=1.8",
     "scipy>=1.15",
     "torch>=2.8",
@@ -42,7 +44,7 @@ Homepage = "https://github.com/ry-yoshida-dev/TimeSeriesDL"
 where = ["src"]
 
 [tool.setuptools.package-data]
-time_series_dl = ["py.typed", "config/*.yaml"]
+time_series_dl = ["py.typed", "config/**/*.yaml"]
 
 [tool.pyright]
 include = ["src", "tests"]
@@ -69,11 +71,10 @@ filterwarnings = ["error"]
 [dependency-groups]
 dev = [
     "basedpyright",
+    "dictconfig-handler>=0.2.0",
     "mypy",
     "pytest",
-    "pyyaml>=6.0.3",
     "ruff",
-    "types-pyyaml>=6.0.12.20261111",
     "time-series-dl[pretrained]",
 ]
 
@@ -86,7 +87,7 @@ select = ["E", "F", "W", "I", "UP", "B"]
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, classreg = false, data-scaler = false, data-splitter = false, dataclass-initializer = false, deep-learning-loss = false, parameter-validator = false, time-series-dl = false}
+exclude-newer-package = {array-type = false, classreg = false, data-scaler = false, data-splitter = false, dataclass-initializer = false, deep-learning-loss = false, dictconfig-handler = false, parameter-validator = false, time-series-dl = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -96,4 +97,7 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 array-type = {index = "ry-yoshida-dev"}
 classreg = {index = "ry-yoshida-dev"}
 data-scaler = {index = "ry-yoshida-dev"}
+dataclass-initializer = {index = "ry-yoshida-dev"}
 deep-learning-loss = {index = "ry-yoshida-dev"}
+dictconfig-handler = {index = "ry-yoshida-dev"}
+parameter-validator = {index = "ry-yoshida-dev"}

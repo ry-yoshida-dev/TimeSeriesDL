@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape, ReconstructionNetwork, SequenceShape
 from .forecast_network import RLinearForecastNetwork
 from .reconstruction_network import RLinearReconstructionNetwork
@@ -33,6 +35,8 @@ class RLinearParameters:
     is_affine: bool = True
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_individual=self.is_individual, is_affine=self.is_affine)
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError(f"dropout must be in [0, 1), got {self.dropout}")
 

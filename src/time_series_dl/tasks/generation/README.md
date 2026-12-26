@@ -21,10 +21,10 @@ scores and two cheap distribution distances.
 ## Examples
 
 ```python
-from time_series_dl.models.architectures.recurrent.time_gan import TimeGANParameters
+from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.generation import GeneratorSettings
 
-generator = GeneratorSettings(model=TimeGANParameters(), window_length=24).build()
+generator = GeneratorSettings(model=ModelSettings(ModelArchitecture.TIME_GAN), window_length=24).build()
 generator.fit_series(series)
 samples = generator.generate(1000, random_seed=0)  # (1000, 24, channels)
 metrics = generator.evaluate(real_windows)

@@ -2,13 +2,16 @@
 
 ## Overview
 
-TimeSeriesDL (`time_series_dl`) puts 87 deep learning models for time series behind one PyTorch interface per task.
-Each task is built from a settings dataclass that takes a model's parameters, so models are swapped by changing one
-argument; the type checker rejects a model that does not support the task. Training (optimizer, schedule, early
+TimeSeriesDL (`time_series_dl`) puts 89 deep learning models for time series behind one PyTorch interface per task.
+Each task is built from a settings dataclass whose fields are the sections of a YAML config: the model is an
+architecture with its parameters, and losses, objectives, scalings and scoring methods are each a method with its
+parameters, so models are swapped by changing one value, and a model that does not support the task is rejected
+when the settings are created. Training (optimizer, schedule, early
 stopping, device) and saving to files that load without pickle are shared by every task. Losses come from
-[DeepLearningLoss](https://github.com/ry-yoshida-dev/DeepLearningLoss): any `PointLoss` (MSE, MAE, Huber, log-cosh,
-Charbonnier, pinball, MAPE, sMAPE, MSLE) trains the tasks that predict values, and any `ClassificationLoss`
-(cross-entropy, focal, generalized cross-entropy, hinge, Poly-1) trains classification.
+[DeepLearningLoss](https://github.com/ry-yoshida-dev/DeepLearningLoss): a point loss (MSE, MAE, Huber, log-cosh,
+Charbonnier, pinball, MAPE, sMAPE, MSLE) trains the tasks that predict values, and a classification loss
+(cross-entropy, focal, generalized cross-entropy, hinge, Poly-1) trains classification. Presets of every model and
+task with all parameters at their defaults are in [src/time_series_dl/config/](src/time_series_dl/config/README.md).
 
 | Task | Interface | Input → output | Models |
 | ---- | --------- | -------------- | ------ |
@@ -59,13 +62,18 @@ Forecast the next 24 steps of channel 0 from the last 96 steps, with prediction 
 
 ```python
 from time_series_dl import TrainingSettings
-from time_series_dl.models import PatchTSTParameters
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow, QuantileObjective
+from time_series_dl.models import ModelArchitecture, ModelSettings
+from time_series_dl.tasks.forecasting import (
+    ForecasterSettings,
+    ForecastObjectiveConfig,
+    ForecastObjectiveMethod,
+    ForecastWindow,
+)
 
 forecaster = ForecasterSettings(
-    model=PatchTSTParameters(),
+    model=ModelSettings(ModelArchitecture.PATCH_TST),
     window=ForecastWindow(input_length=96, horizon=24),
-    objective=QuantileObjective((0.1, 0.5, 0.9)),
+    objective=ForecastObjectiveConfig(ForecastObjectiveMethod.QUANTILE, {"quantiles": [0.1, 0.5, 0.9]}),
     target_channels=(0,),
     training=TrainingSettings(max_epochs=50),
 ).build()
@@ -75,6 +83,22 @@ print(prediction.point, prediction.get_quantile(0.9))
 print(forecaster.evaluate(test_series).mae)
 ```
 
+The same settings build from a YAML section, such as a preset of
+[src/time_series_dl/config/](src/time_series_dl/config/README.md), through
+[DictConfigHandler](https://github.com/ry-yoshida-dev/DictConfigHandler) or DataclassInitializer; built parameters
+become settings with `ModelSettings.from_parameters`:
+
+```python
+from dictconfig_handler import DictConfigHandler
+from omegaconf import OmegaConf
+
+from time_series_dl.models import ModelSettings, PatchTSTParameters
+
+config = OmegaConf.load("forecaster.yaml")  # {forecaster: {model: {architecture: patch_tst}, window: ...}}
+forecaster = DictConfigHandler(config).build_dataclass(ForecasterSettings, "forecaster").build()
+model = ModelSettings.from_parameters(PatchTSTParameters(patch_length=24, stride=12))
+```
+
 Add known-future covariates (calendar features, planned promotions) and static features of each series; the known
 covariates passed to `forecast` extend `horizon` steps past the series. TiDE, DeepAR and the Temporal Fusion
 Transformer read them natively, and every other forecasting model through a generic adapter:
@@ -82,11 +106,13 @@ Transformer read them natively, and every other forecasting model through a gene
 ```python
 import numpy as np
 
-from time_series_dl.models import TiDEParameters
+from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.forecasting import CalendarFeatures, ForecasterSettings, ForecastWindow, SeriesCovariates
 
 known = np.concatenate([CalendarFeatures().compute(timestamps), promotions], axis=1)  # (length + 24, 5)
-forecaster = ForecasterSettings(model=TiDEParameters(), window=ForecastWindow(input_length=96, horizon=24)).build()
+forecaster = ForecasterSettings(
+    model=ModelSettings(ModelArchitecture.TIDE), window=ForecastWindow(input_length=96, horizon=24)
+).build()
 forecaster.fit(sales, covariates=SeriesCovariates(known=known[:-24], static_categories=np.array([store_id])))
 prediction = forecaster.forecast(sales, SeriesCovariates(known=known, static_categories=np.array([store_id])))
 ```
@@ -95,11 +121,19 @@ Draw sample paths with a diffusion model, measure them by CRPS, and calibrate 90
 conformal prediction:
 
 ```python
-from time_series_dl.models import CSDIParameters
-from time_series_dl.tasks.forecasting import ConformalSettings, ForecasterSettings, ForecastWindow, SampleObjective
+from time_series_dl.models import ModelArchitecture, ModelSettings
+from time_series_dl.tasks.forecasting import (
+    ConformalSettings,
+    ForecasterSettings,
+    ForecastObjectiveConfig,
+    ForecastObjectiveMethod,
+    ForecastWindow,
+)
 
 forecaster = ForecasterSettings(
-    model=CSDIParameters(), window=ForecastWindow(input_length=96, horizon=24), objective=SampleObjective()
+    model=ModelSettings(ModelArchitecture.CSDI),
+    window=ForecastWindow(input_length=96, horizon=24),
+    objective=ForecastObjectiveConfig(ForecastObjectiveMethod.SAMPLE),
 ).build()
 forecaster.fit(train_series)
 prediction = forecaster.forecast(recent_series, num_samples=100)  # prediction.samples: (1, 100, 24, channels)
@@ -113,17 +147,22 @@ Forecast zero-shot with a foundation model's published weights, then fine-tune i
 themselves, so the task's scaling is turned off:
 
 ```python
-from data_scaler import NoScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
 
-from time_series_dl.models import ChronosBoltParameters, ChronosBoltSize
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow, QuantileObjective
+from time_series_dl.models import ChronosBoltParameters, ChronosBoltSize, ModelSettings
+from time_series_dl.tasks.forecasting import (
+    ForecasterSettings,
+    ForecastObjectiveConfig,
+    ForecastObjectiveMethod,
+    ForecastWindow,
+)
 
 model = ChronosBoltParameters.pretrained(ChronosBoltSize.SMALL)
 forecaster = ForecasterSettings(
-    model=model,
+    model=ModelSettings.from_parameters(model),
     window=ForecastWindow(input_length=512, horizon=64),
-    objective=QuantileObjective(model.quantile_levels),
-    scaling=NoScalingParameters(),
+    objective=ForecastObjectiveConfig(ForecastObjectiveMethod.QUANTILE, {"quantiles": list(model.quantile_levels)}),
+    scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,
 ).build()
 forecaster.prepare_zero_shot(series)  # downloads the weights once; no training
@@ -147,50 +186,37 @@ prediction = restored.forecast(recent_series)
 Classify sequences, or regress values from them, with the same models:
 
 ```python
-from deep_learning_loss import HuberLoss
-from time_series_dl.models import InceptionTimeParameters
+from time_series_dl.losses import PointLossConfig, PointLossMethod
+from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.classification import ClassifierSettings
 from time_series_dl.tasks.regression import RegressorSettings
 
-classifier = ClassifierSettings(model=InceptionTimeParameters()).build()
+inception_time = ModelSettings(ModelArchitecture.INCEPTION_TIME)
+classifier = ClassifierSettings(model=inception_time).build()
 classifier.fit(X_train, y_train, validation=(X_valid, y_valid))  # X: (N, L, C)
 print(classifier.evaluate(X_test, y_test).macro_f1)
 
-regressor = RegressorSettings(model=InceptionTimeParameters(), loss=HuberLoss(delta=0.5)).build()
-regressor.fit(X_train, targets_train)
-```
-
-Build a model from a YAML preset in [src/time_series_dl/config/](src/time_series_dl/config/README.md), for example
-with [DictConfigHandler](https://github.com/ry-yoshida-dev/DictConfigHandler), which is not a dependency of this
-package:
-
-```python
-from dictconfig_handler import DictConfigHandler
-from omegaconf import OmegaConf
-
-from time_series_dl.models import ModelSettings
-
-preset_path = "src/time_series_dl/config/patch_tst.yaml"
-model = DictConfigHandler(cfg=OmegaConf.load(preset_path)).build_dataclass(ModelSettings, key="model")
-forecaster = ForecasterSettings(
-    model=model.build_forecasting_model(), window=ForecastWindow(input_length=96, horizon=24)
+regressor = RegressorSettings(
+    model=inception_time, loss=PointLossConfig(PointLossMethod.HUBER, {"delta": 0.5})
 ).build()
-classifier = ClassifierSettings(model=model.build_summary_model()).build()
+regressor.fit(X_train, targets_train)
 ```
 
 Impute missing values and detect anomalies:
 
 ```python
-from deep_learning_loss import MAELoss
-from time_series_dl.models import RNNParameters, SAITSParameters
+from time_series_dl.losses import PointLossConfig, PointLossMethod
+from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.anomaly_detection import AnomalyDetectorSettings
 from time_series_dl.tasks.imputation import ImputerSettings
 
-imputer = ImputerSettings(model=SAITSParameters(), loss=MAELoss(), mask_ratio=0.2).build()
+imputer = ImputerSettings(
+    model=ModelSettings(ModelArchitecture.SAITS), loss=PointLossConfig(PointLossMethod.MAE), mask_ratio=0.2
+).build()
 imputer.fit(windows_with_nan)
 filled = imputer.impute(windows_with_nan)
 
-detector = AnomalyDetectorSettings(model=RNNParameters(), window_length=64).build()
+detector = AnomalyDetectorSettings(model=ModelSettings(ModelArchitecture.RNN), window_length=64).build()
 detector.fit(normal_series)
 is_anomalous = detector.detect(test_series)
 ```
@@ -199,17 +225,21 @@ Detect anomalies with a model's own objective, or score any forecasting model by
 range-based F1 and, for comparison with papers only, point-adjusted F1:
 
 ```python
-from data_scaler import MinMaxScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
 
-from time_series_dl.models import DLinearParameters, USADParameters
-from time_series_dl.tasks.anomaly_detection import AnomalyDetectorSettings, ForecastErrorScoring
+from time_series_dl.models import ModelArchitecture, ModelSettings
+from time_series_dl.tasks.anomaly_detection import AnomalyDetectorSettings, AnomalyScoringConfig, AnomalyScoringMethod
 
-detector = AnomalyDetectorSettings(model=USADParameters(), window_length=12, scaling=MinMaxScalingParameters()).build()
+detector = AnomalyDetectorSettings(
+    model=ModelSettings(ModelArchitecture.USAD), window_length=12, scaling=ScalingMethodConfig(ScalingMethod.MIN_MAX)
+).build()
 detector.fit(normal_series)
 metrics = detector.evaluate(test_series, labels)
 print(metrics.f1, metrics.range_f1, metrics.point_adjusted_f1)
 forecast_detector = AnomalyDetectorSettings(
-    model=DLinearParameters(), window_length=96, scoring=ForecastErrorScoring()
+    model=ModelSettings(ModelArchitecture.DLINEAR),
+    window_length=96,
+    scoring=AnomalyScoringConfig(AnomalyScoringMethod.FORECAST_ERROR),
 ).build()
 ```
 
@@ -218,18 +248,17 @@ Pretrain an encoder on unlabeled sequences, then train a linear probe on its fro
 ```python
 from pathlib import Path
 
-from time_series_dl.models import PretrainedEncoderParameters, TS2VecParameters
+from time_series_dl.models import ModelArchitecture, ModelSettings, PretrainedEncoderParameters
 from time_series_dl.tasks.classification import ClassifierSettings
 from time_series_dl.tasks.representation_learning import RepresentationLearnerSettings
 
-learner = RepresentationLearnerSettings(method=TS2VecParameters()).build()
+learner = RepresentationLearnerSettings(model=ModelSettings(ModelArchitecture.TS2VEC)).build()
 learner.fit(unlabeled)  # (N, L, C) sequences without labels
 representations = learner.encode(X_train)  # (N, 320)
 learner.save(Path("ts2vec.pt"))
 
-probe = ClassifierSettings(
-    model=PretrainedEncoderParameters(checkpoint_path="ts2vec.pt", is_encoder_frozen=True)
-).build()
+encoder = PretrainedEncoderParameters(checkpoint_path="ts2vec.pt", is_encoder_frozen=True)
+probe = ClassifierSettings(model=ModelSettings.from_parameters(encoder)).build()
 probe.fit(X_train, y_train)
 ```
 
@@ -239,16 +268,16 @@ Classify irregularly sampled records, such as ICU stays, and interpolate them at
 import numpy as np
 
 from time_series_dl.data import IrregularSequenceCollection, QueryTimes
-from time_series_dl.models import LatentODEParameters, MTANParameters
+from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.irregular.classification import IrregularClassifierSettings
 from time_series_dl.tasks.irregular.interpolation import IrregularInterpolatorSettings
 
 # times: hours since admission per record; values: (length, channels) per record, NaN where unmeasured.
 records = IrregularSequenceCollection.from_arrays(times, values)
-classifier = IrregularClassifierSettings(model=MTANParameters(), is_class_balanced=True).build()
+classifier = IrregularClassifierSettings(model=ModelSettings(ModelArchitecture.MTAN), is_class_balanced=True).build()
 classifier.fit(records, mortality)
 
-interpolator = IrregularInterpolatorSettings(model=LatentODEParameters()).build()
+interpolator = IrregularInterpolatorSettings(model=ModelSettings(ModelArchitecture.LATENT_ODE)).build()
 interpolator.fit(records)
 hourly = interpolator.predict(records, QueryTimes.from_arrays([np.arange(48.0)] * records.num_sequences))
 ```
@@ -256,10 +285,10 @@ hourly = interpolator.predict(records, QueryTimes.from_arrays([np.arange(48.0)] 
 Generate synthetic sequences that resemble a series, and measure how well they do:
 
 ```python
-from time_series_dl.models import TimeGANParameters
+from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.generation import GeneratorSettings
 
-generator = GeneratorSettings(model=TimeGANParameters(), window_length=24).build()
+generator = GeneratorSettings(model=ModelSettings(ModelArchitecture.TIME_GAN), window_length=24).build()
 generator.fit_series(series)
 synthetic = generator.generate(1000, random_seed=0)  # (1000, 24, channels) in the original scale
 metrics = generator.evaluate(real_windows)  # discriminative and predictive scores, distribution distances

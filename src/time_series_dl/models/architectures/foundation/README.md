@@ -6,7 +6,7 @@ Time series foundation models: pretrained networks whose officially published we
 Hub (optional `pretrained` extra, see [components/pretrained/](../../components/pretrained/README.md)). Each
 parameters class has a `pretrained` constructor for its published checkpoints, pinned to a commit; built with
 weights, a forecast network forecasts without training through `Forecaster.prepare_zero_shot`, and `fit` fine-tunes
-it. The models scale each series themselves, so use `NoScalingParameters()` and `is_instance_normalized=False`.
+it. The models scale each series themselves, so use `ScalingMethodConfig(ScalingMethod.NONE)` and `is_instance_normalized=False`.
 Built without weights, the same architectures train from scratch. Check each checkpoint's license: the Moirai
 weights are for non-commercial use only.
 
@@ -27,17 +27,23 @@ A saved task reloads its weights from its checkpoint without the Hugging Face Hu
 ## Examples
 
 ```python
-from data_scaler import NoScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
 
+from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.foundation import ChronosBoltParameters, ChronosBoltSize
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow, QuantileObjective
+from time_series_dl.tasks.forecasting import (
+    ForecasterSettings,
+    ForecastObjectiveConfig,
+    ForecastObjectiveMethod,
+    ForecastWindow,
+)
 
 model = ChronosBoltParameters.pretrained(ChronosBoltSize.SMALL)
 forecaster = ForecasterSettings(
-    model=model,
+    model=ModelSettings.from_parameters(model),
     window=ForecastWindow(input_length=512, horizon=64),
-    objective=QuantileObjective(model.quantile_levels),
-    scaling=NoScalingParameters(),
+    objective=ForecastObjectiveConfig(ForecastObjectiveMethod.QUANTILE, {"quantiles": list(model.quantile_levels)}),
+    scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,
 ).build()
 forecaster.prepare_zero_shot(series)  # downloads the weights once; no training

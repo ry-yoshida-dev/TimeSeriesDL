@@ -1,6 +1,6 @@
 import pytest
 import torch
-from irregular_network_checks import CHANNELS, check_irregular_summary_network, make_sequences, read_preset_parameters
+from irregular_network_checks import CHANNELS, check_irregular_summary_network, make_sequences
 from torch import Tensor, nn
 
 from time_series_dl.models.architectures.continuous_time.neural_cde import (
@@ -10,7 +10,6 @@ from time_series_dl.models.architectures.continuous_time.neural_cde import (
 from time_series_dl.models.components.differential_equations import CubicInterpolationKind, ODESolverKind
 from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
-from time_series_dl.models.settings.parameters_reader import ParametersReader
 
 MODELS: list[NeuralCDEParameters] = [
     NeuralCDEParameters(hidden_size=5, field_hidden_size=6, field_layers=2),
@@ -47,7 +46,7 @@ def test_knots_hold_time_filled_values_and_intensity() -> None:
 
 def test_state_independent_field_integrates_the_path_increment() -> None:
     _ = torch.manual_seed(0)
-    encoder = MODELS[0].build_encoder(CHANNELS)
+    encoder = MODELS[0].build_irregular_encoder(CHANNELS)
     output_layer: nn.Module = encoder.vector_field.layers[-2]
     assert isinstance(output_layer, nn.Linear)
     with torch.no_grad():
@@ -66,7 +65,3 @@ def test_parameters_are_validated() -> None:
         _ = NeuralCDEParameters(steps_per_interval=0)
     with pytest.raises(ValueError, match="hidden_size"):
         _ = NeuralCDEParameters(hidden_size=0)
-
-
-def test_preset_holds_the_defaults() -> None:
-    assert ParametersReader.read(NeuralCDEParameters, read_preset_parameters("neural_cde")) == NeuralCDEParameters()

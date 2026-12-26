@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
 from torch import nn
 
 from ....components.temporal import TemporalPooling
@@ -52,6 +53,10 @@ class TSMixerParameters:
     pooling: TemporalPooling = TemporalPooling.FLATTEN
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(num_blocks=self.num_blocks, hidden_size=self.hidden_size)
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(TSMixerNormalization, normalization=self.normalization)
+        ParameterValidator.require_instances(TemporalPooling, pooling=self.pooling)
         if self.num_blocks <= 0:
             raise ValueError(f"num_blocks must be positive, got {self.num_blocks}")
         if self.hidden_size <= 0:

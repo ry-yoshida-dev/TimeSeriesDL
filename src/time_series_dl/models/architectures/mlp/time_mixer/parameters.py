@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -57,6 +59,16 @@ class TimeMixerParameters:
     is_affine: bool = True
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_affine=self.is_affine)
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            feedforward_size=self.feedforward_size,
+            num_layers=self.num_layers,
+            num_down_sampling_layers=self.num_down_sampling_layers,
+            down_sampling_window=self.down_sampling_window,
+            kernel_size=self.kernel_size,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         for name, value in (
             ("model_size", self.model_size),
             ("feedforward_size", self.feedforward_size),

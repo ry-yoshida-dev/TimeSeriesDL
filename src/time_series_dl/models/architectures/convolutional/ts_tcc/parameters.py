@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from deep_learning_loss import NTXentLoss
+from parameter_validator import ParameterValidator
 
 from ....components.heads import EncoderHead
 from ....components.temporal import TemporalPooling
@@ -81,6 +82,28 @@ class TSTCCParameters:
     head: EncoderHead = field(default_factory=_build_default_head)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            kernel_size=self.kernel_size,
+            stride=self.stride,
+            prediction_steps=self.prediction_steps,
+            context_size=self.context_size,
+            context_layers=self.context_layers,
+            context_heads=self.context_heads,
+            context_feedforward_size=self.context_feedforward_size,
+        )
+        ParameterValidator.require_real_numbers(
+            dropout=self.dropout,
+            context_dropout=self.context_dropout,
+            temperature=self.temperature,
+            temporal_weight=self.temporal_weight,
+            contextual_weight=self.contextual_weight,
+        )
+        ParameterValidator.require_instances(TSTCCAugmentation, augmentation=self.augmentation)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(tuple, channel_sizes=self.channel_sizes)
+        ParameterValidator.require_integers(
+            **{f"channel_sizes[{index}]": item for index, item in enumerate(self.channel_sizes)}
+        )
         if not self.channel_sizes or any(size <= 0 for size in self.channel_sizes):
             raise ValueError(f"channel_sizes must be non-empty and positive, got {self.channel_sizes}")
         if self.channel_sizes[-1] < 4:

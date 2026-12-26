@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from ..xlstm import XLSTMStackParameters
 from .forecast_network import XLSTMTimeForecastNetwork
@@ -39,6 +41,8 @@ class XLSTMTimeParameters:
     )
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(moving_average_size=self.moving_average_size, model_size=self.model_size)
+        ParameterValidator.require_instances(XLSTMStackParameters, stack=self.stack)
         if self.moving_average_size <= 0 or self.moving_average_size % 2 == 0:
             raise ValueError(f"moving_average_size must be a positive odd number, got {self.moving_average_size}")
         if self.model_size <= 0:

@@ -1,6 +1,6 @@
 """mTAN parameters that pretend to start from published weights, for the irregular tasks' restoring tests."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Self, override
 
 from time_series_dl.models.architectures.continuous_time import MTANParameters
@@ -19,11 +19,16 @@ class PublishedMTANParameters(MTANParameters):
 
     Attributes
     ----------
-    weights : PretrainedWeights | None
-        The weights requested by every builder; None for none.
+    weights : PretrainedWeights
+        The weights requested by every builder.
+    is_weights_loaded : bool
+        Whether builders request ``weights``.
     """
 
-    weights: PretrainedWeights | None = None
+    weights: PretrainedWeights = field(
+        default_factory=lambda: PretrainedWeights(repository="AutonLab/MOMENT-1-small", revision="main")
+    )
+    is_weights_loaded: bool = False
 
     @property
     def is_pretrained(self) -> bool:
@@ -33,9 +38,9 @@ class PublishedMTANParameters(MTANParameters):
         Returns
         -------
         bool
-            True if ``weights`` is set.
+            True if ``is_weights_loaded``.
         """
-        return self.weights is not None
+        return self.is_weights_loaded
 
     def without_pretrained_weights(self) -> Self:
         """
@@ -44,9 +49,9 @@ class PublishedMTANParameters(MTANParameters):
         Returns
         -------
         Self
-            The parameters with ``weights`` set to None.
+            The parameters with ``is_weights_loaded`` False.
         """
-        return replace(self, weights=None)
+        return replace(self, is_weights_loaded=False)
 
     @override
     def build_irregular_summary_network(self, shape: IrregularSummaryShape) -> IrregularSummaryNetwork:
@@ -59,5 +64,5 @@ class PublishedMTANParameters(MTANParameters):
         return super().build_irregular_interpolation_network(shape)
 
     def _request_weights(self) -> None:
-        if self.weights is not None:
+        if self.is_weights_loaded:
             _ = HubClient.download(self.weights)

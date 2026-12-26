@@ -12,7 +12,7 @@ the true future values with teacher forcing, as in the paper's training.
 
 `ChronosParameters.pretrained(ChronosSize.SMALL)` loads `amazon/chronos-t5-{tiny,mini,small,base,large}` (Apache-2.0)
 at a pinned revision; `Forecaster.prepare_zero_shot` forecasts with it without training. Chronos's mean scaling is
-not shift invariant, so use `NoScalingParameters()` and `is_instance_normalized=False` to feed it the raw values it
+not shift invariant, so use `ScalingMethodConfig(ScalingMethod.NONE)` and `is_instance_normalized=False` to feed it the raw values it
 was pretrained on.
 
 Differences from the official code: sampling reimplements the `transformers` generation the pipeline uses (EOS

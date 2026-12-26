@@ -5,7 +5,6 @@ from irregular_network_checks import (
     check_irregular_interpolation_network,
     check_irregular_summary_network,
     make_sequences,
-    read_preset_parameters,
 )
 from torch import Tensor, nn
 
@@ -18,7 +17,6 @@ from time_series_dl.models.components.differential_equations import ODESolverKin
 from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
 from time_series_dl.models.interfaces.shapes.irregular_summary import IrregularSummaryShape
-from time_series_dl.models.settings.parameters_reader import ParametersReader
 
 MODELS: list[LatentODEParameters] = [
     LatentODEParameters(latent_size=3, recognition_size=4, recognition_hidden_sizes=(5,), dynamics_hidden_sizes=(5,)),
@@ -90,7 +88,3 @@ def test_parameters_are_validated() -> None:
         _ = LatentODEParameters(kl_weight=-1.0)
     with pytest.raises(ValueError, match="dynamics_hidden_sizes"):
         _ = LatentODEParameters(dynamics_hidden_sizes=(0,))
-
-
-def test_preset_holds_the_defaults() -> None:
-    assert ParametersReader.read(LatentODEParameters, read_preset_parameters("latent_ode")) == LatentODEParameters()

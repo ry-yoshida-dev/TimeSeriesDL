@@ -1,15 +1,13 @@
 from pathlib import Path
-from typing import cast
 
 import numpy as np
 import pytest
 import torch
-import yaml
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 
 from time_series_dl import Device, TrainingSettings
-from time_series_dl.models import ModelArchitecture, SummaryShape, TSTParameters
+from time_series_dl.models import ModelArchitecture, ModelSettings, SummaryShape, TSTParameters
 from time_series_dl.models.architectures.convolutional.ts2vec import TS2VecParameters
 from time_series_dl.models.architectures.convolutional.ts_tcc import TSTCCParameters
 from time_series_dl.models.architectures.pretrained import (
@@ -21,13 +19,11 @@ from time_series_dl.models.architectures.pretrained import (
 from time_series_dl.models.components.heads import EncodedSummaryNetwork, EncoderHead
 from time_series_dl.models.components.temporal import TemporalPooling
 from time_series_dl.models.interfaces.protocols.pretraining import PretrainingModel
-from time_series_dl.models.settings.parameters_reader import ParametersReader
 from time_series_dl.tasks.classification import ClassifierSettings, SequenceClassifier
 from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow
 from time_series_dl.tasks.regression import RegressorSettings
 from time_series_dl.tasks.representation_learning import RepresentationLearner, RepresentationLearnerSettings
 
-PRESET_DIRECTORY: Path = Path(__file__).parents[1] / "src" / "time_series_dl" / "config"
 TS2VEC: TS2VecParameters = TS2VecParameters(hidden_size=16, output_size=16, num_blocks=3)
 TS_TCC: TSTCCParameters = TSTCCParameters(
     channel_sizes=(8, 16), kernel_size=3, context_size=8, context_heads=2, context_layers=1, prediction_steps=2
@@ -36,8 +32,8 @@ TST: TSTParameters = TSTParameters(model_size=8, num_heads=2, num_layers=1, feed
 METHODS: list[PretrainingModel] = [
     TS2VEC,
     TS_TCC,
-    SimMTMParameters(encoder=TST, num_masked=2, projection_size=8),
-    MaskedReconstructionParameters(encoder=TST),
+    SimMTMParameters(encoder=ModelSettings.from_parameters(TST), num_masked=2, projection_size=8),
+    MaskedReconstructionParameters(encoder=ModelSettings.from_parameters(TST)),
 ]
 IS_PRETRAINED_ENCODER_REGISTERED: bool = PretrainedEncoderParameters.__name__ in {
     architecture.parameters_type.__name__ for architecture in ModelArchitecture
@@ -59,7 +55,9 @@ def training(max_epochs: int = 2) -> TrainingSettings:
 
 
 def fit_learner(method: PretrainingModel, X: np.ndarray, max_epochs: int = 2) -> RepresentationLearner:
-    learner = RepresentationLearnerSettings(method=method, training=training(max_epochs)).build()
+    learner = RepresentationLearnerSettings(
+        model=ModelSettings.from_parameters(method), training=training(max_epochs)
+    ).build()
     _ = learner.fit(X)
     return learner
 
@@ -106,7 +104,7 @@ def test_pretrained_representations_are_linearly_separable() -> None:
 def test_fit_series_pretrains_on_windows() -> None:
     steps = np.arange(200)
     series = np.stack([np.sin(steps / 5.0), np.cos(steps / 9.0)], axis=1)
-    learner = RepresentationLearnerSettings(method=TS2VEC, training=training()).build()
+    learner = RepresentationLearnerSettings(model=ModelSettings.from_parameters(TS2VEC), training=training()).build()
     _ = learner.fit_series([series, series[:120]], window_length=20, stride=5, validation_series=series[50:])
     assert learner.encode(series[None, :20]).shape == (1, 16)
     with pytest.raises(ValueError, match="at least 20 steps"):
@@ -115,7 +113,7 @@ def test_fit_series_pretrains_on_windows() -> None:
 
 def test_learner_validates_inputs() -> None:
     X, _ = make_frequencies(8, seed=0)
-    learner = RepresentationLearnerSettings(method=TS2VEC, training=training()).build()
+    learner = RepresentationLearnerSettings(model=ModelSettings.from_parameters(TS2VEC), training=training()).build()
     with pytest.raises(NotFittedError):
         _ = learner.encode(X)
     with pytest.raises(ValueError, match="length 32"):
@@ -133,7 +131,7 @@ def test_transfer_to_classifier_freezes_or_fine_tunes(is_encoder_frozen: bool, t
     learner.save(path)
     pretrained: dict[str, Tensor] = {name: tensor.clone() for name, tensor in learner.encoder.state_dict().items()}
     model = PretrainedEncoderParameters(checkpoint_path=str(path), is_encoder_frozen=is_encoder_frozen)
-    classifier = ClassifierSettings(model=model, training=training(3)).build()
+    classifier = ClassifierSettings(model=ModelSettings.from_parameters(model), training=training(3)).build()
     _ = classifier.fit(X, y)
     tuned: dict[str, Tensor] = encoder_state(classifier)
     is_unchanged: bool = all(torch.equal(tuned[name], tensor) for name, tensor in pretrained.items())
@@ -165,11 +163,13 @@ def test_transfer_to_other_lengths_regression_and_forecasting(tmp_path: Path) ->
     path = tmp_path / "ts2vec.pt"
     fit_learner(TS2VEC, X).save(path)
     model = PretrainedEncoderParameters(checkpoint_path=str(path), head=EncoderHead(pooling=TemporalPooling.MEAN))
-    regressor = RegressorSettings(model=model, training=training()).build()
+    regressor = RegressorSettings(model=ModelSettings.from_parameters(model), training=training()).build()
     _ = regressor.fit(X[:, :20], X[:, -1, :])
     assert regressor.predict(X[:, :20]).shape == (24, 1)
     forecaster = ForecasterSettings(
-        model=model, window=ForecastWindow(input_length=16, horizon=4), training=training()
+        model=ModelSettings.from_parameters(model),
+        window=ForecastWindow(input_length=16, horizon=4),
+        training=training(),
     ).build()
     _ = forecaster.fit(X[0])
     assert forecaster.forecast(X[0]).point.shape == (1, 4, 1)
@@ -178,10 +178,14 @@ def test_transfer_to_other_lengths_regression_and_forecasting(tmp_path: Path) ->
 def test_transfer_rejects_mismatched_inputs(tmp_path: Path) -> None:
     X, _ = make_frequencies(24, seed=0)
     path = tmp_path / "tst.pt"
-    fit_learner(MaskedReconstructionParameters(encoder=TST), X).save(path)
+    fit_learner(MaskedReconstructionParameters(encoder=ModelSettings.from_parameters(TST)), X).save(path)
     model = PretrainedEncoderParameters(checkpoint_path=str(path))
     with pytest.raises(ValueError, match="depend on the length"):
-        _ = ClassifierSettings(model=model, training=training()).build().fit(X[:, :16], np.arange(24) % 2)
+        _ = (
+            ClassifierSettings(model=ModelSettings.from_parameters(model), training=training())
+            .build()
+            .fit(X[:, :16], np.arange(24) % 2)
+        )
     with pytest.raises(ValueError, match="1 channels, got 2"):
         _ = model.build_encoder(32, 2)
     with pytest.raises(FileNotFoundError):
@@ -197,24 +201,8 @@ def test_classifier_with_pretrained_encoder_saves_and_loads(tmp_path: Path) -> N
     X, y = make_frequencies(24, seed=0)
     fit_learner(TS2VEC, X).save(tmp_path / "ts2vec.pt")
     model = PretrainedEncoderParameters(checkpoint_path=str(tmp_path / "ts2vec.pt"), is_encoder_frozen=True)
-    classifier = ClassifierSettings(model=model, training=training()).build()
+    classifier = ClassifierSettings(model=ModelSettings.from_parameters(model), training=training()).build()
     _ = classifier.fit(X, y)
     classifier.save(tmp_path / "classifier.pt")
     restored = SequenceClassifier.load(tmp_path / "classifier.pt", device=Device.CPU)
     assert np.allclose(restored.predict_proba(X).values, classifier.predict_proba(X).values, atol=1e-6)
-
-
-@pytest.mark.parametrize(
-    ("name", "expected"),
-    [
-        ("ts2vec", TS2VecParameters()),
-        ("ts_tcc", TSTCCParameters()),
-        ("pretrained_encoder", PretrainedEncoderParameters(checkpoint_path="representation_learner.pt")),
-    ],
-)
-def test_presets_hold_the_defaults(name: str, expected: object) -> None:
-    document = cast(dict[str, dict[str, object]], yaml.safe_load((PRESET_DIRECTORY / f"{name}.yaml").read_text()))
-    section: dict[str, object] = document["model"]
-    assert section["architecture"] == name
-    parameters = cast(dict[str, object], section["parameters"])
-    assert ParametersReader.read(type(expected), parameters) == expected

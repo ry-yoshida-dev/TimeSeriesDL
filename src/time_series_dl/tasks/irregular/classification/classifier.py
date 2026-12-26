@@ -14,12 +14,6 @@ from torch.utils.data import TensorDataset
 
 from ....array_types import LabelArray
 from ....data.irregular import IrregularScaler, IrregularSequenceCollection
-from ....models.architectures.continuous_time import (
-    LatentODEParameters,
-    MTANParameters,
-    NeuralCDEParameters,
-    ODERNNParameters,
-)
 from ....models.interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ....models.interfaces.irregular_tensors import IrregularTensors
 from ....models.interfaces.protocols.irregular_summary import IrregularSummaryModel
@@ -30,14 +24,6 @@ from ....training import Trainer, TrainingHistory
 from .classification_step import IrregularClassificationStep
 from .settings import IrregularClassifierSettings
 
-# The irregular models are listed until ModelArchitecture names them, which adds them to every codec.
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(
-    IrregularClassifierSettings,
-    MTANParameters,
-    NeuralCDEParameters,
-    ODERNNParameters,
-    LatentODEParameters,
-)
 _LABEL_KINDS: Final[str] = "iubU"
 
 
@@ -62,7 +48,7 @@ class IrregularSequenceClassifier:
 
     def __init__(self, settings: IrregularClassifierSettings) -> None:
         self.settings: IrregularClassifierSettings = settings
-        self._scaler: IrregularScaler = IrregularScaler(settings.scaling)
+        self._scaler: IrregularScaler = IrregularScaler(settings.scaling.build_parameters())
         self._trainer: Trainer = Trainer(settings.training)
         self._network: IrregularSummaryNetwork | None = None
         self._classes: LabelArray | None = None
@@ -177,7 +163,7 @@ class IrregularSequenceClassifier:
         step: IrregularClassificationStep = IrregularClassificationStep(
             network=network,
             class_weights=self._compute_class_weights(indices, classes.size),
-            loss=self.settings.loss,
+            loss=self.settings.loss.build(),
         )
         history: TrainingHistory = self._trainer.fit(
             network,
@@ -294,8 +280,8 @@ class IrregularSequenceClassifier:
         classes: LabelArray = self.classes
         Checkpoint(
             task=TaskKind.IRREGULAR_CLASSIFICATION,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={
                 "channels": self._channels,
                 "classes": cast(list[EncodedValue], classes.tolist()),
@@ -332,7 +318,7 @@ class IrregularSequenceClassifier:
             If the file is not an irregular classifier checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.IRREGULAR_CLASSIFICATION)
-        settings: IrregularClassifierSettings = _CODEC.decode(IrregularClassifierSettings, checkpoint.settings)
+        settings: IrregularClassifierSettings = SettingsCodec.decode(IrregularClassifierSettings, checkpoint.settings)
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         classifier: Self = cls(settings)
@@ -355,11 +341,13 @@ class IrregularSequenceClassifier:
         checkpoint.restore_network(network, classifier._trainer.device)
         classifier._network = network
         classifier._classes = classes
-        classifier._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        classifier._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return classifier
 
     def _build_network(self, num_classes: int, is_restoring: bool = False) -> IrregularSummaryNetwork:
-        model: IrregularSummaryModel = restorable_model(self.settings.model) if is_restoring else self.settings.model
+        model: IrregularSummaryModel = (
+            restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
+        )
         return model.build_irregular_summary_network(
             IrregularSummaryShape(input_channels=self._channels, output_size=num_classes)
         )

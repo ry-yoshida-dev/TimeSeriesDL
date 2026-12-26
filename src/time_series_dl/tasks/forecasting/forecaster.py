@@ -42,32 +42,17 @@ from .backtest import ForecastBacktest
 from .forecast_step import ForecastStep
 from .instance_normalization import InstanceNormalization
 from .metrics import ForecastMetrics
+from .objective import ForecastObjective
 from .objectives import (
-    GaussianObjective,
-    LaplaceObjective,
-    LowRankGaussianObjective,
     PointObjective,
     QuantileObjective,
     SampleObjective,
-    StudentTObjective,
 )
 from .prediction import ForecastPrediction
 from .settings import ForecasterSettings
 
 _COVARIATE_SCALER_PREFIX: Final[str] = "covariate_"
 _COVARIATE_VALUE: Final[str] = "covariates"
-
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(
-    ForecasterSettings,
-    GaussianObjective,
-    LaplaceObjective,
-    LowRankGaussianObjective,
-    PointObjective,
-    QuantileObjective,
-    SampleObjective,
-    StudentTObjective,
-    CovariateDimensions,
-)
 
 _DEFAULT_EVALUATION_SAMPLES: Final[int] = 100
 
@@ -104,10 +89,13 @@ class Forecaster:
 
     def __init__(self, settings: ForecasterSettings) -> None:
         self.settings: ForecasterSettings = settings
-        self._input_scaler: ChannelScaler = ChannelScaler(settings.scaling)
-        self._target_scaler: ChannelScaler = ChannelScaler(settings.scaling)
+        self._objective: ForecastObjective = settings.objective.build()
+        self._input_scaler: ChannelScaler = ChannelScaler(settings.scaling.build_parameters())
+        self._target_scaler: ChannelScaler = ChannelScaler(settings.scaling.build_parameters())
         if not self._input_scaler.is_invertible:
-            raise ValueError(f"{type(settings.scaling).__name__} has no inverse; forecasts could not be unscaled.")
+            raise ValueError(
+                f"{settings.scaling.method.value} scaling has no inverse; forecasts could not be unscaled."
+            )
         self._trainer: Trainer = Trainer(settings.training)
         self._step: ForecastStep | None = None
         self._history: TrainingHistory | None = None
@@ -226,7 +214,7 @@ class Forecaster:
         self._covariate_scaler = None
         if training_covariates is not None:
             training_covariates.require_aligned(training)
-            covariate_scaler: CovariateScaler = CovariateScaler(self.settings.covariate_scaling)
+            covariate_scaler: CovariateScaler = CovariateScaler(self.settings.covariate_scaling.build_parameters())
             covariate_scaler.fit(training_covariates)
             self._covariate_scaler = covariate_scaler
         training_data: TensorDataset = self._build_dataset(training, targets, training_covariates)
@@ -266,27 +254,27 @@ class Forecaster:
             ``QuantileObjective`` of the model's ``zero_shot_quantile_levels``), a series is invalid, or a target
             channel is out of range.
         """
-        model: ForecastingModel = self.settings.model
+        model: ForecastingModel = self.settings.build_model()
         if not isinstance(model, ZeroShotForecastingModel):
             raise TypeError(f"{type(model).__name__} does not forecast zero-shot; call fit() instead.")
         if not model.is_pretrained:
             raise ValueError(f"{type(model).__name__} names no published weights; set its weights or call fit().")
         if isinstance(model, GenerativeForecastingModel):
-            if not isinstance(self.settings.objective, SampleObjective):
+            if not isinstance(self._objective, SampleObjective):
                 raise ValueError(
                     f"{type(model).__name__} forecasts sample paths; zero-shot forecasts need SampleObjective, "
-                    + f"got {type(self.settings.objective).__name__}"
+                    + f"got {type(self._objective).__name__}"
                 )
         elif not (
-            isinstance(self.settings.objective, PointObjective)
+            isinstance(self._objective, PointObjective)
             or (
-                isinstance(self.settings.objective, QuantileObjective)
-                and self.settings.objective.quantiles == model.zero_shot_quantile_levels
+                isinstance(self._objective, QuantileObjective)
+                and self._objective.quantiles == model.zero_shot_quantile_levels
             )
         ):
             raise ValueError(
                 "zero-shot forecasts need PointObjective or QuantileObjective with the levels "
-                + f"{model.zero_shot_quantile_levels}, got {type(self.settings.objective).__name__}"
+                + f"{model.zero_shot_quantile_levels}, got {type(self._objective).__name__}"
             )
         collection: SeriesCollection = SeriesCollection.from_input(series)
         targets: tuple[int, ...] = self._resolve_targets(collection.channels)
@@ -352,7 +340,7 @@ class Forecaster:
         unscaled: FloatArray = self._target_scaler.inverse_transform(outputs.permute(0, 1, 3, 2).numpy()).transpose(
             0, 1, 3, 2
         )
-        levels: tuple[float, ...] = self.settings.objective.quantile_levels
+        levels: tuple[float, ...] = self._objective.quantile_levels
         return ForecastPrediction(
             point=unscaled[..., 0],
             quantile_levels=levels,
@@ -508,15 +496,15 @@ class Forecaster:
             "target": self._target_scaler.to_state(),
         }
         if self._covariate_scaler is not None:
-            values[_COVARIATE_VALUE] = _CODEC.encode(self._covariate_scaler.dimensions)
+            values[_COVARIATE_VALUE] = SettingsCodec.encode(self._covariate_scaler.dimensions)
             values["static_cardinalities"] = list(self._covariate_scaler.cardinalities)
             scalers.update(
                 {_COVARIATE_SCALER_PREFIX + name: state for name, state in self._covariate_scaler.to_states().items()}
             )
         Checkpoint(
             task=TaskKind.FORECASTING,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values=values,
             scalers=scalers,
             network=step.network.state_dict(),
@@ -547,7 +535,7 @@ class Forecaster:
             If the file is not a forecaster checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.FORECASTING)
-        settings: ForecasterSettings = _CODEC.decode(ForecasterSettings, checkpoint.settings)
+        settings: ForecasterSettings = SettingsCodec.decode(ForecasterSettings, checkpoint.settings)
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         forecaster: Self = cls(settings)
@@ -556,9 +544,9 @@ class Forecaster:
         forecaster._input_scaler.restore_state(checkpoint.read_scaler("input"), input_channels)
         forecaster._target_scaler.restore_state(checkpoint.read_scaler("target"), len(targets))
         if checkpoint.contains(_COVARIATE_VALUE):
-            covariate_scaler: CovariateScaler = CovariateScaler(settings.covariate_scaling)
+            covariate_scaler: CovariateScaler = CovariateScaler(settings.covariate_scaling.build_parameters())
             covariate_scaler.restore(
-                _CODEC.decode(CovariateDimensions, checkpoint.values[_COVARIATE_VALUE]),
+                SettingsCodec.decode(CovariateDimensions, checkpoint.values[_COVARIATE_VALUE]),
                 checkpoint.read_int_tuple("static_cardinalities"),
                 {
                     name.removeprefix(_COVARIATE_SCALER_PREFIX): state
@@ -571,7 +559,7 @@ class Forecaster:
         checkpoint.restore_network(step.network, forecaster._trainer.device)
         forecaster._input_channels = input_channels
         forecaster._step = step
-        forecaster._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        forecaster._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return forecaster
 
     def _build_step(self, input_channels: int, targets: tuple[int, ...], is_restoring: bool = False) -> ForecastStep:
@@ -580,19 +568,20 @@ class Forecaster:
             input_channels=input_channels,
             horizon=self.settings.window.horizon,
             target_channels=targets,
-            num_parameters=self.settings.objective.num_parameters,
-            location_index=self.settings.objective.location_index,
-            level_parameters=self.settings.objective.level_parameters,
+            num_parameters=self._objective.num_parameters,
+            location_index=self._objective.location_index,
+            level_parameters=self._objective.level_parameters,
         )
         return ForecastStep(
             network=self._build_network(shape, is_restoring),
-            objective=self.settings.objective,
+            objective=self._objective,
             target_channels=targets,
             normalization=InstanceNormalization() if self.settings.is_instance_normalized else None,
         )
 
     def _build_network(self, shape: ForecastShape, is_restoring: bool) -> ForecastNetwork | CovariateForecastNetwork:
-        model: ForecastingModel = restorable_model(self.settings.model) if is_restoring else self.settings.model
+        built: ForecastingModel = self.settings.build_model()
+        model: ForecastingModel = restorable_model(built) if is_restoring else built
         if self._covariate_scaler is None:
             return model.build_forecast_network(shape)
         if isinstance(model, GenerativeForecastingModel):
@@ -611,9 +600,7 @@ class Forecaster:
         return self.settings.covariate_adapter.build_network(model, covariate_shape)
 
     def _resolve_targets(self, channels: int) -> tuple[int, ...]:
-        targets: tuple[int, ...] = (
-            tuple(range(channels)) if self.settings.target_channels is None else self.settings.target_channels
-        )
+        targets: tuple[int, ...] = self.settings.target_channels or tuple(range(channels))
         if any(channel < 0 or channel >= channels for channel in targets):
             raise ValueError(f"target_channels must be in [0, {channels}), got {targets}")
         return targets

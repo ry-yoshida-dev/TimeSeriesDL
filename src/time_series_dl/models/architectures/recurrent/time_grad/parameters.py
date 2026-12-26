@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.diffusion import NoiseSchedule, NoiseScheduleKind
 from ....interfaces import ForecastNetwork, ForecastShape
 from ....interfaces.generative_forecast_network import GenerativeForecastNetwork
@@ -66,6 +68,19 @@ class TimeGradParameters:
     step_projection_size: int = 64
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            hidden_size=self.hidden_size,
+            num_layers=self.num_layers,
+            conditioning_size=self.conditioning_size,
+            residual_layers=self.residual_layers,
+            residual_channels=self.residual_channels,
+            dilation_cycle_length=self.dilation_cycle_length,
+            step_feature_size=self.step_feature_size,
+            step_projection_size=self.step_projection_size,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(RecurrentCell, cell=self.cell)
+        ParameterValidator.require_instances(NoiseSchedule, noise_schedule=self.noise_schedule)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("num_layers", self.num_layers),

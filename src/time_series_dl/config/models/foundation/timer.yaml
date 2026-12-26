@@ -1,0 +1,16 @@
+architecture: timer
+parameters:
+  patch_length: 96
+  output_patch_length: 96
+  model_size: 1024
+  feedforward_size: 2048
+  num_layers: 8
+  num_heads: 8
+  rotary_base: 10000.0
+  attention_dropout: 0.0
+  layer_norm_epsilon: 1.0e-05
+  weights:
+    repository: thuml/timer-base-84m
+    revision: 70077a71acce1b4c00d98332fcaabc694255d8e5
+    filename: model.safetensors
+  is_weights_loaded: false

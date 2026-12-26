@@ -1,9 +1,10 @@
 import numpy as np
 import pytest
+from config_sections import objective_config
 from sklearn.exceptions import NotFittedError
 
 from time_series_dl import Device, TrainingSettings
-from time_series_dl.models import DLinearParameters
+from time_series_dl.models import DLinearParameters, ModelSettings
 from time_series_dl.tasks.forecasting import (
     ConformalSettings,
     ConformityScore,
@@ -25,9 +26,9 @@ def _noisy_sine(length: int, noise: float, seed: int) -> np.ndarray:
 
 def _fit(objective: ForecastObjective) -> Forecaster:
     forecaster = ForecasterSettings(
-        model=DLinearParameters(kernel_size=5),
+        model=ModelSettings.from_parameters(DLinearParameters(kernel_size=5)),
         window=ForecastWindow(input_length=24, horizon=HORIZON),
-        objective=objective,
+        objective=objective_config(objective),
         training=TrainingSettings(max_epochs=5, batch_size=64, device=Device.CPU, early_stopping_patience=None),
     ).build()
     _ = forecaster.fit(_noisy_sine(800, 0.3, 0))

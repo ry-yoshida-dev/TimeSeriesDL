@@ -5,6 +5,7 @@ import pytest
 from sklearn.exceptions import NotFittedError
 
 from time_series_dl import Device, TrainingSettings
+from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.recurrent.time_gan import TimeGANParameters, TimeGANPhaseSchedule
 from time_series_dl.models.architectures.transformer.diffusion_ts import CosineNoiseSchedule, DiffusionTSParameters
 from time_series_dl.models.interfaces.protocols.sequence_generation import SequenceGenerationModel
@@ -51,7 +52,7 @@ def fast_evaluation() -> GenerationEvaluationSettings:
 
 def build(model: SequenceGenerationModel, max_epochs: int = 3, learning_rate: float = 1e-3) -> SequenceGenerator:
     return GeneratorSettings(
-        model=model,
+        model=ModelSettings.from_parameters(model),
         training=TrainingSettings(
             max_epochs=max_epochs,
             batch_size=32,
@@ -105,7 +106,7 @@ def test_fit_series_cuts_windows() -> None:
     assert generator.generate(3, random_seed=0).shape == (3, LENGTH, 2)
     with pytest.raises(ValueError, match="at least 16 steps"):
         _ = generator.fit_series(series[:10])
-    unwindowed = GeneratorSettings(model=diffusion_ts()).build()
+    unwindowed = GeneratorSettings(model=ModelSettings.from_parameters(diffusion_ts())).build()
     with pytest.raises(ValueError, match="window_length must be set"):
         _ = unwindowed.fit_series(series)
 
@@ -150,7 +151,7 @@ def test_errors() -> None:
     with pytest.raises(ValueError, match="length 16 and 2 channels"):
         _ = generator.evaluate(make_sines(8, seed=0)[:, :10])
     with pytest.raises(ValueError, match="window_length"):
-        _ = GeneratorSettings(model=diffusion_ts(), window_length=0)
+        _ = GeneratorSettings(model=ModelSettings.from_parameters(diffusion_ts()), window_length=0)
 
 
 def test_marginal_distance() -> None:

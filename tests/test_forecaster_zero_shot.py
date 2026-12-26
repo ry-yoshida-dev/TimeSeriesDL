@@ -4,12 +4,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+from config_sections import objective_config, scaling_config
 from data_scaler import NoScalingParameters
 from test_model_chronos_bolt import TINY, published_state_dict
 from torch import Tensor
 
 from time_series_dl import Device, TrainingSettings
-from time_series_dl.models import MLPParameters
+from time_series_dl.models import MLPParameters, ModelSettings
 from time_series_dl.models.architectures.foundation.chronos import ChronosParameters
 from time_series_dl.models.architectures.foundation.chronos_bolt import (
     ChronosBoltForecastNetwork,
@@ -29,7 +30,7 @@ from time_series_dl.tasks.forecasting import (
 )
 
 WEIGHTS: PretrainedWeights = PretrainedWeights(repository="amazon/chronos-bolt-tiny", revision="main")
-PRETRAINED: ChronosBoltParameters = replace(TINY, weights=WEIGHTS)
+PRETRAINED: ChronosBoltParameters = replace(TINY, weights=WEIGHTS, is_weights_loaded=True)
 LEVELS: QuantileObjective = QuantileObjective((0.1, 0.5, 0.9))
 
 type PublishedFile = tuple[dict[str, Tensor], list[PretrainedWeights]]
@@ -57,11 +58,11 @@ def build(
     training: TrainingSettings | None = None,
 ) -> Forecaster:
     return ForecasterSettings(
-        model=model,
+        model=ModelSettings.from_parameters(model),
         window=ForecastWindow(input_length=40, horizon=7, stride=5),
-        objective=objective,
+        objective=objective_config(objective),
         target_channels=(1, 0),
-        scaling=NoScalingParameters(),
+        scaling=scaling_config(NoScalingParameters()),
         is_instance_normalized=False,
         training=training or TrainingSettings(device=Device.CPU, max_epochs=1, batch_size=8),
     ).build()
@@ -165,8 +166,8 @@ def test_generative_models_forecast_samples_zero_shot(
         return path
 
     monkeypatch.setattr(HubClient, "download", staticmethod(download))
-    model = replace(architecture, weights=WEIGHTS)
-    with pytest.raises(ValueError, match="SampleObjective"):
+    model = replace(architecture, weights=WEIGHTS, is_weights_loaded=True)
+    with pytest.raises(ValueError, match="sample objective"):
         build(model=model).prepare_zero_shot(sine_series)
     forecaster: Forecaster = build(model=model, objective=SampleObjective(num_samples=5))
     forecaster.prepare_zero_shot(sine_series)

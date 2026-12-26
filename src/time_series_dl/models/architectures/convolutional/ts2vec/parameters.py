@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
@@ -67,6 +69,15 @@ class TS2VecParameters:
     head: EncoderHead = field(default_factory=_build_default_head)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            hidden_size=self.hidden_size,
+            output_size=self.output_size,
+            num_blocks=self.num_blocks,
+            kernel_size=self.kernel_size,
+            temporal_unit=self.temporal_unit,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout, mask_ratio=self.mask_ratio, alpha=self.alpha)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("output_size", self.output_size),

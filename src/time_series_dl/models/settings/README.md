@@ -10,5 +10,4 @@ any model.
 | Component | Description |
 | --------- | ----------- |
 | [architecture.py](./architecture.py) | `ModelArchitecture`: model family and its parameters class. |
-| [model.py](./model.py) | `ModelSettings`: architecture and parameters from a configuration file. |
-| [parameters_reader.py](./parameters_reader.py) | `ParametersReader`: builds a parameters dataclass from plain configuration values. |
+| [model.py](./model.py) | `ModelSettings`: architecture and parameters as written in a config section. |

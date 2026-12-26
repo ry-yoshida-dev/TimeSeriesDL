@@ -4,6 +4,7 @@ from typing import cast, override
 
 import torch
 import torch.nn.functional as functional
+from parameter_validator import ParameterValidator
 from torch import Tensor
 from torch.distributions import Normal
 
@@ -43,6 +44,11 @@ class LowRankGaussianObjective(ForecastObjective):
     prediction_quantiles: tuple[float, ...] = (0.1, 0.5, 0.9)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(rank=self.rank)
+        ParameterValidator.require_instances(tuple, prediction_quantiles=self.prediction_quantiles)
+        ParameterValidator.require_real_numbers(
+            **{f"prediction_quantiles[{index}]": item for index, item in enumerate(self.prediction_quantiles)}
+        )
         if self.rank <= 0:
             raise ValueError(f"rank must be positive, got {self.rank}")
         if any(not 0.0 < level < 1.0 for level in self.prediction_quantiles):

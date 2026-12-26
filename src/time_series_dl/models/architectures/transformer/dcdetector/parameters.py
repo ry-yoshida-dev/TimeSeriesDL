@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import SequenceShape
 from ....interfaces.anomaly_scoring_network import AnomalyScoringNetwork
 from .anomaly_scoring_network import DCdetectorAnomalyScoringNetwork
@@ -43,6 +45,14 @@ class DCdetectorParameters:
     score_temperature: float = 50.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            model_size=self.model_size, num_heads=self.num_heads, num_layers=self.num_layers
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout, score_temperature=self.score_temperature)
+        ParameterValidator.require_instances(tuple, patch_sizes=self.patch_sizes)
+        ParameterValidator.require_integers(
+            **{f"patch_sizes[{index}]": item for index, item in enumerate(self.patch_sizes)}
+        )
         if not self.patch_sizes:
             raise ValueError("patch_sizes must not be empty.")
         if len(set(self.patch_sizes)) != len(self.patch_sizes):

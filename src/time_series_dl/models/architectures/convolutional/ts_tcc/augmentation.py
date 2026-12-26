@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 import torch
+from parameter_validator import ParameterValidator
 from torch import Tensor
 
 
@@ -33,6 +34,8 @@ class TSTCCAugmentation:
     max_segments: int = 8
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(max_segments=self.max_segments)
+        ParameterValidator.require_real_numbers(scale_ratio=self.scale_ratio, jitter_ratio=self.jitter_ratio)
         if self.scale_ratio < 0.0:
             raise ValueError(f"scale_ratio must not be negative, got {self.scale_ratio}")
         if self.jitter_ratio < 0.0:

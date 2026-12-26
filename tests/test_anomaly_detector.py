@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+from config_sections import point_loss_config, scaling_config, scoring_config
 from data_scaler import MinMaxScalingParameters, NoScalingParameters, ScalingParameters, StandardScalingParameters
 from deep_learning_loss import MAELoss
 from torch import Tensor, nn
@@ -13,6 +14,7 @@ from time_series_dl.models import (
     DLinearParameters,
     ForecastingModel,
     MLPParameters,
+    ModelSettings,
     NBEATSParameters,
     ReconstructionModel,
 )
@@ -41,7 +43,7 @@ def make_series(length: int, seed: int) -> np.ndarray:
 
 def test_detector_finds_injected_anomaly() -> None:
     detector = AnomalyDetectorSettings(
-        model=MLPParameters(hidden_sizes=(32,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(32,))),
         window_length=20,
         training_stride=2,
         training=TrainingSettings(max_epochs=40, device=Device.CPU, learning_rate=3e-3),
@@ -62,9 +64,11 @@ def test_detector_finds_injected_anomaly() -> None:
 
 def test_detector_validates(fast_training: TrainingSettings) -> None:
     with pytest.raises(ValueError, match="threshold_quantile"):
-        _ = AnomalyDetectorSettings(model=MLPParameters(), window_length=4, threshold_quantile=0.0)
+        _ = AnomalyDetectorSettings(
+            model=ModelSettings.from_parameters(MLPParameters()), window_length=4, threshold_quantile=0.0
+        )
     detector = AnomalyDetectorSettings(
-        model=MLPParameters(hidden_sizes=(4,)), window_length=8, training=fast_training
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(4,))), window_length=8, training=fast_training
     ).build()
     with pytest.raises(ValueError, match="at least 8 steps"):
         _ = detector.fit(make_series(5, seed=0))
@@ -75,11 +79,11 @@ def test_detector_validates(fast_training: TrainingSettings) -> None:
 
 def test_detector_scores_with_its_loss(fast_training: TrainingSettings) -> None:
     detector = AnomalyDetectorSettings(
-        model=MLPParameters(hidden_sizes=(4,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(4,))),
         window_length=8,
         training=fast_training,
-        scaling=NoScalingParameters(),
-        loss=MAELoss(),
+        scaling=scaling_config(NoScalingParameters()),
+        loss=point_loss_config(MAELoss()),
     ).build()
     series = make_series(40, seed=0)
     _ = detector.fit(series)
@@ -135,23 +139,33 @@ def test_range_based_metrics() -> None:
 def test_default_scoring_follows_the_model(
     model: ReconstructionModel | ForecastingModel | AnomalyScoringModel, expected: type[AnomalyScoring]
 ) -> None:
-    assert isinstance(AnomalyDetectorSettings(model=model, window_length=15).resolved_scoring, expected)
+    assert isinstance(
+        AnomalyDetectorSettings(model=ModelSettings.from_parameters(model), window_length=15).build_scoring(), expected
+    )
 
 
 def test_scoring_must_fit_the_model() -> None:
     with pytest.raises(TypeError, match="does not support ReconstructionErrorScoring"):
-        _ = AnomalyDetectorSettings(model=USADParameters(), window_length=8, scoring=ReconstructionErrorScoring())
+        _ = AnomalyDetectorSettings(
+            model=ModelSettings.from_parameters(USADParameters()),
+            window_length=8,
+            scoring=scoring_config(ReconstructionErrorScoring()),
+        )
     with pytest.raises(TypeError, match="does not support NativeScoring"):
-        _ = AnomalyDetectorSettings(model=MLPParameters(), window_length=8, scoring=NativeScoring())
+        _ = AnomalyDetectorSettings(
+            model=ModelSettings.from_parameters(MLPParameters()),
+            window_length=8,
+            scoring=scoring_config(NativeScoring()),
+        )
     with pytest.raises(ValueError, match="horizon"):
         _ = ForecastErrorScoring(horizon=0)
 
 
 def test_forecast_error_scoring_finds_injected_spike() -> None:
     detector = AnomalyDetectorSettings(
-        model=MLPParameters(hidden_sizes=(32,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(32,))),
         window_length=20,
-        scoring=ForecastErrorScoring(),
+        scoring=scoring_config(ForecastErrorScoring()),
         training=TrainingSettings(max_epochs=30, device=Device.CPU, learning_rate=3e-3),
     ).build()
     _ = detector.fit(make_series(800, seed=0))
@@ -168,10 +182,10 @@ def test_forecast_error_scoring_finds_injected_spike() -> None:
 
 def test_forecast_error_score_is_the_one_step_error(fast_training: TrainingSettings) -> None:
     detector = AnomalyDetectorSettings(
-        model=MLPParameters(hidden_sizes=(4,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(4,))),
         window_length=8,
-        scoring=ForecastErrorScoring(is_instance_normalized=False),
-        scaling=NoScalingParameters(),
+        scoring=scoring_config(ForecastErrorScoring(is_instance_normalized=False)),
+        scaling=scaling_config(NoScalingParameters()),
         training=fast_training,
     ).build()
     series = make_series(40, seed=0)
@@ -186,7 +200,10 @@ def test_forecast_error_score_is_the_one_step_error(fast_training: TrainingSetti
 
 def test_forecast_error_scoring_averages_horizon_errors(fast_training: TrainingSettings) -> None:
     detector = AnomalyDetectorSettings(
-        model=DLinearParameters(), window_length=12, scoring=ForecastErrorScoring(horizon=3), training=fast_training
+        model=ModelSettings.from_parameters(DLinearParameters()),
+        window_length=12,
+        scoring=scoring_config(ForecastErrorScoring(horizon=3)),
+        training=fast_training,
     ).build()
     with pytest.raises(ValueError, match="at least 15 steps"):
         _ = detector.fit(make_series(14, seed=0))
@@ -225,7 +242,12 @@ def test_detector_runs_end_to_end_with_every_kind_of_model(
     tmp_path: Path,
 ) -> None:
     detector = AnomalyDetectorSettings(
-        model=model, window_length=10, training_stride=3, scoring=scoring, scaling=scaling, training=fast_training
+        model=ModelSettings.from_parameters(model),
+        window_length=10,
+        training_stride=3,
+        scoring=scoring_config(scoring),
+        scaling=scaling_config(scaling),
+        training=fast_training,
     ).build()
     history = detector.fit(make_series(120, seed=0), validation_series=make_series(40, seed=1))
     assert history.num_epochs == fast_training.max_epochs

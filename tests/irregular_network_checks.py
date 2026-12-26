@@ -1,13 +1,8 @@
 """Batches and checks shared by the tests of every irregular network."""
 
-from pathlib import Path
-from typing import cast
-
 import torch
-import yaml
 from torch import Tensor
 
-import time_series_dl
 from time_series_dl.models.interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
 from time_series_dl.models.interfaces.irregular_summary_network import IrregularSummaryNetwork
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
@@ -180,31 +175,3 @@ def check_irregular_interpolation_network(model: IrregularInterpolationModel) ->
     assert torch.allclose(padded[:, 6:], padded[:, 5:6].expand(-1, 3, -1), atol=1e-5)
     assert torch.allclose(outputs, torch.cat(alone), atol=1e-5)
     return network
-
-
-def read_preset_parameters(architecture: str) -> dict[str, object]:
-    """
-    Read the parameters of a YAML preset of ``config/``.
-
-    Parameters
-    ----------
-    architecture : str
-        The architecture value, which names the preset file.
-
-    Returns
-    -------
-    dict[str, object]
-        The ``model.parameters`` section.
-    """
-    document: object = yaml.safe_load(
-        (Path(time_series_dl.__file__).parent / "config" / f"{architecture}.yaml").read_text(encoding="utf-8")
-    )
-    assert isinstance(document, dict)
-    # YAML mappings are untyped, so give the keys and values the widest type.
-    section: object = cast(dict[object, object], document)["model"]
-    assert isinstance(section, dict)
-    model: dict[object, object] = cast(dict[object, object], section)
-    assert model["architecture"] == architecture
-    parameters: object = model["parameters"]
-    assert isinstance(parameters, dict)
-    return {str(key): value for key, value in cast(dict[object, object], parameters).items()}

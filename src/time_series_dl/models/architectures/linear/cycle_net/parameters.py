@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import CovariateForecastNetwork, CovariateForecastShape, ForecastNetwork, ForecastShape
 from .backbone import CycleNetBackbone
 from .covariate_forecast_network import CycleNetCovariateForecastNetwork
@@ -43,6 +45,10 @@ class CycleNetParameters:
     phase_channel: int = 0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            cycle_length=self.cycle_length, hidden_size=self.hidden_size, phase_channel=self.phase_channel
+        )
+        ParameterValidator.require_instances(CycleNetBackbone, backbone=self.backbone)
         if self.cycle_length <= 0:
             raise ValueError(f"cycle_length must be positive, got {self.cycle_length}")
         if self.hidden_size <= 0:

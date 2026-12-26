@@ -197,7 +197,7 @@ def test_official_names_are_strict() -> None:
 @pytest.mark.parametrize("variant", list(TTMVariant))
 def test_pretrained_variants(variant: TTMVariant) -> None:
     parameters: TTMParameters = TTMParameters.pretrained(variant)
-    assert parameters.weights is not None
+    assert parameters.is_weights_loaded
     assert parameters.weights.revision == variant.revision
     assert parameters.is_pretrained
     assert parameters.zero_shot_quantile_levels == ()

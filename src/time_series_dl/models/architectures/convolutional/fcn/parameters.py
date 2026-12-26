@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....interfaces import (
     ForecastNetwork,
@@ -40,6 +42,15 @@ class FCNParameters:
     head: EncoderHead = field(default_factory=EncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(tuple, channel_sizes=self.channel_sizes)
+        ParameterValidator.require_integers(
+            **{f"channel_sizes[{index}]": item for index, item in enumerate(self.channel_sizes)}
+        )
+        ParameterValidator.require_instances(tuple, kernel_sizes=self.kernel_sizes)
+        ParameterValidator.require_integers(
+            **{f"kernel_sizes[{index}]": item for index, item in enumerate(self.kernel_sizes)}
+        )
         if not self.channel_sizes or any(size <= 0 for size in self.channel_sizes):
             raise ValueError(f"channel_sizes must be non-empty and positive, got {self.channel_sizes}")
         if any(size <= 0 for size in self.kernel_sizes):

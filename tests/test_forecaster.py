@@ -2,10 +2,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from config_sections import objective_config
 from sklearn.exceptions import NotFittedError
 
 from time_series_dl import Device, TrainingSettings
-from time_series_dl.models import DLinearParameters, MLPParameters, RNNParameters
+from time_series_dl.models import DLinearParameters, MLPParameters, ModelSettings, RNNParameters
 from time_series_dl.tasks.forecasting import (
     Forecaster,
     ForecasterSettings,
@@ -38,9 +39,9 @@ def test_forecaster_predicts_horizon_of_targets(
     objective: ForecastObjective, is_instance_normalized: bool, fast_training: TrainingSettings, sine_series: np.ndarray
 ) -> None:
     forecaster = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(16,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(16,))),
         window=ForecastWindow(input_length=24, horizon=6, stride=3),
-        objective=objective,
+        objective=objective_config(objective),
         training=fast_training,
         target_channels=(1, 0),
         is_instance_normalized=is_instance_normalized,
@@ -63,7 +64,7 @@ def test_forecaster_predicts_horizon_of_targets(
 def test_forecasts_are_in_original_scale(sine_series: np.ndarray) -> None:
     shifted = sine_series * 100.0 + 1000.0
     forecaster = ForecasterSettings(
-        model=DLinearParameters(kernel_size=5),
+        model=ModelSettings.from_parameters(DLinearParameters(kernel_size=5)),
         window=ForecastWindow(input_length=32, horizon=8),
         training=TrainingSettings(max_epochs=20, early_stopping_patience=None, device=Device.CPU),
         target_channels=(0,),
@@ -76,9 +77,9 @@ def test_forecasts_are_in_original_scale(sine_series: np.ndarray) -> None:
 
 def test_quantile_forecasts_are_ordered(fast_training: TrainingSettings, sine_series: np.ndarray) -> None:
     forecaster = ForecasterSettings(
-        model=RNNParameters(hidden_size=8, num_layers=1),
+        model=ModelSettings.from_parameters(RNNParameters(hidden_size=8, num_layers=1)),
         window=ForecastWindow(input_length=16, horizon=4, stride=4),
-        objective=QuantileObjective((0.05, 0.5, 0.95)),
+        objective=objective_config(QuantileObjective((0.05, 0.5, 0.95))),
         training=fast_training,
     ).build()
     _ = forecaster.fit(sine_series)
@@ -91,7 +92,7 @@ def test_quantile_forecasts_are_ordered(fast_training: TrainingSettings, sine_se
 
 def test_forecaster_rejects_invalid_input(fast_training: TrainingSettings, sine_series: np.ndarray) -> None:
     settings = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(8,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
         window=ForecastWindow(input_length=16, horizon=4),
         training=fast_training,
     )
@@ -108,18 +109,23 @@ def test_forecaster_rejects_invalid_input(fast_training: TrainingSettings, sine_
     with pytest.raises(ValueError, match="target_channels"):
         _ = (
             ForecasterSettings(
-                model=MLPParameters(), window=ForecastWindow(8, 2), target_channels=(5,), training=fast_training
+                model=ModelSettings.from_parameters(MLPParameters()),
+                window=ForecastWindow(8, 2),
+                target_channels=(5,),
+                training=fast_training,
             )
             .build()
             .fit(sine_series)
         )
     with pytest.raises(ValueError, match="repeat"):
-        _ = ForecasterSettings(model=MLPParameters(), window=ForecastWindow(8, 2), target_channels=(0, 0))
+        _ = ForecasterSettings(
+            model=ModelSettings.from_parameters(MLPParameters()), window=ForecastWindow(8, 2), target_channels=(0, 0)
+        )
 
 
 def test_forecaster_trains_on_several_series(fast_training: TrainingSettings, sine_series: np.ndarray) -> None:
     forecaster = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(8,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
         window=ForecastWindow(input_length=16, horizon=4),
         training=fast_training,
     ).build()
@@ -132,9 +138,9 @@ def test_new_objectives_round_trip(
     objective: ForecastObjective, fast_training: TrainingSettings, sine_series: np.ndarray, tmp_path: Path
 ) -> None:
     forecaster = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(8,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
         window=ForecastWindow(input_length=16, horizon=4),
-        objective=objective,
+        objective=objective_config(objective),
         training=fast_training,
     ).build()
     _ = forecaster.fit(sine_series)
@@ -151,7 +157,9 @@ def test_new_objectives_round_trip(
 
 def test_point_forecast_samples_are_the_point(fast_training: TrainingSettings, sine_series: np.ndarray) -> None:
     forecaster = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(8,)), window=ForecastWindow(16, 4), training=fast_training
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
+        window=ForecastWindow(16, 4),
+        training=fast_training,
     ).build()
     _ = forecaster.fit(sine_series)
     prediction = forecaster.forecast(sine_series, num_samples=3)

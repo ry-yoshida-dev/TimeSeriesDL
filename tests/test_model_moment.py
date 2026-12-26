@@ -229,7 +229,7 @@ def test_mismatched_official_weights_raise() -> None:
 def test_pretrained_names_published_checkpoints() -> None:
     small = MOMENTParameters.pretrained(MOMENTSize.SMALL)
     assert small.is_pretrained
-    assert small.weights is not None and small.weights.repository == "AutonLab/MOMENT-1-small"
+    assert small.is_weights_loaded and small.weights.repository == "AutonLab/MOMENT-1-small"
     assert (small.model_size, small.num_heads, small.feedforward_size, small.num_layers) == (512, 6, 1024, 8)
     assert small.is_backbone_frozen
     large = MOMENTParameters.pretrained(MOMENTSize.LARGE).without_pretrained_weights()

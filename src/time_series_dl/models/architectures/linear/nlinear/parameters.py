@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import NLinearForecastNetwork
 
@@ -16,6 +18,9 @@ class NLinearParameters:
     """
 
     is_individual: bool = False
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_individual=self.is_individual)
 
     def build_forecast_network(self, shape: ForecastShape) -> ForecastNetwork:
         """

@@ -25,7 +25,9 @@ synthetic series.
 | `test_model_*.py` | Network checks and model-specific behavior of each model. |
 | [test_state_space_components.py](./test_state_space_components.py) | HiPPO memories, kernels, scans and convolutions of the state space models against their recurrences. |
 | [test_reference_models.py](./test_reference_models.py) | Network checks of MLP, RNN, TCN, DLinear and NLinear. |
-| [test_model_settings.py](./test_model_settings.py) | `ModelSettings` and the YAML presets of every model. |
+| [test_model_settings.py](./test_model_settings.py) | `ModelSettings`: building, equality and `from_parameters`. |
+| [test_config_presets.py](./test_config_presets.py) | Every model and task preset builds and equals the defaults. |
+| [config_sections.py](./config_sections.py) | Config sections of objectives, losses, scalings, maskings and scoring methods built from their objects. |
 | [test_forecaster.py](./test_forecaster.py) | Forecasting: objectives, target channels, scaling and validation. |
 | [test_generative_forecasting.py](./test_generative_forecasting.py) | Forecasting with sample-path models and the sample objective. |
 | [test_conformal.py](./test_conformal.py) | Split and adaptive conformal intervals and their coverage. |

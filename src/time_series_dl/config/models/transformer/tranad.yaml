@@ -1,0 +1,5 @@
+architecture: tranad
+parameters:
+  feedforward_size: 16
+  num_layers: 1
+  dropout: 0.1

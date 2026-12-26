@@ -225,7 +225,7 @@ def test_builder_loads_the_named_weights(monkeypatch: pytest.MonkeyPatch, tmp_pa
 
     monkeypatch.setattr(HubClient, "download", staticmethod(download))
     weights = PretrainedWeights(repository="amazon/chronos-bolt-tiny", revision="main")
-    parameters = replace(TINY, weights=weights)
+    parameters = replace(TINY, weights=weights, is_weights_loaded=True)
     network = parameters.build_forecast_network(QUANTILES)
     assert requested == [weights]
     assert isinstance(network, ChronosBoltForecastNetwork)

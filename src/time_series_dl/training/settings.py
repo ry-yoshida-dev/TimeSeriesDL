@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ..runtime import Device
 from .learning_rate_schedule import LearningRateSchedule
 from .optimizer_kind import OptimizerKind
@@ -56,6 +58,17 @@ class TrainingSettings:
     is_verbose: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_verbose=self.is_verbose)
+        ParameterValidator.require_integers(
+            max_epochs=self.max_epochs, batch_size=self.batch_size, early_stopping_patience=self.early_stopping_patience
+        )
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
+        ParameterValidator.require_real_numbers(learning_rate=self.learning_rate, weight_decay=self.weight_decay)
+        if self.gradient_clip_norm is not None:
+            ParameterValidator.require_real_numbers(gradient_clip_norm=self.gradient_clip_norm)
+        ParameterValidator.require_instances(OptimizerKind, optimizer=self.optimizer)
+        ParameterValidator.require_instances(LearningRateSchedule, schedule=self.schedule)
+        ParameterValidator.require_instances(Device, device=self.device)
         if self.max_epochs <= 0:
             raise ValueError(f"max_epochs must be positive, got {self.max_epochs}")
         if self.batch_size <= 0:

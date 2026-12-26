@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import KoopaForecastNetwork
 
@@ -41,6 +43,13 @@ class KoopaParameters:
     dropout: float = 0.05
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            num_blocks=self.num_blocks,
+            dynamic_size=self.dynamic_size,
+            hidden_size=self.hidden_size,
+            num_layers=self.num_layers,
+        )
+        ParameterValidator.require_real_numbers(invariant_fraction=self.invariant_fraction, dropout=self.dropout)
         for name, value in (
             ("num_blocks", self.num_blocks),
             ("dynamic_size", self.dynamic_size),

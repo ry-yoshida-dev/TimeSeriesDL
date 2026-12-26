@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....training import OptimizerKind, TrainingSettings
 
 
@@ -47,6 +49,14 @@ class GenerationEvaluationSettings:
     max_lag: int | None = None
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(num_quantiles=self.num_quantiles, max_lag=self.max_lag)
+        ParameterValidator.require_seeds(split_seed=self.split_seed)
+        ParameterValidator.require_real_numbers(test_fraction=self.test_fraction)
+        ParameterValidator.require_instances(
+            TrainingSettings,
+            discriminator_training=self.discriminator_training,
+            predictor_training=self.predictor_training,
+        )
         if not 0.0 < self.test_fraction < 1.0:
             raise ValueError(f"test_fraction must be in (0, 1), got {self.test_fraction}")
         if self.num_quantiles <= 0:

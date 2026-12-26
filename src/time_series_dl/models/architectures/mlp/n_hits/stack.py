@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 
 @dataclass(frozen=True, kw_only=True)
 class NHITSStack:
@@ -33,6 +35,13 @@ class NHITSStack:
     hidden_size: int = 512
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            pooling_kernel_size=self.pooling_kernel_size,
+            downsampling_factor=self.downsampling_factor,
+            num_blocks=self.num_blocks,
+            num_layers=self.num_layers,
+            hidden_size=self.hidden_size,
+        )
         for name, value in (
             ("pooling_kernel_size", self.pooling_kernel_size),
             ("downsampling_factor", self.downsampling_factor),

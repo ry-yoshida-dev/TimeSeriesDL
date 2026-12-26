@@ -2,12 +2,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from config_sections import classification_loss_config
 from deep_learning_loss import FocalLoss
 from irregular_datasets import make_timing_records
 from sklearn.exceptions import NotFittedError
 
 from time_series_dl import Device, TrainingSettings
 from time_series_dl.data.irregular import IrregularSequenceCollection
+from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.continuous_time import (
     LatentODEParameters,
     MTANParameters,
@@ -39,7 +41,7 @@ def test_classifier_learns_when_the_step_happens(model: IrregularSummaryModel) -
     X, y = make_timing_records(200, seed=0)
     X_test, y_test = make_timing_records(100, seed=1)
     classifier = IrregularClassifierSettings(
-        model=model,
+        model=ModelSettings.from_parameters(model),
         training=TrainingSettings(max_epochs=30, learning_rate=1e-2, device=Device.CPU, early_stopping_patience=None),
     ).build()
     history = classifier.fit(X, y)
@@ -53,9 +55,9 @@ def test_classifier_round_trips_and_validates(tmp_path: Path, fast_training: Tra
     X, y = make_timing_records(40, seed=2)
     labels: np.ndarray = np.where(y == 1, "early", "late")
     classifier = IrregularClassifierSettings(
-        model=NeuralCDEParameters(hidden_size=4, field_hidden_size=8, field_layers=1),
+        model=ModelSettings.from_parameters(NeuralCDEParameters(hidden_size=4, field_hidden_size=8, field_layers=1)),
         training=fast_training,
-        loss=FocalLoss(gamma=2.0),
+        loss=classification_loss_config(FocalLoss(gamma=2.0)),
         is_class_balanced=True,
     ).build()
     with pytest.raises(NotFittedError):

@@ -1,5 +1,7 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Self
+
+from parameter_validator import ParameterValidator
 
 from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....components.t5 import T5Configuration, T5FeedForwardKind
@@ -59,8 +61,10 @@ class ChronosParameters:
         Number of most likely tokens sampling draws from.
     top_p : float
         Probability mass of the most likely tokens sampling draws from (nucleus sampling); 1 for no limit.
-    weights : PretrainedWeights | None
-        Published weights loaded into every built network; None for random initialization.
+    weights : PretrainedWeights
+        Published weights of this architecture; by default those of the checkpoint the defaults describe.
+    is_weights_loaded : bool
+        Whether every built network loads ``weights``; random initialization otherwise.
 
     Raises
     ------
@@ -87,9 +91,38 @@ class ChronosParameters:
     temperature: float = 1.0
     top_k: int = 50
     top_p: float = 1.0
-    weights: PretrainedWeights | None = None
+    weights: PretrainedWeights = field(
+        default_factory=lambda: PretrainedWeights(
+            repository=ChronosSize.SMALL.repository, revision=ChronosSize.SMALL.revision
+        )
+    )
+    is_weights_loaded: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_weights_loaded=self.is_weights_loaded)
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            key_value_size=self.key_value_size,
+            num_heads=self.num_heads,
+            feedforward_size=self.feedforward_size,
+            num_encoder_layers=self.num_encoder_layers,
+            num_decoder_layers=self.num_decoder_layers,
+            relative_attention_num_buckets=self.relative_attention_num_buckets,
+            relative_attention_max_distance=self.relative_attention_max_distance,
+            num_tokens=self.num_tokens,
+            context_length=self.context_length,
+            prediction_length=self.prediction_length,
+            top_k=self.top_k,
+        )
+        ParameterValidator.require_real_numbers(
+            dropout=self.dropout,
+            layer_norm_epsilon=self.layer_norm_epsilon,
+            low_limit=self.low_limit,
+            high_limit=self.high_limit,
+            temperature=self.temperature,
+            top_p=self.top_p,
+        )
+        ParameterValidator.require_instances(PretrainedWeights, weights=self.weights)
         for name, value in (
             ("context_length", self.context_length),
             ("prediction_length", self.prediction_length),
@@ -134,6 +167,7 @@ class ChronosParameters:
                     num_encoder_layers=4,
                     num_decoder_layers=4,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
             case ChronosSize.MINI:
                 return cls(
@@ -143,9 +177,10 @@ class ChronosParameters:
                     num_encoder_layers=4,
                     num_decoder_layers=4,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
             case ChronosSize.SMALL:
-                return cls(weights=weights)
+                return cls(weights=weights, is_weights_loaded=True)
             case ChronosSize.BASE:
                 return cls(
                     model_size=768,
@@ -154,6 +189,7 @@ class ChronosParameters:
                     num_encoder_layers=12,
                     num_decoder_layers=12,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
             case ChronosSize.LARGE:
                 return cls(
@@ -163,6 +199,7 @@ class ChronosParameters:
                     num_encoder_layers=24,
                     num_decoder_layers=24,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
 
     @property
@@ -197,9 +234,9 @@ class ChronosParameters:
         Returns
         -------
         bool
-            True if ``weights`` is set.
+            True if ``is_weights_loaded``.
         """
-        return self.weights is not None
+        return self.is_weights_loaded
 
     @property
     def zero_shot_quantile_levels(self) -> tuple[float, ...]:
@@ -220,13 +257,13 @@ class ChronosParameters:
         Returns
         -------
         Self
-            The parameters with ``weights`` set to None.
+            The parameters with ``is_weights_loaded`` False.
         """
-        return replace(self, weights=None)
+        return replace(self, is_weights_loaded=False)
 
     def build_generative_forecast_network(self, shape: ForecastShape) -> GenerativeForecastNetwork:
         """
-        Build a forecast network, loading the published weights if ``weights`` is set.
+        Build a forecast network, loading the published weights if ``is_weights_loaded``.
 
         Parameters
         ----------
@@ -242,12 +279,12 @@ class ChronosParameters:
         Raises
         ------
         MissingDependencyError
-            If weights are set but the optional ``pretrained`` dependencies are not installed.
+            If weights are loaded but the optional ``pretrained`` dependencies are not installed.
         WeightsMismatchError
             If the published weights do not fit this architecture.
         """
         network: ChronosForecastNetwork = ChronosForecastNetwork(self, shape)
-        if self.weights is not None:
+        if self.is_weights_loaded:
             PretrainedWeightsLoader.load(network, self.weights, ChronosOfficialNames.mapping())
         return network
 

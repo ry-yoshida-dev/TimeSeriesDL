@@ -3,12 +3,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+from config_sections import scaling_config
 from data_scaler import NoScalingParameters
 from torch import Tensor, nn
 
 from time_series_dl import Device, TrainingSettings
 from time_series_dl.data import SeriesCovariates
-from time_series_dl.models import ForecastShape, ModelArchitecture, NLinearParameters
+from time_series_dl.models import ForecastShape, ModelArchitecture, ModelSettings, NLinearParameters
 from time_series_dl.models.architectures.linear.cycle_net import (
     CycleNetBackbone,
     CycleNetCovariateForecastNetwork,
@@ -177,10 +178,10 @@ def build_forecaster(backbone: CycleNetBackbone) -> Forecaster:
         max_epochs=10, batch_size=64, learning_rate=1e-2, device=Device.CPU, early_stopping_patience=None, random_seed=0
     )
     return ForecasterSettings(
-        model=CycleNetParameters(cycle_length=WEEK, backbone=backbone, hidden_size=64),
+        model=ModelSettings.from_parameters(CycleNetParameters(cycle_length=WEEK, backbone=backbone, hidden_size=64)),
         window=WINDOW,
         training=training,
-        covariate_scaling=NoScalingParameters(),
+        covariate_scaling=scaling_config(NoScalingParameters()),
     ).build()
 
 
@@ -193,7 +194,9 @@ def test_weekly_cycle_is_learned_from_the_phase(backbone: CycleNetBackbone) -> N
     _ = forecaster.fit(series[:split], covariates=SeriesCovariates(known=phase[:split]))
     assert isinstance(forecaster.network, CycleNetCovariateForecastNetwork)
     error: float = forecaster.evaluate(series[split:], SeriesCovariates(known=phase[split:])).mae
-    blind = ForecasterSettings(model=NLinearParameters(), window=WINDOW, training=forecaster.settings.training).build()
+    blind = ForecasterSettings(
+        model=ModelSettings.from_parameters(NLinearParameters()), window=WINDOW, training=forecaster.settings.training
+    ).build()
     _ = blind.fit(series[:split])
     assert blind.evaluate(series[split:]).mae > 0.6
     assert error < 0.3
@@ -201,7 +204,9 @@ def test_weekly_cycle_is_learned_from_the_phase(backbone: CycleNetBackbone) -> N
 
 def test_forecaster_needs_the_phase_covariate(fast_training: TrainingSettings) -> None:
     series, _ = make_weekly_series(200)
-    forecaster = ForecasterSettings(model=CycleNetParameters(), window=WINDOW, training=fast_training).build()
+    forecaster = ForecasterSettings(
+        model=ModelSettings.from_parameters(CycleNetParameters()), window=WINDOW, training=fast_training
+    ).build()
     with pytest.raises(ValueError, match="phase"):
         _ = forecaster.fit(series)
 
@@ -213,10 +218,10 @@ def test_forecaster_needs_the_phase_covariate(fast_training: TrainingSettings) -
 def test_forecaster_round_trip(tmp_path: Path, fast_training: TrainingSettings) -> None:
     series, phase = make_weekly_series(WEEK * 3)
     forecaster = ForecasterSettings(
-        model=CycleNetParameters(cycle_length=WEEK, hidden_size=16),
+        model=ModelSettings.from_parameters(CycleNetParameters(cycle_length=WEEK, hidden_size=16)),
         window=WINDOW,
         training=fast_training,
-        covariate_scaling=NoScalingParameters(),
+        covariate_scaling=scaling_config(NoScalingParameters()),
     ).build()
     _ = forecaster.fit(series, covariates=SeriesCovariates(known=phase))
     path = tmp_path / "cycle_net.pt"

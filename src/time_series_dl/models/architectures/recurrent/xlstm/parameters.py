@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
@@ -40,6 +42,9 @@ class XLSTMParameters:
     head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(model_size=self.model_size)
+        ParameterValidator.require_instances(XLSTMStackParameters, stack=self.stack)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         if self.model_size <= 0:
             raise ValueError(f"model_size must be positive, got {self.model_size}")
         self.stack.check_size(self.model_size)

@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -57,6 +59,19 @@ class PyraformerParameters:
     dropout: float = 0.1
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            inner_size=self.inner_size,
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            num_layers=self.num_layers,
+            feedforward_size=self.feedforward_size,
+            bottleneck_size=self.bottleneck_size,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(tuple, window_sizes=self.window_sizes)
+        ParameterValidator.require_integers(
+            **{f"window_sizes[{index}]": item for index, item in enumerate(self.window_sizes)}
+        )
         for name, value in (
             ("inner_size", self.inner_size),
             ("model_size", self.model_size),

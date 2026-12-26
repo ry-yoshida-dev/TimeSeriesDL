@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.differential_equations import CubicInterpolationKind, ODESolverKind
 from ....components.irregular_heads import IrregularEncoderHead
 from ....interfaces.irregular_summary_network import IrregularSummaryNetwork
@@ -47,6 +49,15 @@ class NeuralCDEParameters:
     head: IrregularEncoderHead = field(default_factory=IrregularEncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            hidden_size=self.hidden_size,
+            field_hidden_size=self.field_hidden_size,
+            field_layers=self.field_layers,
+            steps_per_interval=self.steps_per_interval,
+        )
+        ParameterValidator.require_instances(CubicInterpolationKind, interpolation=self.interpolation)
+        ParameterValidator.require_instances(ODESolverKind, solver=self.solver)
+        ParameterValidator.require_instances(IrregularEncoderHead, head=self.head)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("field_hidden_size", self.field_hidden_size),
@@ -56,7 +67,7 @@ class NeuralCDEParameters:
             if value <= 0:
                 raise ValueError(f"{name} must be positive, got {value}")
 
-    def build_encoder(self, input_channels: int) -> NeuralCDESequenceEncoder:
+    def build_irregular_encoder(self, input_channels: int) -> NeuralCDESequenceEncoder:
         """
         Build the untrained encoder.
 
@@ -94,4 +105,4 @@ class NeuralCDEParameters:
         IrregularSummaryNetwork
             The network.
         """
-        return self.head.build_summary_network(self.build_encoder(shape.input_channels), shape)
+        return self.head.build_summary_network(self.build_irregular_encoder(shape.input_channels), shape)

@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import StemGNNForecastNetwork
 
@@ -42,6 +44,15 @@ class StemGNNParameters:
     dropout: float = 0.5
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            num_blocks=self.num_blocks,
+            expansion_factor=self.expansion_factor,
+            num_chebyshev_terms=self.num_chebyshev_terms,
+            latent_size=self.latent_size,
+        )
+        ParameterValidator.require_real_numbers(
+            attention_negative_slope=self.attention_negative_slope, dropout=self.dropout
+        )
         for name, value in (
             ("num_blocks", self.num_blocks),
             ("expansion_factor", self.expansion_factor),

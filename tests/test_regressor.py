@@ -1,9 +1,10 @@
 import numpy as np
 import pytest
+from config_sections import point_loss_config
 from deep_learning_loss import HuberLoss
 
 from time_series_dl import Device, TrainingSettings
-from time_series_dl.models import RNNParameters
+from time_series_dl.models import ModelSettings, RNNParameters
 from time_series_dl.tasks.regression import RegressorSettings
 
 
@@ -20,9 +21,9 @@ def test_regressor_learns_several_outputs() -> None:
     X, y = make_amplitudes(300, seed=0)
     X_test, y_test = make_amplitudes(60, seed=1)
     regressor = RegressorSettings(
-        model=RNNParameters(hidden_size=32, num_layers=1),
+        model=ModelSettings.from_parameters(RNNParameters(hidden_size=32, num_layers=1)),
         training=TrainingSettings(max_epochs=40, device=Device.CPU, learning_rate=5e-3),
-        loss=HuberLoss(delta=0.5),
+        loss=point_loss_config(HuberLoss(delta=0.5)),
     ).build()
     _ = regressor.fit(X, y, validation=(X_test, y_test))
     predictions = regressor.predict(X_test)
@@ -34,7 +35,9 @@ def test_regressor_learns_several_outputs() -> None:
 
 def test_regressor_keeps_one_dimensional_targets(fast_training: TrainingSettings) -> None:
     X, y = make_amplitudes(40, seed=2)
-    regressor = RegressorSettings(model=RNNParameters(hidden_size=4, num_layers=1), training=fast_training).build()
+    regressor = RegressorSettings(
+        model=ModelSettings.from_parameters(RNNParameters(hidden_size=4, num_layers=1)), training=fast_training
+    ).build()
     _ = regressor.fit(X, y[:, 0])
     assert regressor.predict(X).shape == (40,)
     assert len(regressor.evaluate(X, y[:, 0])) == 1

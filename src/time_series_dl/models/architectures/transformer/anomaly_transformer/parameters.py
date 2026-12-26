@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....components.feedforward import Activation
 from ....interfaces import SequenceShape
 from ....interfaces.anomaly_scoring_network import AnomalyScoringNetwork
@@ -51,6 +53,16 @@ class AnomalyTransformerParameters:
     score_temperature: float = 50.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            num_layers=self.num_layers,
+            feedforward_size=self.feedforward_size,
+        )
+        ParameterValidator.require_real_numbers(
+            dropout=self.dropout, discrepancy_weight=self.discrepancy_weight, score_temperature=self.score_temperature
+        )
+        ParameterValidator.require_instances(Activation, activation=self.activation)
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),

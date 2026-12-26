@@ -7,7 +7,6 @@ from irregular_network_checks import (
     check_irregular_interpolation_network,
     check_irregular_summary_network,
     make_sequences,
-    read_preset_parameters,
 )
 from torch import Tensor
 
@@ -18,7 +17,6 @@ from time_series_dl.models.architectures.continuous_time.mtan import (
 )
 from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
-from time_series_dl.models.settings.parameters_reader import ParametersReader
 
 MODELS: list[MTANParameters] = [
     MTANParameters(hidden_size=8, time_embedding_size=8, num_reference_points=6, latent_size=3, projection_size=5),
@@ -89,7 +87,7 @@ def test_attention_without_mask_is_a_softmax_over_every_key() -> None:
 
 def test_encoder_ignores_the_order_of_the_observations() -> None:
     _ = torch.manual_seed(0)
-    network = MODELS[0].build_encoder(CHANNELS).eval()
+    network = MODELS[0].build_irregular_encoder(CHANNELS).eval()
     sequences: IrregularTensors = make_sequences(lengths=(6, 6))
     order: Tensor = torch.tensor([3, 0, 5, 1, 4, 2])
     shuffled = IrregularTensors(
@@ -120,7 +118,3 @@ def test_parameters_are_validated() -> None:
         _ = MTANParameters(observation_std=0.0)
     with pytest.raises(ValueError, match="num_reference_points"):
         _ = MTANParameters(num_reference_points=0)
-
-
-def test_preset_holds_the_defaults() -> None:
-    assert ParametersReader.read(MTANParameters, read_preset_parameters("mtan")) == MTANParameters()

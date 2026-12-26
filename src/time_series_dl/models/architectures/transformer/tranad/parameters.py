@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import SequenceShape
 from ....interfaces.anomaly_scoring_network import AnomalyScoringNetwork
 from .anomaly_scoring_network import TranADAnomalyScoringNetwork
@@ -37,6 +39,8 @@ class TranADParameters:
     dropout: float = 0.1
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(feedforward_size=self.feedforward_size, num_layers=self.num_layers)
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         if self.feedforward_size <= 0:
             raise ValueError(f"feedforward_size must be positive, got {self.feedforward_size}")
         if self.num_layers <= 0:

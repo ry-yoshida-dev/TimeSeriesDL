@@ -4,6 +4,7 @@ from typing import cast
 import numpy as np
 import pytest
 import torch
+from config_sections import point_loss_config
 from deep_learning_loss import HuberLoss, LogCoshLoss, MAELoss, MSELoss, PinballLoss, PointLoss
 from torch.distributions import LowRankMultivariateNormal
 
@@ -55,7 +56,7 @@ def test_gaussian_loss_is_negative_log_likelihood() -> None:
 
 @pytest.mark.parametrize("loss", [MSELoss(), MAELoss(), HuberLoss(), LogCoshLoss(), PinballLoss(0.9)])
 def test_point_objective_uses_loss(loss: PointLoss) -> None:
-    objective = PointObjective(loss)
+    objective = PointObjective(loss=point_loss_config(loss))
     assert objective.compute_loss(torch.full((1, 2, 1, 1), 2.0), torch.zeros(1, 2, 1)).item() > 0.0
 
 

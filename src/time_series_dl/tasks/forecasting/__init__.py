@@ -6,6 +6,8 @@ from .forecaster import Forecaster
 from .instance_normalization import InstanceNormalization
 from .metrics import ForecastMetrics
 from .objective import ForecastObjective
+from .objective_config import ForecastObjectiveConfig
+from .objective_method import ForecastObjectiveMethod
 from .objectives import (
     GaussianObjective,
     LaplaceObjective,
@@ -31,6 +33,8 @@ __all__ = [
     "ForecastBacktest",
     "ForecastMetrics",
     "ForecastObjective",
+    "ForecastObjectiveConfig",
+    "ForecastObjectiveMethod",
     "ForecastPrediction",
     "ForecastWindow",
     "Forecaster",

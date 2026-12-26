@@ -1,5 +1,7 @@
 from dataclasses import dataclass, replace
 
+from parameter_validator import ParameterValidator
+
 from ...interfaces import CovariateForecastNetwork, CovariateForecastShape, ForecastingModel, ForecastShape
 from .adapter_network import CovariateAdapterNetwork
 
@@ -26,6 +28,8 @@ class CovariateAdapterParameters:
     dropout: float = 0.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(hidden_size=self.hidden_size)
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
         if not 0.0 <= self.dropout < 1.0:

@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 
 @dataclass(frozen=True)
 class ForecastWindow:
@@ -26,6 +28,7 @@ class ForecastWindow:
     stride: int = 1
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(input_length=self.input_length, horizon=self.horizon, stride=self.stride)
         if self.input_length <= 0:
             raise ValueError(f"input_length must be positive, got {self.input_length}")
         if self.horizon <= 0:

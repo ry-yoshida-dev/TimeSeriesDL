@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Final, Self
+from typing import Self
 
 import numpy as np
 import torch
@@ -12,7 +12,6 @@ from torch import Tensor
 from torch.utils.data import TensorDataset
 
 from ....data.irregular import IrregularScaler, IrregularSequenceCollection, PaddedIrregularSequences, QueryTimes
-from ....models.architectures.continuous_time import LatentODEParameters, MTANParameters
 from ....models.interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
 from ....models.interfaces.irregular_tensors import IrregularTensors
 from ....models.interfaces.protocols.irregular_interpolation import IrregularInterpolationModel
@@ -23,11 +22,6 @@ from ....training import Trainer, TrainingHistory
 from .interpolation_step import IrregularInterpolationStep
 from .metrics import InterpolationMetrics
 from .settings import IrregularInterpolatorSettings
-
-# The irregular models are listed until ModelArchitecture names them, which adds them to every codec.
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(
-    IrregularInterpolatorSettings, MTANParameters, LatentODEParameters
-)
 
 
 class IrregularInterpolator:
@@ -51,9 +45,11 @@ class IrregularInterpolator:
 
     def __init__(self, settings: IrregularInterpolatorSettings) -> None:
         self.settings: IrregularInterpolatorSettings = settings
-        self._scaler: IrregularScaler = IrregularScaler(settings.scaling)
+        self._scaler: IrregularScaler = IrregularScaler(settings.scaling.build_parameters())
         if not self._scaler.is_invertible:
-            raise ValueError(f"{type(settings.scaling).__name__} has no inverse; predictions could not be unscaled.")
+            raise ValueError(
+                f"{settings.scaling.method.value} scaling has no inverse; predictions could not be unscaled."
+            )
         self._trainer: Trainer = Trainer(settings.training)
         self._network: IrregularInterpolationNetwork | None = None
         self._history: TrainingHistory | None = None
@@ -232,8 +228,8 @@ class IrregularInterpolator:
         network: IrregularInterpolationNetwork = self.network
         Checkpoint(
             task=TaskKind.IRREGULAR_INTERPOLATION,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={
                 "channels": self._channels,
                 "time_offset": self._scaler.time_offset,
@@ -268,7 +264,9 @@ class IrregularInterpolator:
             If the file is not an irregular interpolation checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.IRREGULAR_INTERPOLATION)
-        settings: IrregularInterpolatorSettings = _CODEC.decode(IrregularInterpolatorSettings, checkpoint.settings)
+        settings: IrregularInterpolatorSettings = SettingsCodec.decode(
+            IrregularInterpolatorSettings, checkpoint.settings
+        )
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         interpolator: Self = cls(settings)
@@ -282,12 +280,12 @@ class IrregularInterpolator:
         network: IrregularInterpolationNetwork = interpolator._build_network(is_restoring=True)
         checkpoint.restore_network(network, interpolator._trainer.device)
         interpolator._network = network
-        interpolator._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        interpolator._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return interpolator
 
     def _build_network(self, is_restoring: bool = False) -> IrregularInterpolationNetwork:
         model: IrregularInterpolationModel = (
-            restorable_model(self.settings.model) if is_restoring else self.settings.model
+            restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
         )
         return model.build_irregular_interpolation_network(IrregularSequenceShape(channels=self._channels))
 

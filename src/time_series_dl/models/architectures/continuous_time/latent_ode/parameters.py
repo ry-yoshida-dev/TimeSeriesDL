@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.differential_equations import ODESolverKind
 from ....components.irregular_heads import IrregularEncoderHead
 from ....interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
@@ -65,6 +67,26 @@ class LatentODEParameters:
     head: IrregularEncoderHead = field(default_factory=lambda: IrregularEncoderHead(hidden_sizes=(300, 300)))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            latent_size=self.latent_size,
+            recognition_size=self.recognition_size,
+            steps_per_interval=self.steps_per_interval,
+        )
+        ParameterValidator.require_real_numbers(
+            observation_std=self.observation_std, kl_weight=self.kl_weight, output_loss_weight=self.output_loss_weight
+        )
+        ParameterValidator.require_instances(
+            ODESolverKind, recognition_solver=self.recognition_solver, dynamics_solver=self.dynamics_solver
+        )
+        ParameterValidator.require_instances(IrregularEncoderHead, head=self.head)
+        ParameterValidator.require_instances(tuple, recognition_hidden_sizes=self.recognition_hidden_sizes)
+        ParameterValidator.require_integers(
+            **{f"recognition_hidden_sizes[{index}]": item for index, item in enumerate(self.recognition_hidden_sizes)}
+        )
+        ParameterValidator.require_instances(tuple, dynamics_hidden_sizes=self.dynamics_hidden_sizes)
+        ParameterValidator.require_integers(
+            **{f"dynamics_hidden_sizes[{index}]": item for index, item in enumerate(self.dynamics_hidden_sizes)}
+        )
         for name, value in (
             ("latent_size", self.latent_size),
             ("recognition_size", self.recognition_size),

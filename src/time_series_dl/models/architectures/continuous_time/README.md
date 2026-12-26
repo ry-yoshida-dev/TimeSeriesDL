@@ -20,11 +20,13 @@ rather than the tasks of regular arrays.
 ## Examples
 
 ```python
+from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.continuous_time import NeuralCDEParameters
 from time_series_dl.models.components.differential_equations import CubicInterpolationKind
 from time_series_dl.tasks.irregular.classification import IrregularClassifierSettings
 
+neural_cde = NeuralCDEParameters(interpolation=CubicInterpolationKind.NATURAL)
 classifier = IrregularClassifierSettings(
-    model=NeuralCDEParameters(interpolation=CubicInterpolationKind.NATURAL), is_class_balanced=True
+    model=ModelSettings.from_parameters(neural_cde), is_class_balanced=True
 ).build()
 ```

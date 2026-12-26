@@ -23,7 +23,7 @@ Differences from the paper and the official code:
   paper's.
 
 The decoders end with a sigmoid as in the paper, so scale the channels to [0, 1] as the paper does, with
-`scaling=MinMaxScalingParameters()` in `AnomalyDetectorSettings`.
+`scaling=ScalingMethodConfig(ScalingMethod.MIN_MAX)` in `AnomalyDetectorSettings`.
 
 ## Components
 

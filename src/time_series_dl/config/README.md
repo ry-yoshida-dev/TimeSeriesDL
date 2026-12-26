@@ -2,12 +2,31 @@
 
 ## Overview
 
-Ready-made YAML presets of every model, one file per `ModelArchitecture` value, holding the defaults of its
-parameters class (the paper's settings where the model's README gives them). Each preset's `model` section maps onto
-the fields of [`ModelSettings`](../models/settings/model.py); copy a preset into an application config and edit the
-parameters, or leave a parameter out to keep its default.
+Ready-made YAML sections with every parameter at its default (the paper's settings where the model's README gives
+them). Each file builds its settings class through DictConfigHandler or DataclassInitializer; copy a section into an
+application config and edit it, or leave a parameter out to keep its default.
+
+## Components
+
+| Component | Description |
+| --------- | ----------- |
+| [models/](./models) | One `ModelSettings` section per `ModelArchitecture` value, grouped by the families of [models/architectures](../models/architectures/README.md). |
+| [tasks/](./tasks) | One settings section per task, at the path of the task's package under [tasks](../tasks/README.md), with a reference model. |
 
 ## Examples
+
+```python
+from importlib.resources import files
+
+from dictconfig_handler import DictConfigHandler
+from omegaconf import OmegaConf
+
+from time_series_dl.tasks.forecasting import ForecasterSettings
+
+preset = files("time_series_dl") / "config" / "tasks" / "forecasting.yaml"
+config = OmegaConf.create({"forecaster": OmegaConf.create(preset.read_text())})
+forecaster = DictConfigHandler(config).build_dataclass(ForecasterSettings, "forecaster").build()
+```
 
 ```yaml
 model:
@@ -15,12 +34,16 @@ model:
   parameters:
     patch_length: 16
     stride: 8
-    model_size: 128
-    num_heads: 16
-    num_layers: 3
-    feedforward_size: 256
-    dropout: 0.2
-    head_dropout: 0.0
-    activation: gelu
-    normalization: batch
+window:
+  input_length: 336
+  horizon: 96
+objective:
+  method: quantile
+  parameters:
+    quantiles: [0.1, 0.5, 0.9]
+scaling:
+  method: robust
+  parameters:
+    lower_percentile: 10.0
+    upper_percentile: 90.0
 ```

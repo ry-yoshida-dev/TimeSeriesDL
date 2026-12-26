@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....components.state_space import Discretization
 from ....components.temporal import TemporalPooling
@@ -46,6 +48,10 @@ class LMUParameters:
     head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(hidden_size=self.hidden_size, state_size=self.state_size)
+        ParameterValidator.require_real_numbers(window_ratio=self.window_ratio)
+        ParameterValidator.require_instances(Discretization, discretization=self.discretization)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
         if self.state_size <= 0:

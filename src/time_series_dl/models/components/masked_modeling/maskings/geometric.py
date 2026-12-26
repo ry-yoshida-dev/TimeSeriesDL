@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 import torch
+from parameter_validator import ParameterValidator
 from torch import Tensor
 
 from ..masking import Masking
@@ -34,6 +35,7 @@ class GeometricMasking(Masking):
     mean_length: float = 3.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(ratio=self.ratio, mean_length=self.mean_length)
         if not 0.0 < self.ratio < 1.0:
             raise ValueError(f"ratio must be in (0, 1), got {self.ratio}")
         if self.mean_length < 1.0:

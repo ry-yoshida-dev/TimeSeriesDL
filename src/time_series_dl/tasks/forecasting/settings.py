@@ -3,14 +3,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from data_scaler import ScalingParameters, StandardScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
+from parameter_validator import ParameterValidator
 
-from ...models import ForecastingModel
+from ...models import ForecastingModel, ModelSettings
 from ...models.components.covariates import CovariateAdapterParameters
 from ...models.interfaces.protocols.generative_forecasting import GenerativeForecastingModel
 from ...training import TrainingSettings
-from .objective import ForecastObjective
-from .objectives import PointObjective, SampleObjective
+from .objective_config import ForecastObjectiveConfig
+from .objective_method import ForecastObjectiveMethod
 from .window import ForecastWindow
 
 if TYPE_CHECKING:
@@ -24,26 +25,26 @@ class ForecasterSettings:
 
     Attributes
     ----------
-    model : ForecastingModel
-        Parameters of the network architecture, such as ``PatchTSTParameters``. Generative models (TimeGrad, CSDI)
+    model : ModelSettings
+        Network architecture and its parameters, such as ``patch_tst``. Generative models (TimeGrad, CSDI)
         need a ``SampleObjective`` and read no covariates.
     window : ForecastWindow
         Lengths of the past window and of the horizon.
-    objective : ForecastObjective
+    objective : ForecastObjectiveConfig
         Point, quantile, distributional (Gaussian, Student's t, Laplace, low-rank multivariate Gaussian) or sample
         forecasts and their loss.
     training : TrainingSettings
         Optimizer, epochs, early stopping and device.
-    target_channels : tuple[int, ...] | None
-        Indices of the channels to forecast; every channel when None. The other channels are inputs only.
-    scaling : ScalingParameters
+    target_channels : tuple[int, ...]
+        Indices of the channels to forecast; every channel when empty. The other channels are inputs only.
+    scaling : ScalingMethodConfig
         Per-channel scaling fitted on the training series; it must be invertible, so forecasts can be mapped back.
     is_instance_normalized : bool
         Whether each window is also normalized by its own mean and standard deviation (RevIN). Known and static
         covariates are never normalized by the window; networks that read covariates also receive the mean and the
         log standard deviation of each target channel of the window as static features, so covariate effects in the
         original scale stay expressible.
-    covariate_scaling : ScalingParameters
+    covariate_scaling : ScalingMethodConfig
         Per-channel scaling of the known covariates and the numeric static features, fitted on the training
         covariates.
     covariate_adapter : CovariateAdapterParameters
@@ -53,30 +54,60 @@ class ForecasterSettings:
     Raises
     ------
     ValueError
-        If target_channels is empty or repeats a channel, or a generative model has no ``SampleObjective``.
+        If target_channels repeats a channel, or a generative model has no sample objective.
     """
 
-    model: ForecastingModel
+    model: ModelSettings
     window: ForecastWindow
-    objective: ForecastObjective = field(default_factory=PointObjective)
+    objective: ForecastObjectiveConfig = field(default_factory=ForecastObjectiveConfig)
     training: TrainingSettings = field(default_factory=TrainingSettings)
-    target_channels: tuple[int, ...] | None = None
-    scaling: ScalingParameters = field(default_factory=StandardScalingParameters)
+    target_channels: tuple[int, ...] = ()
+    scaling: ScalingMethodConfig = field(default_factory=lambda: ScalingMethodConfig(ScalingMethod.STANDARD))
     is_instance_normalized: bool = True
-    covariate_scaling: ScalingParameters = field(default_factory=StandardScalingParameters)
+    covariate_scaling: ScalingMethodConfig = field(default_factory=lambda: ScalingMethodConfig(ScalingMethod.STANDARD))
     covariate_adapter: CovariateAdapterParameters = field(default_factory=CovariateAdapterParameters)
 
     def __post_init__(self) -> None:
-        if self.target_channels is not None:
-            if not self.target_channels:
-                raise ValueError("target_channels must not be empty when set.")
-            if len(set(self.target_channels)) != len(self.target_channels):
-                raise ValueError(f"target_channels must not repeat, got {self.target_channels}")
-        if isinstance(self.model, GenerativeForecastingModel) and not isinstance(self.objective, SampleObjective):
+        ParameterValidator.require_booleans(is_instance_normalized=self.is_instance_normalized)
+        ParameterValidator.require_instances(ModelSettings, model=self.model)
+        ParameterValidator.require_instances(ForecastWindow, window=self.window)
+        ParameterValidator.require_instances(ForecastObjectiveConfig, objective=self.objective)
+        ParameterValidator.require_instances(TrainingSettings, training=self.training)
+        ParameterValidator.require_instances(
+            ScalingMethodConfig, scaling=self.scaling, covariate_scaling=self.covariate_scaling
+        )
+        ParameterValidator.require_instances(CovariateAdapterParameters, covariate_adapter=self.covariate_adapter)
+        ParameterValidator.require_instances(tuple, target_channels=self.target_channels)
+        ParameterValidator.require_integers(
+            **{f"target_channels[{index}]": item for index, item in enumerate(self.target_channels)}
+        )
+        model: ForecastingModel = self.build_model()
+        if len(set(self.target_channels)) != len(self.target_channels):
+            raise ValueError(f"target_channels must not repeat, got {self.target_channels}")
+        if (
+            isinstance(model, GenerativeForecastingModel)
+            and self.objective.method is not ForecastObjectiveMethod.SAMPLE
+        ):
             raise ValueError(
-                f"{type(self.model).__name__} draws sample paths and needs a SampleObjective, "
-                + f"got {type(self.objective).__name__}"
+                f"{self.model.architecture.value} draws sample paths and needs a sample objective, "
+                + f"got {self.objective.method.value}"
             )
+
+    def build_model(self) -> ForecastingModel:
+        """
+        Build the parameters of the model.
+
+        Returns
+        -------
+        ForecastingModel
+            The parameters.
+
+        Raises
+        ------
+        ValueError
+            If the architecture does not support this task.
+        """
+        return self.model.build_forecasting_model()
 
     def build(self) -> Forecaster:
         """

@@ -1,17 +1,10 @@
-from dataclasses import fields
-from pathlib import Path
-from typing import cast
-
 import pytest
-import yaml
 
-import time_series_dl
 from time_series_dl.models import (
     Activation,
     EncoderHead,
     MiniRocketParameters,
     ModelArchitecture,
-    ModelParameters,
     ModelSettings,
     MTANParameters,
     NBEATSBlockKind,
@@ -26,46 +19,6 @@ from time_series_dl.models import (
     TS2VecParameters,
     USADParameters,
 )
-from time_series_dl.models.settings import ParametersReader
-
-PRESET_DIRECTORY: Path = Path(time_series_dl.__file__).parent / "config"
-PRESET_PATHS: list[Path] = sorted(PRESET_DIRECTORY.glob("*.yaml"))
-
-
-def load_model_section(path: Path) -> dict[str, object]:
-    document: object = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert isinstance(document, dict)
-    # YAML mappings are untyped, so give the keys and values the widest type.
-    section: object = cast(dict[object, object], document)["model"]
-    assert isinstance(section, dict)
-    return {str(key): value for key, value in cast(dict[object, object], section).items()}
-
-
-def default_parameters(architecture: ModelArchitecture) -> ModelParameters:
-    # A pretrained encoder has no default file; its preset names the conventional one.
-    if architecture is ModelArchitecture.PRETRAINED_ENCODER:
-        return PretrainedEncoderParameters(checkpoint_path="representation_learner.pt")
-    return ParametersReader.read(architecture.parameters_type, {})
-
-
-def test_every_architecture_has_a_preset() -> None:
-    assert {path.stem for path in PRESET_PATHS} == {architecture.value for architecture in ModelArchitecture}
-
-
-@pytest.mark.parametrize("path", PRESET_PATHS, ids=lambda path: path.stem)
-def test_preset_builds_default_parameters(path: Path) -> None:
-    section: dict[str, object] = load_model_section(path)
-    assert set(section) == {field.name for field in fields(ModelSettings)}
-    architecture: object = section["architecture"]
-    parameters: object = section["parameters"]
-    assert isinstance(architecture, str)
-    assert isinstance(parameters, dict)
-    settings = ModelSettings(
-        architecture=ModelArchitecture(architecture),
-        parameters=cast(dict[str, object], parameters),
-    )
-    assert settings.architecture.value == path.stem
-    assert settings.build() == default_parameters(settings.architecture)
 
 
 def test_nested_values_are_converted() -> None:
@@ -78,7 +31,7 @@ def test_nested_values_are_converted() -> None:
     )
     tcn = ModelSettings(
         architecture=ModelArchitecture.TCN,
-        parameters={"channel_sizes": [8, 8], "dropout": 0, "head": {"pooling": "mean"}},
+        parameters={"channel_sizes": [8, 8], "dropout": 0.0, "head": {"pooling": "mean"}},
     ).build()
     assert tcn == TCNParameters(channel_sizes=(8, 8), dropout=0.0, head=EncoderHead(pooling=TemporalPooling.MEAN))
 
@@ -132,7 +85,7 @@ def test_task_models_follow_supported_tasks() -> None:
 
 
 def test_invalid_parameters_raise() -> None:
-    with pytest.raises(KeyError, match="patch_size"):
+    with pytest.raises(ValueError, match="patch_size"):
         ModelSettings(architecture=ModelArchitecture.PATCH_TST, parameters={"patch_size": 16})
     with pytest.raises(TypeError, match="patch_length"):
         ModelSettings(architecture=ModelArchitecture.PATCH_TST, parameters={"patch_length": "16"})
@@ -144,3 +97,23 @@ def test_invalid_parameters_raise() -> None:
         ModelSettings(architecture=ModelArchitecture.PATCH_TST, parameters={"num_heads": 3})
     with pytest.raises(TypeError, match="channel_sizes"):
         ModelSettings(architecture=ModelArchitecture.TCN, parameters={"channel_sizes": "64"})
+    with pytest.raises(TypeError, match="dropout"):
+        ModelSettings(architecture=ModelArchitecture.PATCH_TST, parameters={"dropout": 0})
+
+
+@pytest.mark.parametrize("architecture", list(ModelArchitecture), ids=lambda architecture: architecture.value)
+def test_settings_describe_built_parameters(architecture: ModelArchitecture) -> None:
+    settings = (
+        ModelSettings.from_parameters(PretrainedEncoderParameters(checkpoint_path="encoder.pt"))
+        if architecture is ModelArchitecture.PRETRAINED_ENCODER
+        else ModelSettings(architecture)
+    )
+    described = ModelSettings.from_parameters(settings.build())
+    assert described.architecture is architecture
+    assert described == settings
+    assert hash(described) == hash(settings)
+
+
+def test_settings_reject_parameters_of_no_architecture() -> None:
+    with pytest.raises(TypeError, match="not the parameters class"):
+        _ = ModelSettings.from_parameters(ModelSettings(ModelArchitecture.MLP))

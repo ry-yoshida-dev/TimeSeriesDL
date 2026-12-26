@@ -1,5 +1,7 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Self
+
+from parameter_validator import ParameterValidator
 
 from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....interfaces import ForecastNetwork, ForecastShape
@@ -54,8 +56,10 @@ class TTMParameters:
         Epsilon of the layer normalizations.
     scale_epsilon : float
         Added to the variance of each context before its standard deviation is taken.
-    weights : PretrainedWeights | None
-        Published weights loaded into every built network; None for random initialization.
+    weights : PretrainedWeights
+        Published weights of this architecture; by default those of the checkpoint the defaults describe.
+    is_weights_loaded : bool
+        Whether every built network loads ``weights``; random initialization otherwise.
 
     Raises
     ------
@@ -80,9 +84,38 @@ class TTMParameters:
     is_gated_attention_used: bool = True
     layer_norm_epsilon: float = 1e-5
     scale_epsilon: float = 1e-5
-    weights: PretrainedWeights | None = None
+    weights: PretrainedWeights = field(
+        default_factory=lambda: PretrainedWeights(
+            repository=TTMVariant.CONTEXT_512_PREDICTION_96.repository,
+            revision=TTMVariant.CONTEXT_512_PREDICTION_96.revision,
+        )
+    )
+    is_weights_loaded: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(
+            is_gated_attention_used=self.is_gated_attention_used, is_weights_loaded=self.is_weights_loaded
+        )
+        ParameterValidator.require_integers(
+            context_length=self.context_length,
+            prediction_length=self.prediction_length,
+            patch_length=self.patch_length,
+            patch_stride=self.patch_stride,
+            model_size=self.model_size,
+            num_layers=self.num_layers,
+            adaptive_patching_levels=self.adaptive_patching_levels,
+            expansion_factor=self.expansion_factor,
+            decoder_model_size=self.decoder_model_size,
+            decoder_num_layers=self.decoder_num_layers,
+            decoder_adaptive_patching_levels=self.decoder_adaptive_patching_levels,
+        )
+        ParameterValidator.require_real_numbers(
+            dropout=self.dropout,
+            head_dropout=self.head_dropout,
+            layer_norm_epsilon=self.layer_norm_epsilon,
+            scale_epsilon=self.scale_epsilon,
+        )
+        ParameterValidator.require_instances(PretrainedWeights, weights=self.weights)
         for name, value in (
             ("context_length", self.context_length),
             ("prediction_length", self.prediction_length),
@@ -139,6 +172,7 @@ class TTMParameters:
             model_size=192 if is_short else 384,
             decoder_model_size=128 if is_short else 256,
             weights=weights,
+            is_weights_loaded=True,
         )
 
     @property
@@ -203,9 +237,9 @@ class TTMParameters:
         Returns
         -------
         bool
-            True if ``weights`` is set.
+            True if ``is_weights_loaded``.
         """
-        return self.weights is not None
+        return self.is_weights_loaded
 
     @property
     def zero_shot_quantile_levels(self) -> tuple[float, ...]:
@@ -226,13 +260,13 @@ class TTMParameters:
         Returns
         -------
         Self
-            The parameters with ``weights`` set to None.
+            The parameters with ``is_weights_loaded`` False.
         """
-        return replace(self, weights=None)
+        return replace(self, is_weights_loaded=False)
 
     def build_forecast_network(self, shape: ForecastShape) -> ForecastNetwork:
         """
-        Build a forecast network, loading the published weights if ``weights`` is set.
+        Build a forecast network, loading the published weights if ``is_weights_loaded``.
 
         Parameters
         ----------
@@ -250,11 +284,11 @@ class TTMParameters:
         ValueError
             If the shape does not fit the model.
         MissingDependencyError
-            If weights are set but the optional ``pretrained`` dependencies are not installed.
+            If weights are loaded but the optional ``pretrained`` dependencies are not installed.
         WeightsMismatchError
             If the published weights do not fit this architecture.
         """
         network: TTMForecastNetwork = TTMForecastNetwork(self, shape)
-        if self.weights is not None:
+        if self.is_weights_loaded:
             PretrainedWeightsLoader.load(network, self.weights, TTMOfficialNames.mapping(self))
         return network

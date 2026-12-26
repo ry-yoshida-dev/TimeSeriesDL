@@ -1,5 +1,7 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Self
+
+from parameter_validator import ParameterValidator
 
 from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....components.t5 import T5Configuration, T5FeedForwardKind
@@ -53,8 +55,10 @@ class ChronosBoltParameters:
         Levels of the forecast quantiles, strictly increasing in (0, 1).
     is_register_token_used : bool
         Whether a register token is appended to the encoder inputs.
-    weights : PretrainedWeights | None
-        Published weights loaded into every built network; None for random initialization.
+    weights : PretrainedWeights
+        Published weights of this architecture; by default those of the checkpoint the defaults describe.
+    is_weights_loaded : bool
+        Whether every built network loads ``weights``; random initialization otherwise.
 
     Raises
     ------
@@ -79,9 +83,37 @@ class ChronosBoltParameters:
     prediction_length: int = 64
     quantile_levels: tuple[float, ...] = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
     is_register_token_used: bool = True
-    weights: PretrainedWeights | None = None
+    weights: PretrainedWeights = field(
+        default_factory=lambda: PretrainedWeights(
+            repository=ChronosBoltSize.SMALL.repository, revision=ChronosBoltSize.SMALL.revision
+        )
+    )
+    is_weights_loaded: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(
+            is_register_token_used=self.is_register_token_used, is_weights_loaded=self.is_weights_loaded
+        )
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            key_value_size=self.key_value_size,
+            num_heads=self.num_heads,
+            feedforward_size=self.feedforward_size,
+            num_encoder_layers=self.num_encoder_layers,
+            num_decoder_layers=self.num_decoder_layers,
+            relative_attention_num_buckets=self.relative_attention_num_buckets,
+            relative_attention_max_distance=self.relative_attention_max_distance,
+            context_length=self.context_length,
+            patch_length=self.patch_length,
+            patch_stride=self.patch_stride,
+            prediction_length=self.prediction_length,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout, layer_norm_epsilon=self.layer_norm_epsilon)
+        ParameterValidator.require_instances(PretrainedWeights, weights=self.weights)
+        ParameterValidator.require_instances(tuple, quantile_levels=self.quantile_levels)
+        ParameterValidator.require_real_numbers(
+            **{f"quantile_levels[{index}]": item for index, item in enumerate(self.quantile_levels)}
+        )
         for name, value in (
             ("context_length", self.context_length),
             ("patch_length", self.patch_length),
@@ -127,6 +159,7 @@ class ChronosBoltParameters:
                     num_encoder_layers=4,
                     num_decoder_layers=4,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
             case ChronosBoltSize.MINI:
                 return cls(
@@ -136,9 +169,10 @@ class ChronosBoltParameters:
                     num_encoder_layers=4,
                     num_decoder_layers=4,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
             case ChronosBoltSize.SMALL:
-                return cls(weights=weights)
+                return cls(weights=weights, is_weights_loaded=True)
             case ChronosBoltSize.BASE:
                 return cls(
                     model_size=768,
@@ -147,6 +181,7 @@ class ChronosBoltParameters:
                     num_encoder_layers=12,
                     num_decoder_layers=12,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
 
     @property
@@ -181,9 +216,9 @@ class ChronosBoltParameters:
         Returns
         -------
         bool
-            True if ``weights`` is set.
+            True if ``is_weights_loaded``.
         """
-        return self.weights is not None
+        return self.is_weights_loaded
 
     @property
     def zero_shot_quantile_levels(self) -> tuple[float, ...]:
@@ -204,13 +239,13 @@ class ChronosBoltParameters:
         Returns
         -------
         Self
-            The parameters with ``weights`` set to None.
+            The parameters with ``is_weights_loaded`` False.
         """
-        return replace(self, weights=None)
+        return replace(self, is_weights_loaded=False)
 
     def build_forecast_network(self, shape: ForecastShape) -> ForecastNetwork:
         """
-        Build a forecast network, loading the published weights if ``weights`` is set.
+        Build a forecast network, loading the published weights if ``is_weights_loaded``.
 
         Parameters
         ----------
@@ -227,12 +262,12 @@ class ChronosBoltParameters:
         ValueError
             If ``num_parameters`` does not fit the quantile levels.
         MissingDependencyError
-            If weights are set but the optional ``pretrained`` dependencies are not installed.
+            If weights are loaded but the optional ``pretrained`` dependencies are not installed.
         WeightsMismatchError
             If the published weights do not fit this architecture.
         """
         network: ChronosBoltForecastNetwork = ChronosBoltForecastNetwork(self, shape)
-        if self.weights is not None:
+        if self.is_weights_loaded:
             PretrainedWeightsLoader.load(network, self.weights, ChronosBoltOfficialNames.mapping())
         return network
 

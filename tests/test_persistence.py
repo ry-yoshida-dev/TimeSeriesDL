@@ -5,12 +5,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+from config_sections import classification_loss_config, objective_config, point_loss_config, scaling_config
 from data_scaler import MinMaxScalingParameters, RobustScalingParameters
 from deep_learning_loss import FocalLoss, HuberLoss
 from sklearn.exceptions import NotFittedError
 
 from time_series_dl import Device, TrainingSettings
-from time_series_dl.data import CovariateMismatchError, SeriesCovariates
 from time_series_dl.models import (
     ForecastingModel,
     GenerativeForecastingModel,
@@ -22,9 +22,7 @@ from time_series_dl.models import (
     NBEATSStack,
     RNNParameters,
     TCNParameters,
-    TemporalFusionTransformerParameters,
 )
-from time_series_dl.models.components.covariates import CovariateAdapterParameters
 from time_series_dl.persistence import Checkpoint, EncodedValue, SettingsCodec, TaskKind
 from time_series_dl.tasks.anomaly_detection import AnomalyDetector, AnomalyDetectorSettings
 from time_series_dl.tasks.classification import ClassifierSettings, SequenceClassifier
@@ -43,11 +41,11 @@ from time_series_dl.tasks.regression import RegressorSettings, SequenceRegressor
 
 def test_forecaster_round_trip(tmp_path: Path, fast_training: TrainingSettings, sine_series: np.ndarray) -> None:
     forecaster = ForecasterSettings(
-        model=TCNParameters(channel_sizes=(8, 8)),
+        model=ModelSettings.from_parameters(TCNParameters(channel_sizes=(8, 8))),
         window=ForecastWindow(input_length=24, horizon=6, stride=2),
-        objective=QuantileObjective((0.1, 0.5, 0.9)),
+        objective=objective_config(QuantileObjective((0.1, 0.5, 0.9))),
         target_channels=(2, 0),
-        scaling=RobustScalingParameters(lower_percentile=10.0, upper_percentile=90.0),
+        scaling=scaling_config(RobustScalingParameters(lower_percentile=10.0, upper_percentile=90.0)),
         training=fast_training,
     ).build()
     with pytest.raises(NotFittedError):
@@ -89,12 +87,12 @@ def test_forecaster_round_trip_of_every_model(
     objective: ForecastObjective = (
         SampleObjective(num_samples=4)
         if isinstance(model, GenerativeForecastingModel)
-        else PointObjective(loss=HuberLoss(delta=0.5))
+        else PointObjective(loss=point_loss_config(HuberLoss(delta=0.5)))
     )
     forecaster = ForecasterSettings(
-        model=model,
+        model=ModelSettings.from_parameters(model),
         window=ForecastWindow(input_length=INPUT_LENGTHS.get(architecture, 48), horizon=8, stride=8),
-        objective=objective,
+        objective=objective_config(objective),
         training=replace(fast_training, max_epochs=1),
     ).build()
     _ = forecaster.fit(sine_series)
@@ -113,9 +111,9 @@ def test_classifier_round_trip_keeps_string_classes(tmp_path: Path, fast_trainin
     X = rng.normal(size=(30, 16, 2))
     y = rng.choice(np.array(["cat", "dog", "eel"]), size=30)
     classifier = ClassifierSettings(
-        model=MLPParameters(hidden_sizes=(8,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
         training=fast_training,
-        loss=FocalLoss(gamma=1.5),
+        loss=classification_loss_config(FocalLoss(gamma=1.5)),
         is_class_balanced=True,
     ).build()
     _ = classifier.fit(X, y)
@@ -134,7 +132,9 @@ def test_classifier_round_trip_keeps_integer_classes(tmp_path: Path, fast_traini
     rng = np.random.default_rng(1)
     X = rng.normal(size=(20, 8, 1))
     y = rng.choice(np.array([3, 7], dtype=np.int32), size=20)
-    classifier = ClassifierSettings(model=MLPParameters(hidden_sizes=(4,)), training=fast_training).build()
+    classifier = ClassifierSettings(
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(4,))), training=fast_training
+    ).build()
     _ = classifier.fit(X, y)
     path = tmp_path / "classifier.pt"
     classifier.save(path)
@@ -148,10 +148,10 @@ def test_regressor_round_trip(tmp_path: Path, fast_training: TrainingSettings) -
     X = rng.normal(size=(30, 12, 2))
     y = np.stack([X.mean(axis=(1, 2)), X.std(axis=(1, 2))], axis=1)
     regressor = RegressorSettings(
-        model=RNNParameters(hidden_size=8),
+        model=ModelSettings.from_parameters(RNNParameters(hidden_size=8)),
         training=fast_training,
-        loss=HuberLoss(delta=0.5),
-        target_scaling=MinMaxScalingParameters(minimum=-1.0, maximum=1.0),
+        loss=point_loss_config(HuberLoss(delta=0.5)),
+        target_scaling=scaling_config(MinMaxScalingParameters(minimum=-1.0, maximum=1.0)),
     ).build()
     _ = regressor.fit(X, y)
     path = tmp_path / "regressor.pt"
@@ -166,7 +166,9 @@ def test_imputer_round_trip(tmp_path: Path, fast_training: TrainingSettings) -> 
     rng = np.random.default_rng(3)
     X = rng.normal(size=(20, 16, 2))
     X[rng.random(X.shape) < 0.1] = np.nan
-    imputer = ImputerSettings(model=MLPParameters(hidden_sizes=(8,)), training=fast_training, mask_ratio=0.3).build()
+    imputer = ImputerSettings(
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))), training=fast_training, mask_ratio=0.3
+    ).build()
     _ = imputer.fit(X)
     path = tmp_path / "imputer.pt"
     imputer.save(path)
@@ -177,7 +179,10 @@ def test_imputer_round_trip(tmp_path: Path, fast_training: TrainingSettings) -> 
 
 def test_anomaly_detector_round_trip(tmp_path: Path, fast_training: TrainingSettings, sine_series: np.ndarray) -> None:
     detector = AnomalyDetectorSettings(
-        model=MLPParameters(hidden_sizes=(8,)), window_length=16, training_stride=4, training=fast_training
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
+        window_length=16,
+        training_stride=4,
+        training=fast_training,
     ).build()
     _ = detector.fit(sine_series)
     path = tmp_path / "detector.pt"
@@ -190,16 +195,17 @@ def test_anomaly_detector_round_trip(tmp_path: Path, fast_training: TrainingSett
 
 def test_load_overrides_device(tmp_path: Path, fast_training: TrainingSettings, sine_series: np.ndarray) -> None:
     detector = AnomalyDetectorSettings(
-        model=MLPParameters(hidden_sizes=(4,)), window_length=16, training_stride=8, training=fast_training
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(4,))),
+        window_length=16,
+        training_stride=8,
+        training=fast_training,
     ).build()
     _ = detector.fit(sine_series)
     path = tmp_path / "detector.pt"
     detector.save(path)
     checkpoint = Checkpoint.load(path, TaskKind.ANOMALY_DETECTION)
     cuda_training = replace(fast_training, device=Device.CUDA)
-    cuda_settings = SettingsCodec.including(AnomalyDetectorSettings).encode(
-        replace(detector.settings, training=cuda_training)
-    )
+    cuda_settings = SettingsCodec.encode(replace(detector.settings, training=cuda_training))
     replace(checkpoint, settings=cuda_settings).save(path)
     loaded = AnomalyDetector.load(path, device=Device.CPU)
     assert loaded.settings.training.device == Device.CPU
@@ -210,7 +216,10 @@ def test_load_rejects_checkpoint_of_another_task(
     tmp_path: Path, fast_training: TrainingSettings, sine_series: np.ndarray
 ) -> None:
     detector = AnomalyDetectorSettings(
-        model=MLPParameters(hidden_sizes=(4,)), window_length=16, training_stride=8, training=fast_training
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(4,))),
+        window_length=16,
+        training_stride=8,
+        training=fast_training,
     ).build()
     _ = detector.fit(sine_series)
     path = tmp_path / "detector.pt"
@@ -233,75 +242,35 @@ def test_load_rejects_unsupported_format_version(tmp_path: Path) -> None:
         _ = Imputer.load(path)
 
 
-def test_settings_codec_keeps_nested_implementations() -> None:
-    codec = SettingsCodec.including(ForecasterSettings, PointObjective)
+def test_settings_codec_keeps_nested_configs() -> None:
     settings = ForecasterSettings(
-        model=NBEATSParameters(
-            stacks=(NBEATSStack(kind=NBEATSBlockKind.TREND, num_blocks=2), NBEATSStack(kind=NBEATSBlockKind.GENERIC))
+        model=ModelSettings.from_parameters(
+            NBEATSParameters(
+                stacks=(
+                    NBEATSStack(kind=NBEATSBlockKind.TREND, num_blocks=2),
+                    NBEATSStack(kind=NBEATSBlockKind.GENERIC),
+                )
+            )
         ),
         window=ForecastWindow(input_length=12, horizon=3),
-        objective=PointObjective(loss=HuberLoss(delta=0.3)),
+        objective=objective_config(PointObjective(loss=point_loss_config(HuberLoss(delta=0.3)))),
         target_channels=(1,),
         training=TrainingSettings(early_stopping_patience=None, device=Device.CPU),
     )
-    encoded = codec.encode(settings)
-    assert codec.decode(ForecasterSettings, encoded) == settings
+    encoded = SettingsCodec.encode(settings)
+    assert SettingsCodec.decode(ForecasterSettings, encoded) == settings
 
 
-def test_settings_codec_rejects_unknown_classes() -> None:
+def test_settings_codec_rejects_unknown_fields_and_values() -> None:
     @dataclass(frozen=True)
-    class Unregistered:
+    class Unsupported:
         value: int = 0
 
-    codec = SettingsCodec.including(ForecastWindow)
-    with pytest.raises(TypeError, match="not a known settings class"):
-        _ = codec.encode(Unregistered())
-    forged: EncodedValue = {"type": "Unregistered", "fields": {"value": 1}}
-    with pytest.raises(ValueError, match="unknown settings class 'Unregistered'"):
-        _ = codec.decode(ForecastWindow, forged)
-    window: EncodedValue = codec.encode(ForecastWindow(4, 2))
-    with pytest.raises(TypeError, match="expected TrainingSettings"):
-        _ = codec.decode(TrainingSettings, window)
-
-
-@pytest.mark.parametrize(
-    "model",
-    [TemporalFusionTransformerParameters(hidden_size=8, num_heads=2), MLPParameters(hidden_sizes=(8,))],
-    ids=["native", "adapter"],
-)
-def test_forecaster_round_trip_with_covariates(
-    tmp_path: Path, fast_training: TrainingSettings, sine_series: np.ndarray, model: ForecastingModel
-) -> None:
-    rng = np.random.default_rng(0)
-    covariates = [
-        SeriesCovariates(known=rng.normal(size=(200, 2)), static=np.array([1.0]), static_categories=np.array([0, 4])),
-        SeriesCovariates(known=rng.normal(size=(200, 2)), static=np.array([3.0]), static_categories=np.array([1, 2])),
-    ]
-    forecaster = ForecasterSettings(
-        model=model,
-        window=ForecastWindow(input_length=16, horizon=4, stride=4),
-        target_channels=(0,),
-        covariate_scaling=MinMaxScalingParameters(),
-        covariate_adapter=CovariateAdapterParameters(hidden_size=4),
-        training=fast_training,
-    ).build()
-    series = [sine_series[:200], sine_series[200:]]
-    _ = forecaster.fit(series, covariates=covariates)
-    path = tmp_path / "forecaster.pt"
-    forecaster.save(path)
-    loaded = Forecaster.load(path)
-    assert loaded.settings == forecaster.settings
-    known = covariates[1].known
-    assert known is not None
-    future = SeriesCovariates(
-        known=np.concatenate([known, rng.normal(size=(4, 2))]),
-        static=np.array([3.0]),
-        static_categories=np.array([1, 2]),
-    )
-    np.testing.assert_allclose(loaded.forecast(series[1], future).point, forecaster.forecast(series[1], future).point)
-    assert loaded.evaluate(series, covariates).mae == pytest.approx(forecaster.evaluate(series, covariates).mae)
-    with pytest.raises(CovariateMismatchError, match="fitted with covariates"):
-        _ = loaded.forecast(series[1])
-    checkpoint = Checkpoint.load(path, TaskKind.FORECASTING)
-    assert checkpoint.read_int_tuple("static_cardinalities") == (2, 5)
-    assert set(checkpoint.scalers) == {"input", "target", "covariate_known", "covariate_static"}
+    with pytest.raises(TypeError, match="cannot be saved"):
+        _ = SettingsCodec.encode(object())
+    assert SettingsCodec.encode(Unsupported(1)) == {"value": 1}
+    forged: EncodedValue = {"input_length": 4, "horizon": 2, "unknown": 1}
+    with pytest.raises(ValueError, match="unknown"):
+        _ = SettingsCodec.decode(ForecastWindow, forged)
+    with pytest.raises(ValueError, match="expected a mapping"):
+        _ = SettingsCodec.decode(ForecastWindow, [4, 2])

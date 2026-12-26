@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from .block_kind import NBEATSBlockKind
 
 
@@ -34,6 +36,11 @@ class NBEATSStack:
     is_weight_shared: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_weight_shared=self.is_weight_shared)
+        ParameterValidator.require_integers(
+            num_blocks=self.num_blocks, num_layers=self.num_layers, hidden_size=self.hidden_size
+        )
+        ParameterValidator.require_instances(NBEATSBlockKind, kind=self.kind)
         for name, value in (
             ("num_blocks", self.num_blocks),
             ("num_layers", self.num_layers),

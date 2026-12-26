@@ -2,12 +2,13 @@ from typing import cast
 
 import numpy as np
 import pytest
+from config_sections import classification_loss_config
 from deep_learning_loss import CrossEntropyLoss, FocalLoss
 from sklearn.exceptions import NotFittedError
 
 from time_series_dl import Device, TrainingSettings
 from time_series_dl.array_types import LabelArray
-from time_series_dl.models import MLPParameters, TCNParameters
+from time_series_dl.models import MLPParameters, ModelSettings, TCNParameters
 from time_series_dl.tasks.classification import ClassifierSettings
 
 
@@ -24,7 +25,7 @@ def test_classifier_learns_frequencies() -> None:
     X, y = make_classes(240, seed=0)
     X_test, y_test = make_classes(90, seed=1)
     classifier = ClassifierSettings(
-        model=TCNParameters(channel_sizes=(16, 16, 16)),
+        model=ModelSettings.from_parameters(TCNParameters(channel_sizes=(16, 16, 16))),
         training=TrainingSettings(max_epochs=30, device=Device.CPU, learning_rate=3e-3),
     ).build()
     history = classifier.fit(X, y, validation=(X_test, y_test))
@@ -42,10 +43,10 @@ def test_classifier_balances_classes_and_validates(fast_training: TrainingSettin
     X, y = make_classes(40, seed=2)
     integer_labels = (y == "low").astype(np.int64)
     classifier = ClassifierSettings(
-        model=MLPParameters(hidden_sizes=(8,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
         training=fast_training,
         is_class_balanced=True,
-        loss=CrossEntropyLoss(label_smoothing=0.1),
+        loss=classification_loss_config(CrossEntropyLoss(label_smoothing=0.1)),
     ).build()
     with pytest.raises(NotFittedError):
         _ = classifier.predict(X)
@@ -64,10 +65,10 @@ def test_classifier_balances_classes_and_validates(fast_training: TrainingSettin
 def test_classifier_trains_with_focal_loss(fast_training: TrainingSettings) -> None:
     X, y = make_classes(40, seed=3)
     classifier = ClassifierSettings(
-        model=MLPParameters(hidden_sizes=(8,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
         training=fast_training,
         is_class_balanced=True,
-        loss=FocalLoss(gamma=2.0),
+        loss=classification_loss_config(FocalLoss(gamma=2.0)),
     ).build()
     history = classifier.fit(X, y)
     assert all(np.isfinite(history.training_losses))

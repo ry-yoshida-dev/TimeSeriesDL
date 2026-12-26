@@ -1,6 +1,7 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Self
 
+from parameter_validator import ParameterValidator
 from torch import nn
 
 from ....components.pretrained import ParameterNameMapping, PretrainedWeights, PretrainedWeightsLoader
@@ -67,8 +68,10 @@ class MOMENTParameters:
     is_backbone_frozen : bool
         Whether the patch embedding and the encoder are frozen, so that fine-tuning trains only the head, as the
         official fine-tuning of the published checkpoints does by default; ``pretrained`` sets it.
-    weights : PretrainedWeights | None
-        Published weights loaded into every built network; None for random initialization.
+    weights : PretrainedWeights
+        Published weights of this architecture; by default those of the checkpoint the defaults describe.
+    is_weights_loaded : bool
+        Whether every built network loads ``weights``; random initialization otherwise.
 
     Raises
     ------
@@ -92,9 +95,38 @@ class MOMENTParameters:
     normalization_epsilon: float = 1e-5
     is_positional_embedding_used: bool = True
     is_backbone_frozen: bool = False
-    weights: PretrainedWeights | None = None
+    weights: PretrainedWeights = field(
+        default_factory=lambda: PretrainedWeights(
+            repository=MOMENTSize.LARGE.repository, revision=MOMENTSize.LARGE.revision
+        )
+    )
+    is_weights_loaded: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(
+            is_positional_embedding_used=self.is_positional_embedding_used,
+            is_backbone_frozen=self.is_backbone_frozen,
+            is_weights_loaded=self.is_weights_loaded,
+        )
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            key_value_size=self.key_value_size,
+            num_heads=self.num_heads,
+            feedforward_size=self.feedforward_size,
+            num_layers=self.num_layers,
+            relative_attention_num_buckets=self.relative_attention_num_buckets,
+            relative_attention_max_distance=self.relative_attention_max_distance,
+            input_length=self.input_length,
+            patch_length=self.patch_length,
+        )
+        ParameterValidator.require_real_numbers(
+            dropout=self.dropout,
+            layer_norm_epsilon=self.layer_norm_epsilon,
+            patch_dropout=self.patch_dropout,
+            head_dropout=self.head_dropout,
+            normalization_epsilon=self.normalization_epsilon,
+        )
+        ParameterValidator.require_instances(PretrainedWeights, weights=self.weights)
         if self.input_length <= 0:
             raise ValueError(f"input_length must be positive, got {self.input_length}")
         if self.patch_length <= 0 or self.input_length % self.patch_length != 0:
@@ -132,6 +164,7 @@ class MOMENTParameters:
                     num_layers=8,
                     is_backbone_frozen=True,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
             case MOMENTSize.BASE:
                 return cls(
@@ -141,9 +174,10 @@ class MOMENTParameters:
                     num_layers=12,
                     is_backbone_frozen=True,
                     weights=weights,
+                    is_weights_loaded=True,
                 )
             case MOMENTSize.LARGE:
-                return cls(is_backbone_frozen=True, weights=weights)
+                return cls(is_backbone_frozen=True, weights=weights, is_weights_loaded=True)
 
     @property
     def num_patches(self) -> int:
@@ -188,9 +222,9 @@ class MOMENTParameters:
         Returns
         -------
         bool
-            True if ``weights`` is set.
+            True if ``is_weights_loaded``.
         """
-        return self.weights is not None
+        return self.is_weights_loaded
 
     def without_pretrained_weights(self) -> Self:
         """
@@ -199,13 +233,13 @@ class MOMENTParameters:
         Returns
         -------
         Self
-            The parameters with ``weights`` set to None.
+            The parameters with ``is_weights_loaded`` False.
         """
-        return replace(self, weights=None)
+        return replace(self, is_weights_loaded=False)
 
     def build_forecast_network(self, shape: ForecastShape) -> ForecastNetwork:
         """
-        Build a forecast network with a new head, loading the published encoder if ``weights`` is set.
+        Build a forecast network with a new head, loading the published encoder if ``is_weights_loaded``.
 
         Parameters
         ----------
@@ -220,7 +254,7 @@ class MOMENTParameters:
         Raises
         ------
         MissingDependencyError
-            If weights are set but the optional ``pretrained`` dependencies are not installed.
+            If weights are loaded but the optional ``pretrained`` dependencies are not installed.
         WeightsMismatchError
             If the published weights do not fit this architecture.
         """
@@ -230,7 +264,7 @@ class MOMENTParameters:
 
     def build_summary_network(self, shape: SummaryShape) -> SummaryNetwork:
         """
-        Build a summary network with a new head, loading the published encoder if ``weights`` is set.
+        Build a summary network with a new head, loading the published encoder if ``is_weights_loaded``.
 
         Parameters
         ----------
@@ -247,7 +281,7 @@ class MOMENTParameters:
         ValueError
             If the sequences are longer than ``input_length``.
         MissingDependencyError
-            If weights are set but the optional ``pretrained`` dependencies are not installed.
+            If weights are loaded but the optional ``pretrained`` dependencies are not installed.
         WeightsMismatchError
             If the published weights do not fit this architecture.
         """
@@ -257,7 +291,7 @@ class MOMENTParameters:
 
     def build_reconstruction_network(self, shape: SequenceShape) -> ReconstructionNetwork:
         """
-        Build a reconstruction network, loading the published encoder and reconstruction head if ``weights`` is set.
+        Build a reconstruction network, loading the published encoder and reconstruction head if ``is_weights_loaded``.
 
         Parameters
         ----------
@@ -274,7 +308,7 @@ class MOMENTParameters:
         ValueError
             If the sequences are longer than ``input_length``.
         MissingDependencyError
-            If weights are set but the optional ``pretrained`` dependencies are not installed.
+            If weights are loaded but the optional ``pretrained`` dependencies are not installed.
         WeightsMismatchError
             If the published weights do not fit this architecture.
         """
@@ -285,7 +319,7 @@ class MOMENTParameters:
     def build_masked_reconstruction_network(self, shape: SequenceShape) -> MaskedReconstructionNetwork:
         """
         Build a mask-aware reconstruction network for imputation, loading the published encoder and reconstruction
-        head if ``weights`` is set.
+        head if ``is_weights_loaded``.
 
         Parameters
         ----------
@@ -302,7 +336,7 @@ class MOMENTParameters:
         ValueError
             If the sequences are longer than ``input_length``.
         MissingDependencyError
-            If weights are set but the optional ``pretrained`` dependencies are not installed.
+            If weights are loaded but the optional ``pretrained`` dependencies are not installed.
         WeightsMismatchError
             If the published weights do not fit this architecture.
         """
@@ -311,5 +345,5 @@ class MOMENTParameters:
         return network
 
     def _load(self, module: nn.Module, mapping: ParameterNameMapping) -> None:
-        if self.weights is not None:
+        if self.is_weights_loaded:
             PretrainedWeightsLoader.load(module, self.weights, mapping)

@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import Final, Self
+from typing import Self
 
 import numpy as np
 import torch
@@ -21,8 +21,6 @@ from ...training import Trainer, TrainingHistory
 from .generation_step import GenerationStep
 from .metrics import GenerationMetrics
 from .settings import GeneratorSettings
-
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(GeneratorSettings)
 
 
 class SequenceGenerator:
@@ -46,9 +44,9 @@ class SequenceGenerator:
 
     def __init__(self, settings: GeneratorSettings) -> None:
         self.settings: GeneratorSettings = settings
-        self._scaler: ChannelScaler = ChannelScaler(settings.scaling)
+        self._scaler: ChannelScaler = ChannelScaler(settings.scaling.build_parameters())
         if not self._scaler.is_invertible:
-            raise ValueError(f"{type(settings.scaling).__name__} has no inverse; samples could not be unscaled.")
+            raise ValueError(f"{settings.scaling.method.value} scaling has no inverse; samples could not be unscaled.")
         self._trainer: Trainer = Trainer(settings.training)
         self._network: SequenceGenerationNetwork | None = None
         self._history: TrainingHistory | None = None
@@ -131,7 +129,7 @@ class SequenceGenerator:
         network: SequenceGenerationNetwork = self._build_network()
         if self.settings.training.max_epochs < network.minimum_epochs:
             raise ValueError(
-                f"{type(self.settings.model).__name__} needs at least {network.minimum_epochs} epochs to generate, "
+                f"{self.settings.model.architecture.value} needs at least {network.minimum_epochs} epochs to generate, "
                 + f"got max_epochs {self.settings.training.max_epochs}"
             )
         history: TrainingHistory = self._trainer.fit(
@@ -269,8 +267,8 @@ class SequenceGenerator:
         network: SequenceGenerationNetwork = self.network
         Checkpoint(
             task=TaskKind.GENERATION,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={"length": self._length, "channels": self._channels},
             scalers={"input": self._scaler.to_state()},
             network=network.state_dict(),
@@ -301,7 +299,7 @@ class SequenceGenerator:
             If the file is not a generator checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.GENERATION)
-        settings: GeneratorSettings = _CODEC.decode(GeneratorSettings, checkpoint.settings)
+        settings: GeneratorSettings = SettingsCodec.decode(GeneratorSettings, checkpoint.settings)
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         generator: Self = cls(settings)
@@ -311,11 +309,11 @@ class SequenceGenerator:
         network: SequenceGenerationNetwork = generator._build_network()
         checkpoint.restore_network(network, generator._trainer.device)
         generator._network = network
-        generator._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        generator._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return generator
 
     def _build_network(self) -> SequenceGenerationNetwork:
-        return self.settings.model.build_sequence_generation_network(
+        return self.settings.build_model().build_sequence_generation_network(
             SequenceShape(length=self._length, channels=self._channels)
         )
 

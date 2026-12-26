@@ -1,0 +1,9 @@
+architecture: masked_reconstruction
+parameters:
+  encoder:
+    architecture: tst
+    parameters: {}
+  masking:
+    method: geometric
+    parameters: {}
+  pooling: flatten

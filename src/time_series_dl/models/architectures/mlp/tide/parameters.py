@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
 from torch import nn
 
 from ....interfaces import CovariateForecastNetwork, CovariateForecastShape, ForecastNetwork, ForecastShape
@@ -54,6 +55,16 @@ class TiDEParameters:
     covariate_projection_size: int = 4
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_layer_normalized=self.is_layer_normalized)
+        ParameterValidator.require_integers(
+            hidden_size=self.hidden_size,
+            num_encoder_layers=self.num_encoder_layers,
+            num_decoder_layers=self.num_decoder_layers,
+            decoder_output_size=self.decoder_output_size,
+            temporal_decoder_hidden_size=self.temporal_decoder_hidden_size,
+            covariate_projection_size=self.covariate_projection_size,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("num_encoder_layers", self.num_encoder_layers),

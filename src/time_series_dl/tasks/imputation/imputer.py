@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
-from typing import Final, Self
+from typing import Self
 
 import numpy as np
 import torch
@@ -23,8 +23,6 @@ from .metrics import ImputationMetrics
 from .settings import ImputerSettings
 from .zero_filled_network import ZeroFilledNetwork
 
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(ImputerSettings)
-
 
 class Imputer:
     """
@@ -43,9 +41,13 @@ class Imputer:
 
     def __init__(self, settings: ImputerSettings) -> None:
         self.settings: ImputerSettings = settings
-        self._scaler: ChannelScaler = ChannelScaler(dataclasses.replace(settings.scaling, is_nan_allowed=True))
+        self._scaler: ChannelScaler = ChannelScaler(
+            dataclasses.replace(settings.scaling.build_parameters(), is_nan_allowed=True)
+        )
         if not self._scaler.is_invertible:
-            raise ValueError(f"{type(settings.scaling).__name__} has no inverse; imputations could not be unscaled.")
+            raise ValueError(
+                f"{settings.scaling.method.value} scaling has no inverse; imputations could not be unscaled."
+            )
         self._trainer: Trainer = Trainer(settings.training)
         self._step: MaskedReconstructionStep | None = None
         self._history: TrainingHistory | None = None
@@ -218,8 +220,8 @@ class Imputer:
         step: MaskedReconstructionStep = self._require_step()
         Checkpoint(
             task=TaskKind.IMPUTATION,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={"length": self._length, "channels": self._channels},
             scalers={"input": self._scaler.to_state()},
             network=step.network.state_dict(),
@@ -250,7 +252,7 @@ class Imputer:
             If the file is not an imputer checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.IMPUTATION)
-        settings: ImputerSettings = _CODEC.decode(ImputerSettings, checkpoint.settings)
+        settings: ImputerSettings = SettingsCodec.decode(ImputerSettings, checkpoint.settings)
         if device is not None:
             settings = dataclasses.replace(settings, training=dataclasses.replace(settings.training, device=device))
         imputer: Self = cls(settings)
@@ -260,20 +262,22 @@ class Imputer:
         step: MaskedReconstructionStep = imputer._build_step(is_restoring=True)
         checkpoint.restore_network(step.network, imputer._trainer.device)
         imputer._step = step
-        imputer._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        imputer._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return imputer
 
     def _build_step(self, is_restoring: bool = False) -> MaskedReconstructionStep:
         shape: SequenceShape = SequenceShape(length=self._length, channels=self._channels)
         model: ReconstructionModel | MaskedReconstructionModel = (
-            restorable_model(self.settings.model) if is_restoring else self.settings.model
+            restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
         )
         network: MaskedReconstructionNetwork = (
             model.build_masked_reconstruction_network(shape)
             if isinstance(model, MaskedReconstructionModel)
             else ZeroFilledNetwork(model.build_reconstruction_network(shape))
         )
-        return MaskedReconstructionStep(network=network, mask_ratio=self.settings.mask_ratio, loss=self.settings.loss)
+        return MaskedReconstructionStep(
+            network=network, mask_ratio=self.settings.mask_ratio, loss=self.settings.loss.build()
+        )
 
     def _reconstruct(self, sequences: SequenceArray) -> FloatArray:
         step: MaskedReconstructionStep = self._require_step()

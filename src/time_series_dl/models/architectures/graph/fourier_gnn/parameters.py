@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import FourierGNNForecastNetwork
 
@@ -39,6 +41,13 @@ class FourierGNNParameters:
     hidden_size: int = 256
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            embedding_size=self.embedding_size,
+            num_operators=self.num_operators,
+            time_projection_size=self.time_projection_size,
+            hidden_size=self.hidden_size,
+        )
+        ParameterValidator.require_real_numbers(sparsity_threshold=self.sparsity_threshold)
         for name, value in (
             ("embedding_size", self.embedding_size),
             ("num_operators", self.num_operators),

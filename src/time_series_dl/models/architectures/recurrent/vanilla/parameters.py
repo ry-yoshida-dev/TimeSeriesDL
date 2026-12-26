@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
@@ -49,6 +51,11 @@ class RNNParameters:
     head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_bidirectional=self.is_bidirectional)
+        ParameterValidator.require_integers(hidden_size=self.hidden_size, num_layers=self.num_layers)
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(RecurrentCell, cell=self.cell)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
         if self.num_layers <= 0:

@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....interfaces import (
     ForecastNetwork,
@@ -58,6 +60,20 @@ class ConvTranParameters:
     head: EncoderHead = field(default_factory=EncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            feedforward_size=self.feedforward_size,
+            kernel_size=self.kernel_size,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(
+            AbsolutePositionEncoding, absolute_position_encoding=self.absolute_position_encoding
+        )
+        ParameterValidator.require_instances(
+            RelativePositionEncoding, relative_position_encoding=self.relative_position_encoding
+        )
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),

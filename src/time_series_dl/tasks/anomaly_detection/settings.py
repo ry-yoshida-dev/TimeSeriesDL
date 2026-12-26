@@ -3,13 +3,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from data_scaler import ScalingParameters, StandardScalingParameters
-from deep_learning_loss import MSELoss, PointLoss
+from data_scaler import ScalingMethod, ScalingMethodConfig
+from parameter_validator import ParameterValidator
 
-from ...models import ForecastingModel, ReconstructionModel
+from ...losses import PointLossConfig
+from ...models import ForecastingModel, ModelSettings, ReconstructionModel
 from ...models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
 from ...training import TrainingSettings
-from .scoring_methods import AnomalyScoring, ForecastErrorScoring, NativeScoring, ReconstructionErrorScoring
+from .scoring_config import AnomalyScoringConfig
+from .scoring_methods import AnomalyScoring
 
 if TYPE_CHECKING:
     from .detector import AnomalyDetector
@@ -22,26 +24,24 @@ class AnomalyDetectorSettings:
 
     Attributes
     ----------
-    model : ReconstructionModel | ForecastingModel | AnomalyScoringModel
-        Parameters of the network architecture: a reconstruction model such as ``RNNParameters`` (an LSTM
-        autoencoder), any forecasting model, or an anomaly detection model with its own objective and score, such as
-        ``AnomalyTransformerParameters``.
+    model : ModelSettings
+        The network architecture: a reconstruction model such as ``rnn`` (an LSTM autoencoder), any forecasting
+        model, or an anomaly detection model with its own objective and score, such as ``anomaly_transformer``.
     window_length : int
         Number of time steps each window holds; for forecast-error scoring, the past steps each forecast reads.
     training_stride : int
         Steps between consecutive training windows; scoring always uses every window.
     threshold_quantile : float
         Quantile of the training scores above which a time step is anomalous.
-    scoring : AnomalyScoring | None
-        How the model is trained and scores steps: ``ReconstructionErrorScoring``, ``ForecastErrorScoring`` or
-        ``NativeScoring``. When None, the model's own score if it builds an anomaly scoring network, otherwise its
-        reconstruction error, otherwise its one-step-ahead forecast error.
-    loss : PointLoss
+    scoring : AnomalyScoringConfig
+        How the model is trained and scores steps; automatic scoring picks the model's own score if it builds an
+        anomaly scoring network, otherwise its reconstruction error, otherwise its one-step-ahead forecast error.
+    loss : PointLossConfig
         Loss of each scaled value for reconstruction- and forecast-error scoring, used both for training and for the
         anomaly scores; models with their own objective ignore it.
     training : TrainingSettings
         Optimizer, epochs, early stopping and device.
-    scaling : ScalingParameters
+    scaling : ScalingMethodConfig
         Per-channel scaling fitted on the training series.
 
     Raises
@@ -52,43 +52,60 @@ class AnomalyDetectorSettings:
         If the model does not build the network the scoring needs.
     """
 
-    model: ReconstructionModel | ForecastingModel | AnomalyScoringModel
+    model: ModelSettings
     window_length: int
     training_stride: int = 1
     threshold_quantile: float = 0.99
-    scoring: AnomalyScoring | None = None
-    loss: PointLoss = field(default_factory=MSELoss)
+    scoring: AnomalyScoringConfig = field(default_factory=AnomalyScoringConfig)
+    loss: PointLossConfig = field(default_factory=PointLossConfig)
     training: TrainingSettings = field(default_factory=TrainingSettings)
-    scaling: ScalingParameters = field(default_factory=StandardScalingParameters)
+    scaling: ScalingMethodConfig = field(default_factory=lambda: ScalingMethodConfig(ScalingMethod.STANDARD))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(window_length=self.window_length, training_stride=self.training_stride)
+        ParameterValidator.require_real_numbers(threshold_quantile=self.threshold_quantile)
+        ParameterValidator.require_instances(ModelSettings, model=self.model)
+        ParameterValidator.require_instances(AnomalyScoringConfig, scoring=self.scoring)
+        ParameterValidator.require_instances(PointLossConfig, loss=self.loss)
+        ParameterValidator.require_instances(TrainingSettings, training=self.training)
+        ParameterValidator.require_instances(ScalingMethodConfig, scaling=self.scaling)
         if self.window_length <= 0:
             raise ValueError(f"window_length must be positive, got {self.window_length}")
         if self.training_stride <= 0:
             raise ValueError(f"training_stride must be positive, got {self.training_stride}")
         if not 0.0 < self.threshold_quantile <= 1.0:
             raise ValueError(f"threshold_quantile must be in (0, 1], got {self.threshold_quantile}")
-        if not self.resolved_scoring.is_supported(self.model):
-            scoring_name: str = type(self.resolved_scoring).__name__
-            raise TypeError(f"{type(self.model).__name__} does not support {scoring_name}.")
+        model: ReconstructionModel | ForecastingModel | AnomalyScoringModel = self.build_model()
+        scoring: AnomalyScoring = self.scoring.build(model)
+        if not scoring.is_supported(model):
+            raise TypeError(f"{self.model.architecture.value} does not support {type(scoring).__name__}.")
 
-    @property
-    def resolved_scoring(self) -> AnomalyScoring:
+    def build_model(self) -> ReconstructionModel | ForecastingModel | AnomalyScoringModel:
         """
-        Get the scoring method in use.
+        Build the parameters of the model.
+
+        Returns
+        -------
+        ReconstructionModel | ForecastingModel | AnomalyScoringModel
+            The parameters.
+
+        Raises
+        ------
+        ValueError
+            If the architecture supports no anomaly scoring.
+        """
+        return self.model.build_anomaly_detection_model()
+
+    def build_scoring(self) -> AnomalyScoring:
+        """
+        Build the scoring method in use.
 
         Returns
         -------
         AnomalyScoring
-            ``scoring`` when set, otherwise the method chosen for the model.
+            The configured scoring, or the one automatic scoring chooses for the model.
         """
-        if self.scoring is not None:
-            return self.scoring
-        if isinstance(self.model, AnomalyScoringModel):
-            return NativeScoring()
-        if isinstance(self.model, ReconstructionModel):
-            return ReconstructionErrorScoring()
-        return ForecastErrorScoring()
+        return self.scoring.build(self.build_model())
 
     def build(self) -> AnomalyDetector:
         """

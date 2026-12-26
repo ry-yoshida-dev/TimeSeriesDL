@@ -15,7 +15,7 @@ do, and only point forecasts are available (`PointObjective`); the horizon may n
 length, of which the first `horizon` values are returned.
 
 The network standardizes each window itself; its scale is `sqrt(variance + scale_epsilon)`, so the forecasts are
-the official ones with `NoScalingParameters()` and `is_instance_normalized=False`, and differ only through that
+the official ones with `ScalingMethodConfig(ScalingMethod.NONE)` and `is_instance_normalized=False`, and differ only through that
 epsilon otherwise. Windows shorter than `context_length` are padded with zeros on the left that count in the
 standardization, as in the original, so a window of the full context length is preferable. Fine-tuning with `fit`
 trains every layer with the task's objective.
@@ -45,15 +45,16 @@ tokens, batch normalization, distribution or multi-quantile heads.
 ## Examples
 
 ```python
-from data_scaler import NoScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
 
+from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.foundation.ttm import TTMParameters, TTMVariant
 from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow
 
 forecaster = ForecasterSettings(
-    model=TTMParameters.pretrained(TTMVariant.CONTEXT_512_PREDICTION_96),
+    model=ModelSettings.from_parameters(TTMParameters.pretrained(TTMVariant.CONTEXT_512_PREDICTION_96)),
     window=ForecastWindow(input_length=512, horizon=96),
-    scaling=NoScalingParameters(),
+    scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,
 ).build()
 forecaster.prepare_zero_shot(series)  # downloads the weights; needs the `pretrained` extra

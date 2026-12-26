@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -35,6 +37,8 @@ class DLinearParameters:
     is_individual: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_individual=self.is_individual)
+        ParameterValidator.require_integers(kernel_size=self.kernel_size)
         if self.kernel_size <= 0 or self.kernel_size % 2 == 0:
             raise ValueError(f"kernel_size must be a positive odd number, got {self.kernel_size}")
 

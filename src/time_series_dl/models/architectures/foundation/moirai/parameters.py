@@ -1,5 +1,7 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Self
+
+from parameter_validator import ParameterValidator
 
 from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....interfaces import ForecastNetwork, ForecastShape
@@ -47,8 +49,10 @@ class MoiraiParameters:
         Dropout probability of the residual branches, active only while fine-tuning.
     layer_norm_epsilon : float
         Epsilon of the root-mean-square normalizations.
-    weights : PretrainedWeights | None
-        Published weights loaded into every built network; None for random initialization.
+    weights : PretrainedWeights
+        Published weights of this architecture; by default those of the checkpoint the defaults describe.
+    is_weights_loaded : bool
+        Whether every built network loads ``weights``; random initialization otherwise.
 
     Raises
     ------
@@ -66,9 +70,29 @@ class MoiraiParameters:
     attention_dropout: float = 0.0
     dropout: float = 0.0
     layer_norm_epsilon: float = 1e-5
-    weights: PretrainedWeights | None = None
+    weights: PretrainedWeights = field(
+        default_factory=lambda: PretrainedWeights(
+            repository=MoiraiSize.SMALL.repository, revision=MoiraiSize.SMALL.revision
+        )
+    )
+    is_weights_loaded: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_scaled=self.is_scaled, is_weights_loaded=self.is_weights_loaded)
+        ParameterValidator.require_integers(
+            model_size=self.model_size, num_layers=self.num_layers, patch_size=self.patch_size
+        )
+        ParameterValidator.require_real_numbers(
+            normal_scale=self.normal_scale,
+            attention_dropout=self.attention_dropout,
+            dropout=self.dropout,
+            layer_norm_epsilon=self.layer_norm_epsilon,
+        )
+        ParameterValidator.require_instances(PretrainedWeights, weights=self.weights)
+        ParameterValidator.require_instances(tuple, patch_sizes=self.patch_sizes)
+        ParameterValidator.require_integers(
+            **{f"patch_sizes[{index}]": item for index, item in enumerate(self.patch_sizes)}
+        )
         if self.model_size <= 0 or self.model_size % _HEAD_SIZE != 0:
             raise ValueError(f"model_size must be a positive multiple of {_HEAD_SIZE}, got {self.model_size}")
         if self.num_layers <= 0:
@@ -108,11 +132,15 @@ class MoiraiParameters:
         weights: PretrainedWeights = PretrainedWeights(repository=size.repository, revision=size.revision)
         match size:
             case MoiraiSize.SMALL:
-                return cls(model_size=384, num_layers=6, patch_size=patch_size, weights=weights)
+                return cls(model_size=384, num_layers=6, patch_size=patch_size, weights=weights, is_weights_loaded=True)
             case MoiraiSize.BASE:
-                return cls(model_size=768, num_layers=12, patch_size=patch_size, weights=weights)
+                return cls(
+                    model_size=768, num_layers=12, patch_size=patch_size, weights=weights, is_weights_loaded=True
+                )
             case MoiraiSize.LARGE:
-                return cls(model_size=1024, num_layers=24, patch_size=patch_size, weights=weights)
+                return cls(
+                    model_size=1024, num_layers=24, patch_size=patch_size, weights=weights, is_weights_loaded=True
+                )
 
     @property
     def num_heads(self) -> int:
@@ -146,9 +174,9 @@ class MoiraiParameters:
         Returns
         -------
         bool
-            True if ``weights`` is set.
+            True if ``is_weights_loaded``.
         """
-        return self.weights is not None
+        return self.is_weights_loaded
 
     @property
     def zero_shot_quantile_levels(self) -> tuple[float, ...]:
@@ -169,13 +197,13 @@ class MoiraiParameters:
         Returns
         -------
         Self
-            The parameters with ``weights`` set to None.
+            The parameters with ``is_weights_loaded`` False.
         """
-        return replace(self, weights=None)
+        return replace(self, is_weights_loaded=False)
 
     def build_generative_forecast_network(self, shape: ForecastShape) -> GenerativeForecastNetwork:
         """
-        Build a generative forecast network, loading the published weights if ``weights`` is set.
+        Build a generative forecast network, loading the published weights if ``is_weights_loaded``.
 
         Parameters
         ----------
@@ -192,12 +220,12 @@ class MoiraiParameters:
         ValueError
             If the patch size is selected automatically and ``input_length`` does not exceed ``horizon``.
         MissingDependencyError
-            If weights are set but the optional ``pretrained`` dependencies are not installed.
+            If weights are loaded but the optional ``pretrained`` dependencies are not installed.
         WeightsMismatchError
             If the published weights do not fit this architecture.
         """
         network: MoiraiForecastNetwork = MoiraiForecastNetwork(self, shape)
-        if self.weights is not None:
+        if self.is_weights_loaded:
             PretrainedWeightsLoader.load(network, self.weights, MoiraiOfficialNames.mapping())
         return network
 

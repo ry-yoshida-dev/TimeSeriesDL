@@ -3,8 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from data_scaler import ScalingParameters, StandardScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
+from parameter_validator import ParameterValidator
 
+from ...models import ModelSettings
 from ...models.interfaces.protocols.pretraining import PretrainingModel
 from ...training import TrainingSettings
 
@@ -19,18 +21,39 @@ class RepresentationLearnerSettings:
 
     Attributes
     ----------
-    method : PretrainingModel
-        Parameters of the pretraining method and its encoder, such as ``TS2VecParameters`` or
-        ``SimMTMParameters(encoder=TSTParameters())``.
+    model : ModelSettings
+        Pretraining method and its encoder, such as ``ts2vec``, or ``sim_mtm`` with ``encoder: {architecture: tst}``.
     training : TrainingSettings
         Optimizer, epochs, early stopping and device.
-    scaling : ScalingParameters
+    scaling : ScalingMethodConfig
         Per-channel scaling fitted on the training sequences.
     """
 
-    method: PretrainingModel
+    model: ModelSettings
     training: TrainingSettings = field(default_factory=TrainingSettings)
-    scaling: ScalingParameters = field(default_factory=StandardScalingParameters)
+    scaling: ScalingMethodConfig = field(default_factory=lambda: ScalingMethodConfig(ScalingMethod.STANDARD))
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(ModelSettings, model=self.model)
+        ParameterValidator.require_instances(TrainingSettings, training=self.training)
+        ParameterValidator.require_instances(ScalingMethodConfig, scaling=self.scaling)
+        _ = self.build_model()
+
+    def build_model(self) -> PretrainingModel:
+        """
+        Build the parameters of the model.
+
+        Returns
+        -------
+        PretrainingModel
+            The parameters.
+
+        Raises
+        ------
+        ValueError
+            If the architecture does not support this task.
+        """
+        return self.model.build_pretraining_model()
 
     def build(self) -> RepresentationLearner:
         """

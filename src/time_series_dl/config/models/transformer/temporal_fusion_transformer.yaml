@@ -1,0 +1,6 @@
+architecture: temporal_fusion_transformer
+parameters:
+  hidden_size: 128
+  num_heads: 4
+  num_lstm_layers: 1
+  dropout: 0.1

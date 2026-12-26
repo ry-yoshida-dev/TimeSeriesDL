@@ -3,38 +3,79 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import FloatArray
 from numpy.typing import NDArray
+from parameter_validator import ParameterValidator
 
 from .calendar_feature import CalendarFeature
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class CalendarFeatures:
     """
     Known covariates derived from the time stamps of a series.
 
+    The chosen features become covariate channels in the order of ``CalendarFeature``.
+
     Attributes
     ----------
-    features : tuple[CalendarFeature, ...]
-        The features, in the order of the covariate channels.
+    is_minute_of_hour : bool
+        Whether the minute within the hour is a feature.
+    is_hour_of_day : bool
+        Whether the hour within the day is a feature.
+    is_day_of_week : bool
+        Whether the day within the week is a feature.
+    is_day_of_month : bool
+        Whether the day within the month is a feature.
+    is_day_of_year : bool
+        Whether the day within the year is a feature.
+    is_month_of_year : bool
+        Whether the month within the year is a feature.
 
     Raises
     ------
+    TypeError
+        If a flag is not a boolean.
     ValueError
-        If there is no feature or a feature repeats.
+        If no feature is chosen.
     """
 
-    features: tuple[CalendarFeature, ...] = (
-        CalendarFeature.HOUR_OF_DAY,
-        CalendarFeature.DAY_OF_WEEK,
-        CalendarFeature.DAY_OF_MONTH,
-        CalendarFeature.DAY_OF_YEAR,
-    )
+    is_minute_of_hour: bool = False
+    is_hour_of_day: bool = True
+    is_day_of_week: bool = True
+    is_day_of_month: bool = True
+    is_day_of_year: bool = True
+    is_month_of_year: bool = False
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(
+            is_minute_of_hour=self.is_minute_of_hour,
+            is_hour_of_day=self.is_hour_of_day,
+            is_day_of_week=self.is_day_of_week,
+            is_day_of_month=self.is_day_of_month,
+            is_day_of_year=self.is_day_of_year,
+            is_month_of_year=self.is_month_of_year,
+        )
         if not self.features:
             raise ValueError("at least one calendar feature is required.")
-        if len(set(self.features)) != len(self.features):
-            raise ValueError(f"features must not repeat, got {self.features}")
+
+    @property
+    def features(self) -> tuple[CalendarFeature, ...]:
+        """
+        Get the chosen features.
+
+        Returns
+        -------
+        tuple[CalendarFeature, ...]
+            The features, in the order of the covariate channels.
+        """
+        flags: dict[CalendarFeature, bool] = {
+            CalendarFeature.MINUTE_OF_HOUR: self.is_minute_of_hour,
+            CalendarFeature.HOUR_OF_DAY: self.is_hour_of_day,
+            CalendarFeature.DAY_OF_WEEK: self.is_day_of_week,
+            CalendarFeature.DAY_OF_MONTH: self.is_day_of_month,
+            CalendarFeature.DAY_OF_YEAR: self.is_day_of_year,
+            CalendarFeature.MONTH_OF_YEAR: self.is_month_of_year,
+        }
+        return tuple(feature for feature in CalendarFeature if flags[feature])
 
     def compute(self, timestamps: NDArray[np.datetime64]) -> FloatArray:
         """

@@ -166,7 +166,7 @@ def test_official_names_are_strict() -> None:
 def test_pretrained_parameters() -> None:
     parameters: TimerParameters = TimerParameters.pretrained(TimerSize.BASE)
     assert parameters.is_pretrained
-    assert parameters.weights is not None
+    assert parameters.is_weights_loaded
     assert parameters.weights.repository == "thuml/timer-base-84m"
     assert parameters.without_pretrained_weights() == TimerParameters()
     assert not TimerParameters().is_pretrained

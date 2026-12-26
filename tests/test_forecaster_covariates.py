@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from config_sections import objective_config
 from sklearn.exceptions import NotFittedError
 
 from time_series_dl import Device, TrainingSettings
@@ -8,6 +9,7 @@ from time_series_dl.models import (
     DeepARParameters,
     ForecastingModel,
     MLPParameters,
+    ModelSettings,
     TemporalFusionTransformerParameters,
     TiDEParameters,
 )
@@ -42,9 +44,11 @@ def test_known_future_covariate_carries_the_unpredictable_signal(model: Forecast
     training = TrainingSettings(
         max_epochs=15, batch_size=32, learning_rate=3e-3, device=Device.CPU, early_stopping_patience=None, random_seed=0
     )
-    without = ForecasterSettings(model=model, window=WINDOW, training=training).build()
+    without = ForecasterSettings(model=ModelSettings.from_parameters(model), window=WINDOW, training=training).build()
     _ = without.fit(series[:450])
-    with_covariates = ForecasterSettings(model=model, window=WINDOW, training=training).build()
+    with_covariates = ForecasterSettings(
+        model=ModelSettings.from_parameters(model), window=WINDOW, training=training
+    ).build()
     _ = with_covariates.fit(series[:450], covariates=SeriesCovariates(known=promotion[:450]))
     blind_error: float = without.evaluate(series[450:]).mae
     informed_error: float = with_covariates.evaluate(series[450:], SeriesCovariates(known=promotion[450:])).mae
@@ -55,7 +59,7 @@ def test_known_future_covariate_carries_the_unpredictable_signal(model: Forecast
 def test_forecast_reads_known_covariates_over_the_horizon(fast_training: TrainingSettings) -> None:
     series, promotion = make_promotion_series(120, seed=1)
     forecaster = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(8,)), window=WINDOW, training=fast_training
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))), window=WINDOW, training=fast_training
     ).build()
     _ = forecaster.fit(series[:100], covariates=SeriesCovariates(known=promotion[:100]))
     assert isinstance(forecaster.network, CovariateAdapterNetwork)
@@ -73,7 +77,7 @@ def test_forecast_reads_known_covariates_over_the_horizon(fast_training: Trainin
 def test_evaluate_aligns_covariates_with_the_windows(fast_training: TrainingSettings) -> None:
     series, promotion = make_promotion_series(150, seed=2)
     forecaster = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(8,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
         window=ForecastWindow(input_length=24, horizon=6, stride=5),
         training=fast_training,
     ).build()
@@ -97,9 +101,9 @@ def test_static_covariates_of_several_series(fast_training: TrainingSettings) ->
         SeriesCovariates(known=second_promotion, static=np.array([3.0, 2.0]), static_categories=np.array([1, 0])),
     ]
     forecaster = ForecasterSettings(
-        model=TiDEParameters(hidden_size=8, temporal_decoder_hidden_size=4),
+        model=ModelSettings.from_parameters(TiDEParameters(hidden_size=8, temporal_decoder_hidden_size=4)),
         window=WINDOW,
-        objective=QuantileObjective((0.1, 0.5, 0.9)),
+        objective=objective_config(QuantileObjective((0.1, 0.5, 0.9))),
         training=fast_training,
     ).build()
     _ = forecaster.fit([first, second], covariates=covariates)
@@ -117,14 +121,16 @@ def test_static_covariates_of_several_series(fast_training: TrainingSettings) ->
 
 def test_covariates_must_match_how_the_forecaster_was_fitted(fast_training: TrainingSettings) -> None:
     series, promotion = make_promotion_series(100, seed=5)
-    plain = ForecasterSettings(model=MLPParameters(hidden_sizes=(8,)), window=WINDOW, training=fast_training).build()
+    plain = ForecasterSettings(
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))), window=WINDOW, training=fast_training
+    ).build()
     with pytest.raises(NotFittedError):
         _ = plain.forecast(series[:94], SeriesCovariates(known=promotion))
     _ = plain.fit(series)
     with pytest.raises(CovariateMismatchError, match="fitted without covariates"):
         _ = plain.evaluate(series, SeriesCovariates(known=promotion))
     covariate_forecaster = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(8,)), window=WINDOW, training=fast_training
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))), window=WINDOW, training=fast_training
     ).build()
     with pytest.raises(CovariateMismatchError, match="validation_covariates must be given"):
         _ = covariate_forecaster.fit(series[:70], series[70:], covariates=SeriesCovariates(known=promotion[:70]))

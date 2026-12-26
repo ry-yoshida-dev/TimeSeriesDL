@@ -1,8 +1,7 @@
 from dataclasses import dataclass
 from typing import override
 
-from deep_learning_loss import PointLoss
-
+from .....losses import PointLossConfig
 from .....models import ForecastingModel, ReconstructionModel, SequenceShape
 from .....models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
 from ...scoring_step import AnomalyScoringStep
@@ -30,7 +29,7 @@ class ReconstructionErrorScoring(AnomalyScoring):
         self,
         model: ReconstructionModel | ForecastingModel | AnomalyScoringModel,
         shape: SequenceShape,
-        loss: PointLoss,
+        loss: PointLossConfig,
     ) -> AnomalyScoringStep:
         if not isinstance(model, ReconstructionModel):
             raise TypeError(f"{type(model).__name__} does not build a reconstruction network.")

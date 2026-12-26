@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....interfaces import (
     ForecastNetwork,
@@ -53,6 +55,11 @@ class LITEParameters:
     head: EncoderHead = field(default_factory=EncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(
+            is_custom_filtered=self.is_custom_filtered, is_dilated=self.is_dilated, is_multiplexed=self.is_multiplexed
+        )
+        ParameterValidator.require_integers(num_filters=self.num_filters, kernel_size=self.kernel_size)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         if self.num_filters <= 0:
             raise ValueError(f"num_filters must be positive, got {self.num_filters}")
         if self.kernel_size < _MIN_KERNEL_SIZE:

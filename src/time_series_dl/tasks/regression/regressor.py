@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Final, Self
+from typing import Self
 
 import numpy as np
 import torch
@@ -20,8 +20,6 @@ from ...runtime import BatchedInference, Device
 from ...training import Trainer, TrainingHistory
 from .regression_step import RegressionStep
 from .settings import RegressorSettings
-
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(RegressorSettings)
 
 
 class SequenceRegressor:
@@ -44,11 +42,11 @@ class SequenceRegressor:
 
     def __init__(self, settings: RegressorSettings) -> None:
         self.settings: RegressorSettings = settings
-        self._scaler: ChannelScaler = ChannelScaler(settings.scaling)
-        self._target_scaler: ChannelScaler = ChannelScaler(settings.target_scaling)
+        self._scaler: ChannelScaler = ChannelScaler(settings.scaling.build_parameters())
+        self._target_scaler: ChannelScaler = ChannelScaler(settings.target_scaling.build_parameters())
         if not self._target_scaler.is_invertible:
             raise ValueError(
-                f"{type(settings.target_scaling).__name__} has no inverse; predictions could not be unscaled."
+                f"{settings.target_scaling.method.value} scaling has no inverse; predictions could not be unscaled."
             )
         self._trainer: Trainer = Trainer(settings.training)
         self._network: SummaryNetwork | None = None
@@ -147,7 +145,7 @@ class SequenceRegressor:
         network: SummaryNetwork = self._build_network()
         history: TrainingHistory = self._trainer.fit(
             network,
-            RegressionStep(network=network, loss=self.settings.loss),
+            RegressionStep(network=network, loss=self.settings.loss.build()),
             self._build_dataset(sequences, targets),
             None if validation_data is None else self._build_dataset(*validation_data),
         )
@@ -238,8 +236,8 @@ class SequenceRegressor:
         network: SummaryNetwork = self.network
         Checkpoint(
             task=TaskKind.REGRESSION,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={
                 "length": self._length,
                 "channels": self._channels,
@@ -275,7 +273,7 @@ class SequenceRegressor:
             If the file is not a regressor checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.REGRESSION)
-        settings: RegressorSettings = _CODEC.decode(RegressorSettings, checkpoint.settings)
+        settings: RegressorSettings = SettingsCodec.decode(RegressorSettings, checkpoint.settings)
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         regressor: Self = cls(settings)
@@ -288,11 +286,13 @@ class SequenceRegressor:
         network: SummaryNetwork = regressor._build_network(is_restoring=True)
         checkpoint.restore_network(network, regressor._trainer.device)
         regressor._network = network
-        regressor._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        regressor._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return regressor
 
     def _build_network(self, is_restoring: bool = False) -> SummaryNetwork:
-        model: SummaryModel = restorable_model(self.settings.model) if is_restoring else self.settings.model
+        model: SummaryModel = (
+            restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
+        )
         return model.build_summary_network(
             SummaryShape(input_length=self._length, input_channels=self._channels, output_size=self._num_outputs)
         )

@@ -2,9 +2,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from config_sections import objective_config
 
 from time_series_dl import TrainingSettings
-from time_series_dl.models import MLPParameters, ModelArchitecture
+from time_series_dl.models import MLPParameters, ModelArchitecture, ModelSettings
 from time_series_dl.models.architectures.recurrent.time_grad import TimeGradParameters
 from time_series_dl.models.architectures.transformer.csdi import CSDIParameters
 from time_series_dl.models.components.diffusion import NoiseSchedule
@@ -49,9 +50,9 @@ def _is_registered(model: GenerativeForecastingModel) -> bool:
 
 def _build(model: GenerativeForecastingModel, training: TrainingSettings) -> Forecaster:
     return ForecasterSettings(
-        model=model,
+        model=ModelSettings.from_parameters(model),
         window=ForecastWindow(input_length=16, horizon=4, stride=4),
-        objective=SampleObjective(num_samples=6, prediction_quantiles=(0.1, 0.5, 0.9)),
+        objective=objective_config(SampleObjective(num_samples=6, prediction_quantiles=(0.1, 0.5, 0.9))),
         training=training,
         target_channels=(1, 0),
     ).build()
@@ -101,8 +102,12 @@ def test_generative_forecaster_round_trips(
 def test_generative_models_need_sample_objective_and_no_covariates(
     fast_training: TrainingSettings, sine_series: np.ndarray
 ) -> None:
-    with pytest.raises(ValueError, match="SampleObjective"):
-        _ = ForecasterSettings(model=GENERATIVE_MODELS[0], window=ForecastWindow(16, 4), objective=GaussianObjective())
+    with pytest.raises(ValueError, match="sample objective"):
+        _ = ForecasterSettings(
+            model=ModelSettings.from_parameters(GENERATIVE_MODELS[0]),
+            window=ForecastWindow(16, 4),
+            objective=objective_config(GaussianObjective()),
+        )
     forecaster = _build(GENERATIVE_MODELS[1], fast_training)
     covariates = SeriesCovariates(known=np.zeros((sine_series.shape[0], 1)))
     with pytest.raises(CovariateMismatchError, match="generative"):
@@ -113,9 +118,9 @@ def test_sample_objective_trains_any_network_with_the_crps(
     fast_training: TrainingSettings, sine_series: np.ndarray
 ) -> None:
     forecaster = ForecasterSettings(
-        model=MLPParameters(hidden_sizes=(16,)),
+        model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(16,))),
         window=ForecastWindow(input_length=16, horizon=4, stride=2),
-        objective=SampleObjective(num_samples=8),
+        objective=objective_config(SampleObjective(num_samples=8)),
         training=fast_training,
     ).build()
     history = forecaster.fit(sine_series)

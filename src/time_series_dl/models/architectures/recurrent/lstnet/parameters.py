@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....components.temporal import TemporalPooling
 from ....interfaces import ForecastNetwork, ForecastShape, SummaryNetwork, SummaryShape
@@ -49,6 +51,15 @@ class LSTNetParameters:
     dropout: float = 0.2
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            convolution_channels=self.convolution_channels,
+            convolution_size=self.convolution_size,
+            recurrent_size=self.recurrent_size,
+            skip_recurrent_size=self.skip_recurrent_size,
+            skip_period=self.skip_period,
+            highway_window=self.highway_window,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         for name, value in (
             ("convolution_channels", self.convolution_channels),
             ("convolution_size", self.convolution_size),

@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from typing import override
 
-from deep_learning_loss import PointLoss
+from parameter_validator import ParameterValidator
 
+from .....losses import PointLossConfig
 from .....models import ForecastingModel, ForecastShape, ReconstructionModel, SequenceShape
 from .....models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
 from ...scoring_step import AnomalyScoringStep
@@ -37,6 +38,8 @@ class ForecastErrorScoring(AnomalyScoring):
     is_instance_normalized: bool = True
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_instance_normalized=self.is_instance_normalized)
+        ParameterValidator.require_integers(horizon=self.horizon)
         if self.horizon <= 0:
             raise ValueError(f"horizon must be positive, got {self.horizon}")
 
@@ -53,7 +56,7 @@ class ForecastErrorScoring(AnomalyScoring):
         self,
         model: ReconstructionModel | ForecastingModel | AnomalyScoringModel,
         shape: SequenceShape,
-        loss: PointLoss,
+        loss: PointLossConfig,
     ) -> AnomalyScoringStep:
         if not isinstance(model, ForecastingModel):
             raise TypeError(f"{type(model).__name__} does not build a forecast network.")

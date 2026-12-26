@@ -3,9 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from data_scaler import ScalingParameters, StandardScalingParameters
-from deep_learning_loss import MSELoss, PointLoss
+from data_scaler import ScalingMethod, ScalingMethodConfig
+from parameter_validator import ParameterValidator
 
+from ....losses import PointLossConfig
+from ....models import ModelSettings
 from ....models.interfaces.protocols.irregular_summary import IrregularSummaryModel
 from ....training import TrainingSettings
 
@@ -20,23 +22,48 @@ class IrregularRegressorSettings:
 
     Attributes
     ----------
-    model : IrregularSummaryModel
-        Parameters of the network architecture, such as ``NeuralCDEParameters``.
+    model : ModelSettings
+        Network architecture and its parameters, such as ``neural_cde``.
     training : TrainingSettings
         Optimizer, epochs, early stopping and device.
-    loss : PointLoss
+    loss : PointLossConfig
         Training loss on the scaled targets, such as ``HuberLoss(delta=0.5)``.
-    scaling : ScalingParameters
+    scaling : ScalingMethodConfig
         Per-channel scaling fitted on the observed training values.
-    target_scaling : ScalingParameters
+    target_scaling : ScalingMethodConfig
         Per-output scaling of the targets, fitted on the training targets; it must be invertible.
     """
 
-    model: IrregularSummaryModel
+    model: ModelSettings
     training: TrainingSettings = field(default_factory=TrainingSettings)
-    loss: PointLoss = field(default_factory=MSELoss)
-    scaling: ScalingParameters = field(default_factory=StandardScalingParameters)
-    target_scaling: ScalingParameters = field(default_factory=StandardScalingParameters)
+    loss: PointLossConfig = field(default_factory=PointLossConfig)
+    scaling: ScalingMethodConfig = field(default_factory=lambda: ScalingMethodConfig(ScalingMethod.STANDARD))
+    target_scaling: ScalingMethodConfig = field(default_factory=lambda: ScalingMethodConfig(ScalingMethod.STANDARD))
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(ModelSettings, model=self.model)
+        ParameterValidator.require_instances(TrainingSettings, training=self.training)
+        ParameterValidator.require_instances(PointLossConfig, loss=self.loss)
+        ParameterValidator.require_instances(
+            ScalingMethodConfig, scaling=self.scaling, target_scaling=self.target_scaling
+        )
+        _ = self.build_model()
+
+    def build_model(self) -> IrregularSummaryModel:
+        """
+        Build the parameters of the model.
+
+        Returns
+        -------
+        IrregularSummaryModel
+            The parameters.
+
+        Raises
+        ------
+        ValueError
+            If the architecture does not support this task.
+        """
+        return self.model.build_irregular_summary_model()
 
     def build(self) -> IrregularSequenceRegressor:
         """

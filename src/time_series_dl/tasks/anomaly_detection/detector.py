@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import Final, Self
+from typing import Self
 
 import numpy as np
 import torch
@@ -13,19 +13,16 @@ from torch import Tensor
 from torch.utils.data import TensorDataset
 
 from ...data import ChannelScaler, SeriesCollection, SlidingWindows
-from ...models import ForecastNetwork, ReconstructionNetwork, SequenceShape
+from ...models import ForecastingModel, ForecastNetwork, ReconstructionModel, ReconstructionNetwork, SequenceShape
 from ...models.interfaces.anomaly_scoring_network import AnomalyScoringNetwork
+from ...models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
 from ...persistence import Checkpoint, SettingsCodec, TaskKind, restorable_model
 from ...runtime import BatchedInference, Device
 from ...training import Trainer, TrainingHistory
 from .metrics import AnomalyDetectionMetrics
-from .scoring_methods import AnomalyScoring, ForecastErrorScoring, NativeScoring, ReconstructionErrorScoring
+from .scoring_methods import AnomalyScoring
 from .scoring_step import AnomalyScoringStep
 from .settings import AnomalyDetectorSettings
-
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(
-    AnomalyDetectorSettings, ForecastErrorScoring, NativeScoring, ReconstructionErrorScoring
-)
 
 
 class AnomalyDetector:
@@ -51,7 +48,7 @@ class AnomalyDetector:
 
     def __init__(self, settings: AnomalyDetectorSettings) -> None:
         self.settings: AnomalyDetectorSettings = settings
-        self._scaler: ChannelScaler = ChannelScaler(settings.scaling)
+        self._scaler: ChannelScaler = ChannelScaler(settings.scaling.build_parameters())
         self._trainer: Trainer = Trainer(settings.training)
         self._step: AnomalyScoringStep | None = None
         self._history: TrainingHistory | None = None
@@ -278,8 +275,8 @@ class AnomalyDetector:
         step: AnomalyScoringStep = self._require_step()
         Checkpoint(
             task=TaskKind.ANOMALY_DETECTION,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={"channels": self._channels, "threshold": self._threshold},
             scalers={"input": self._scaler.to_state()},
             network=step.network.state_dict(),
@@ -310,7 +307,7 @@ class AnomalyDetector:
             If the file is not an anomaly detector checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.ANOMALY_DETECTION)
-        settings: AnomalyDetectorSettings = _CODEC.decode(AnomalyDetectorSettings, checkpoint.settings)
+        settings: AnomalyDetectorSettings = SettingsCodec.decode(AnomalyDetectorSettings, checkpoint.settings)
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         detector: Self = cls(settings)
@@ -320,20 +317,21 @@ class AnomalyDetector:
         step: AnomalyScoringStep = detector._build_step(is_restoring=True)
         checkpoint.restore_network(step.network, detector._trainer.device)
         detector._step = step
-        detector._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        detector._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return detector
 
     @property
     def _scoring(self) -> AnomalyScoring:
-        return self.settings.resolved_scoring
+        return self.settings.build_scoring()
 
     @property
     def _sample_length(self) -> int:
         return self._scoring.compute_sample_length(self.settings.window_length)
 
     def _build_step(self, is_restoring: bool = False) -> AnomalyScoringStep:
+        model: ReconstructionModel | ForecastingModel | AnomalyScoringModel = self.settings.build_model()
         return self._scoring.build_step(
-            restorable_model(self.settings.model) if is_restoring else self.settings.model,
+            restorable_model(model) if is_restoring else model,
             SequenceShape(length=self.settings.window_length, channels=self._channels),
             self.settings.loss,
         )

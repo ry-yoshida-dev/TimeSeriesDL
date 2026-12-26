@@ -16,7 +16,7 @@ appends the past known covariates to the input channels and corrects each horizo
 the static features. A forecaster fitted with covariates needs them wherever it forecasts, and one fitted without them
 rejects them, with `CovariateMismatchError`.
 
-Forecasts are probabilistic with every objective but `PointObjective`, and `num_samples` adds sample paths to any
+Forecasts are probabilistic with every objective but the point objective, and `num_samples` adds sample paths to any
 forecast. Generative models (TimeGrad, CSDI) are trained with their own loss, draw the sample paths with
 `SampleObjective`, and derive the point forecast and the quantiles from them; `LowRankGaussianObjective` models the
 dependence between target channels. `evaluate` reports the CRPS and the coverage of the forecast quantiles, and
@@ -30,6 +30,8 @@ dependence between target channels. `evaluate` reports the CRPS and the coverage
 | [forecaster.py](./forecaster.py) | `Forecaster`: `fit`, `predict`, `forecast`, `evaluate`, `save` and `load`, with or without covariates. |
 | [window.py](./window.py) | `ForecastWindow`: input length, horizon and stride. |
 | [objective.py](./objective.py) | `ForecastObjective`: predicted distribution of each value, its loss and its samples. |
+| [objective_method.py](./objective_method.py) | `ForecastObjectiveMethod`: the objectives by config value. |
+| [objective_config.py](./objective_config.py) | `ForecastObjectiveConfig`: an objective and its parameters as written in a config section. |
 | [objectives/](./objectives/README.md) | Point, quantile, Gaussian, Student's t, Laplace, low-rank multivariate Gaussian and sample objectives. |
 | [sample_point_estimate.py](./sample_point_estimate.py) | `SamplePointEstimate`: mean or median of the samples as the point forecast. |
 | [forecast_step.py](./forecast_step.py) | `ForecastStep`: parameters, samples and loss of a batch, with instance normalization of the past values. |
@@ -45,7 +47,7 @@ dependence between target channels. `evaluate` reports the CRPS and the coverage
 ```python
 import numpy as np
 
-from time_series_dl.models import TiDEParameters
+from time_series_dl.models import ModelArchitecture, ModelSettings
 from time_series_dl.tasks.forecasting import CalendarFeatures, ForecasterSettings, ForecastWindow, SeriesCovariates
 
 window = ForecastWindow(input_length=96, horizon=24)
@@ -54,16 +56,27 @@ calendar = CalendarFeatures()
 known = np.concatenate([calendar.compute(timestamps), promotions], axis=1)
 covariates = SeriesCovariates(known=known, static_categories=np.array([store_id]))
 
-forecaster = ForecasterSettings(model=TiDEParameters(), window=window, target_channels=(0,)).build()
+forecaster = ForecasterSettings(
+    model=ModelSettings(ModelArchitecture.TIDE), window=window, target_channels=(0,)
+).build()
 forecaster.fit(sales, covariates=SeriesCovariates(known=known[:-24], static_categories=np.array([store_id])))
 prediction = forecaster.forecast(sales, covariates)  # known covariates extend 24 steps past the series
 ```
 
 ```python
-from time_series_dl.models import CSDIParameters
-from time_series_dl.tasks.forecasting import ConformalSettings, ForecasterSettings, SampleObjective
+from time_series_dl.models import ModelArchitecture, ModelSettings
+from time_series_dl.tasks.forecasting import (
+    ConformalSettings,
+    ForecasterSettings,
+    ForecastObjectiveConfig,
+    ForecastObjectiveMethod,
+)
 
-forecaster = ForecasterSettings(model=CSDIParameters(), window=window, objective=SampleObjective()).build()
+forecaster = ForecasterSettings(
+    model=ModelSettings(ModelArchitecture.CSDI),
+    window=window,
+    objective=ForecastObjectiveConfig(ForecastObjectiveMethod.SAMPLE),
+).build()
 forecaster.fit(training_series)
 prediction = forecaster.forecast(series, num_samples=100)  # prediction.samples: (1, 100, horizon, channels)
 metrics = forecaster.evaluate(test_series)  # metrics.crps, metrics.interval_coverage

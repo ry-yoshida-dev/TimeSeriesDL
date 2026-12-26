@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import FreTSForecastNetwork
 
@@ -38,6 +40,11 @@ class FreTSParameters:
     is_channel_mixing: bool = True
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_channel_mixing=self.is_channel_mixing)
+        ParameterValidator.require_integers(embed_size=self.embed_size, hidden_size=self.hidden_size)
+        ParameterValidator.require_real_numbers(
+            sparsity_threshold=self.sparsity_threshold, weight_scale=self.weight_scale
+        )
         if self.embed_size <= 0:
             raise ValueError(f"embed_size must be positive, got {self.embed_size}")
         if self.hidden_size <= 0:

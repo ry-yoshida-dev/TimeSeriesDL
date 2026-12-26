@@ -4,6 +4,7 @@ import torch
 from deep_learning_loss import PointLoss
 from torch import Tensor
 
+from .....losses import PointLossConfig
 from .....models import ForecastNetwork, ForecastShape
 from .....models.interfaces.anomaly_scoring_network import AnomalyScoringNetwork
 from ....forecasting import InstanceNormalization, PointObjective
@@ -19,7 +20,7 @@ class ForecastErrorScoringNetwork(AnomalyScoringNetwork):
     ----------
     network : ForecastNetwork
         The point forecast network of the model, forecasting every channel.
-    loss : PointLoss
+    loss : PointLossConfig
         The loss of each forecast value.
     shape : ForecastShape
         The dimensions the network was built with; every input channel must be a target.
@@ -33,17 +34,17 @@ class ForecastErrorScoringNetwork(AnomalyScoringNetwork):
     """
 
     def __init__(
-        self, network: ForecastNetwork, loss: PointLoss, shape: ForecastShape, is_instance_normalized: bool
+        self, network: ForecastNetwork, loss: PointLossConfig, shape: ForecastShape, is_instance_normalized: bool
     ) -> None:
         if not shape.is_every_channel_target:
             raise ValueError(f"every input channel must be forecast in order, got targets {shape.target_channels}")
         super().__init__()
         self.network: ForecastNetwork = network
-        self.loss: PointLoss = loss
+        self.loss: PointLoss = loss.build()
         self.input_length: int = shape.input_length
         self._step: ForecastStep = ForecastStep(
             network=network,
-            objective=PointObjective(loss),
+            objective=PointObjective(loss=loss),
             target_channels=shape.target_channels,
             normalization=InstanceNormalization() if is_instance_normalized else None,
         )

@@ -176,7 +176,7 @@ def test_covariate_scaler_fits_training_statistics_and_categories() -> None:
 
 def test_calendar_features() -> None:
     timestamps = np.array(["2024-01-01T13:45", "2024-12-31T00:00"], dtype="datetime64[m]")
-    features = CalendarFeatures(tuple(CalendarFeature)).compute(timestamps)
+    features = CalendarFeatures(is_minute_of_hour=True, is_month_of_year=True).compute(timestamps)
     assert features.shape == (2, len(CalendarFeature))
     assert np.all((features >= -0.5) & (features <= 0.5))
     hour, weekday, day_of_year = (
@@ -189,8 +189,8 @@ def test_calendar_features() -> None:
     with pytest.raises(TypeError, match="datetime64"):
         # The type checker rejects numbers; the check guards untyped callers.
         _ = CalendarFeatures().compute(cast(NDArray[np.datetime64], np.arange(3)))
-    with pytest.raises(ValueError, match="repeat"):
-        _ = CalendarFeatures((CalendarFeature.HOUR_OF_DAY, CalendarFeature.HOUR_OF_DAY))
+    with pytest.raises(ValueError, match="at least one"):
+        _ = CalendarFeatures(is_hour_of_day=False, is_day_of_week=False, is_day_of_month=False, is_day_of_year=False)
 
 
 @pytest.mark.parametrize("length", [5, 7])

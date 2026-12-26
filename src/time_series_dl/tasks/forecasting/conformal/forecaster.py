@@ -106,7 +106,7 @@ class ConformalForecaster:
             If the covariates do not match those of the forecaster.
         """
         for coverage in self.settings.coverage_levels:
-            self.settings.score.require_quantiles(self.forecaster.settings.objective.quantile_levels, coverage)
+            self.settings.score.require_quantiles(self.forecaster.settings.objective.build().quantile_levels, coverage)
         result: ForecastBacktest = self.forecaster.backtest(series, covariates)
         scores: FloatArray = np.stack(
             [

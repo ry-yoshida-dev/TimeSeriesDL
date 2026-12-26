@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.diffusion import NoiseSchedule, NoiseScheduleKind
 from ....interfaces import ForecastNetwork, ForecastShape, SequenceShape
 from ....interfaces.generative_forecast_network import GenerativeForecastNetwork
@@ -70,6 +72,18 @@ class CSDIParameters:
     num_imputation_samples: int = 20
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            channels=self.channels,
+            num_layers=self.num_layers,
+            num_heads=self.num_heads,
+            feedforward_size=self.feedforward_size,
+            step_feature_size=self.step_feature_size,
+            time_embedding_size=self.time_embedding_size,
+            feature_embedding_size=self.feature_embedding_size,
+            num_imputation_samples=self.num_imputation_samples,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(NoiseSchedule, noise_schedule=self.noise_schedule)
         for name, value in (
             ("channels", self.channels),
             ("num_layers", self.num_layers),

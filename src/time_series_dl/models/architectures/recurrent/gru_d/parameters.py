@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import SequenceShape
 from ....interfaces.masked_reconstruction_network import MaskedReconstructionNetwork
 from .masked_reconstruction_network import GRUDMaskedReconstructionNetwork
@@ -25,6 +27,7 @@ class GRUDParameters:
     hidden_size: int = 64
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(hidden_size=self.hidden_size)
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
 

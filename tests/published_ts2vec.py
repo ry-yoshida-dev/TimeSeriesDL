@@ -1,6 +1,6 @@
 """TS2Vec parameters that pretend to start from published weights, for the representation learning restoring test."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Self, override
 
 from time_series_dl.models.architectures.convolutional.ts2vec import TS2VecParameters
@@ -17,11 +17,16 @@ class PublishedTS2VecParameters(TS2VecParameters):
 
     Attributes
     ----------
-    weights : PretrainedWeights | None
-        The weights requested by the builder; None for none.
+    weights : PretrainedWeights
+        The weights requested by the builder.
+    is_weights_loaded : bool
+        Whether builders request ``weights``.
     """
 
-    weights: PretrainedWeights | None = None
+    weights: PretrainedWeights = field(
+        default_factory=lambda: PretrainedWeights(repository="AutonLab/MOMENT-1-small", revision="main")
+    )
+    is_weights_loaded: bool = False
 
     @property
     def is_pretrained(self) -> bool:
@@ -31,9 +36,9 @@ class PublishedTS2VecParameters(TS2VecParameters):
         Returns
         -------
         bool
-            True if ``weights`` is set.
+            True if ``is_weights_loaded``.
         """
-        return self.weights is not None
+        return self.is_weights_loaded
 
     def without_pretrained_weights(self) -> Self:
         """
@@ -42,12 +47,12 @@ class PublishedTS2VecParameters(TS2VecParameters):
         Returns
         -------
         Self
-            The parameters with ``weights`` set to None.
+            The parameters with ``is_weights_loaded`` False.
         """
-        return replace(self, weights=None)
+        return replace(self, is_weights_loaded=False)
 
     @override
     def build_pretraining_network(self, shape: SequenceShape) -> TS2VecPretrainingNetwork:
-        if self.weights is not None:
+        if self.is_weights_loaded:
             _ = HubClient.download(self.weights)
         return super().build_pretraining_network(shape)

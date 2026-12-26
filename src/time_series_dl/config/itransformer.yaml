@@ -1,9 +1,0 @@
-model:
-  architecture: itransformer
-  parameters:
-    model_size: 512
-    num_heads: 8
-    num_layers: 2
-    feedforward_size: 512
-    dropout: 0.1
-    activation: gelu

@@ -32,7 +32,7 @@ validation loss is the imputer's point loss on the values the task hides, not th
 ## Examples
 
 ```python
-imputer = ImputerSettings(model=CSDIParameters(num_imputation_samples=100)).build()
+imputer = ImputerSettings(model=ModelSettings(ModelArchitecture.CSDI, {"num_imputation_samples": 100})).build()
 _ = imputer.fit(sequences)  # (num_sequences, length, channels); NaN marks the missing values
 filled = imputer.impute(sequences)
 

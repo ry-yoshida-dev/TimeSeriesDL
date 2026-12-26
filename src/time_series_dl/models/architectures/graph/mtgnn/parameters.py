@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -70,6 +72,20 @@ class MTGNNParameters:
     dropout: float = 0.3
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            num_layers=self.num_layers,
+            convolution_channels=self.convolution_channels,
+            residual_channels=self.residual_channels,
+            skip_channels=self.skip_channels,
+            end_channels=self.end_channels,
+            embedding_size=self.embedding_size,
+            num_neighbors=self.num_neighbors,
+            propagation_depth=self.propagation_depth,
+            dilation_base=self.dilation_base,
+        )
+        ParameterValidator.require_real_numbers(
+            saturation=self.saturation, retain_ratio=self.retain_ratio, dropout=self.dropout
+        )
         for name, value in (
             ("num_layers", self.num_layers),
             ("convolution_channels", self.convolution_channels),

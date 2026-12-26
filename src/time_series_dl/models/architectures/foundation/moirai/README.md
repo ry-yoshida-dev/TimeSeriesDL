@@ -16,7 +16,7 @@ used for non-commercial purposes only.** The original code (uni2ts) is Apache-2.
 `MoiraiParameters.pretrained(MoiraiSize.SMALL)` downloads a checkpoint at a pinned revision (optional `pretrained`
 extra). The network is a `GenerativeForecastNetwork`: use `SampleObjective` (the original draws 100 samples).
 Fine-tuning minimizes the mixture negative log-likelihood of the normalized horizon. The model standardizes every
-variate itself, which is invariant to affine transformations up to the variance floor; `NoScalingParameters()` with
+variate itself, which is invariant to affine transformations up to the variance floor; `ScalingMethodConfig(ScalingMethod.NONE)` with
 `is_instance_normalized=False` feeds it exactly the values it was trained on.
 
 Differences from uni2ts:
@@ -57,16 +57,22 @@ mixture parameters and log densities agree to 7e-6, the patch-size validation lo
 ## Examples
 
 ```python
-from data_scaler import NoScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
 
+from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.foundation.moirai import MoiraiParameters, MoiraiSize
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow, SampleObjective
+from time_series_dl.tasks.forecasting import (
+    ForecasterSettings,
+    ForecastObjectiveConfig,
+    ForecastObjectiveMethod,
+    ForecastWindow,
+)
 
 forecaster = ForecasterSettings(
-    model=MoiraiParameters.pretrained(MoiraiSize.SMALL, patch_size=32),
+    model=ModelSettings.from_parameters(MoiraiParameters.pretrained(MoiraiSize.SMALL, patch_size=32)),
     window=ForecastWindow(input_length=512, horizon=48),
-    objective=SampleObjective(num_samples=100),
-    scaling=NoScalingParameters(),
+    objective=ForecastObjectiveConfig(ForecastObjectiveMethod.SAMPLE, {"num_samples": 100}),
+    scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,
 ).build()
 forecaster.fit(train_series)  # fine-tunes from the published weights

@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass
 
 import torch
+from parameter_validator import ParameterValidator
 from torch import Tensor
 
 from ....components.diffusion import DiffusionProcess
@@ -36,6 +37,8 @@ class CosineNoiseSchedule:
     max_variance: float = 0.999
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(num_steps=self.num_steps)
+        ParameterValidator.require_real_numbers(offset=self.offset, max_variance=self.max_variance)
         if self.num_steps <= 0:
             raise ValueError(f"num_steps must be positive, got {self.num_steps}")
         if self.offset <= 0.0:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
 from torch import Tensor
 
 from .diffusion_process import DiffusionProcess
@@ -36,6 +37,9 @@ class NoiseSchedule:
     last_variance: float = 0.1
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(num_steps=self.num_steps)
+        ParameterValidator.require_real_numbers(first_variance=self.first_variance, last_variance=self.last_variance)
+        ParameterValidator.require_instances(NoiseScheduleKind, kind=self.kind)
         if self.num_steps <= 0:
             raise ValueError(f"num_steps must be positive, got {self.num_steps}")
         if not 0.0 < self.first_variance < 1.0 or not 0.0 < self.last_variance < 1.0:

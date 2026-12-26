@@ -4,6 +4,7 @@ from typing import override
 
 import torch
 from deep_learning_loss import QuantileLoss
+from parameter_validator import ParameterValidator
 from torch import Tensor
 
 from ..objective import ForecastObjective
@@ -30,6 +31,10 @@ class QuantileObjective(ForecastObjective):
     quantiles: tuple[float, ...] = (0.1, 0.5, 0.9)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(tuple, quantiles=self.quantiles)
+        ParameterValidator.require_real_numbers(
+            **{f"quantiles[{index}]": item for index, item in enumerate(self.quantiles)}
+        )
         if not self.quantiles:
             raise ValueError("quantiles must not be empty.")
         if any(not 0.0 < level < 1.0 for level in self.quantiles):

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import override
 
 import torch
+from parameter_validator import ParameterValidator
 from torch import Tensor
 
 from ..objective import ForecastObjective
@@ -38,6 +39,12 @@ class SampleObjective(ForecastObjective):
     point_estimate: SamplePointEstimate = SamplePointEstimate.MEDIAN
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(num_samples=self.num_samples)
+        ParameterValidator.require_instances(SamplePointEstimate, point_estimate=self.point_estimate)
+        ParameterValidator.require_instances(tuple, prediction_quantiles=self.prediction_quantiles)
+        ParameterValidator.require_real_numbers(
+            **{f"prediction_quantiles[{index}]": item for index, item in enumerate(self.prediction_quantiles)}
+        )
         if self.num_samples < 2:
             raise ValueError(f"num_samples must be at least 2, got {self.num_samples}")
         if any(not 0.0 < level < 1.0 for level in self.prediction_quantiles):

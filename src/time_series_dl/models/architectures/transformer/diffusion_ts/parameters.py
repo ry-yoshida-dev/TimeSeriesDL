@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import SequenceShape
 from ....interfaces.sequence_generation_network import SequenceGenerationNetwork
 from .cosine_noise_schedule import CosineNoiseSchedule
@@ -64,6 +66,19 @@ class DiffusionTSParameters:
     fourier_weight: float | None = None
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            encoder_layers=self.encoder_layers,
+            decoder_layers=self.decoder_layers,
+            feedforward_factor=self.feedforward_factor,
+            trend_degree=self.trend_degree,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout, seasonality_factor=self.seasonality_factor)
+        if self.fourier_weight is not None:
+            ParameterValidator.require_real_numbers(fourier_weight=self.fourier_weight)
+        ParameterValidator.require_instances(CosineNoiseSchedule, noise_schedule=self.noise_schedule)
+        ParameterValidator.require_instances(DiffusionTSLossKind, loss_kind=self.loss_kind)
         for name, value in (
             ("num_heads", self.num_heads),
             ("encoder_layers", self.encoder_layers),

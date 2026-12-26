@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.heads import EncoderHead
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
@@ -55,6 +57,15 @@ class MinRNNParameters:
     head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            hidden_size=self.hidden_size,
+            num_layers=self.num_layers,
+            feedforward_factor=self.feedforward_factor,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(MinimalRecurrentCell, cell=self.cell)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("hidden_size", self.hidden_size),

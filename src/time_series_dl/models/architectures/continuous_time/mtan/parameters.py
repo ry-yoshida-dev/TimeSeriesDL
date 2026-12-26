@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.irregular_heads import IrregularEncoderHead
 from ....interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
 from ....interfaces.irregular_summary_network import IrregularSummaryNetwork
@@ -58,6 +60,16 @@ class MTANParameters:
     head: IrregularEncoderHead = field(default_factory=lambda: IrregularEncoderHead(hidden_sizes=(300, 300)))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            hidden_size=self.hidden_size,
+            time_embedding_size=self.time_embedding_size,
+            num_heads=self.num_heads,
+            num_reference_points=self.num_reference_points,
+            latent_size=self.latent_size,
+            projection_size=self.projection_size,
+        )
+        ParameterValidator.require_real_numbers(observation_std=self.observation_std, kl_weight=self.kl_weight)
+        ParameterValidator.require_instances(IrregularEncoderHead, head=self.head)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("num_heads", self.num_heads),
@@ -78,7 +90,7 @@ class MTANParameters:
         if self.kl_weight < 0.0:
             raise ValueError(f"kl_weight must not be negative, got {self.kl_weight}")
 
-    def build_encoder(self, input_channels: int) -> MTANSequenceEncoder:
+    def build_irregular_encoder(self, input_channels: int) -> MTANSequenceEncoder:
         """
         Build the untrained mTAND-Enc encoder.
 
@@ -110,7 +122,7 @@ class MTANParameters:
         IrregularSummaryNetwork
             The network.
         """
-        return self.head.build_summary_network(self.build_encoder(shape.input_channels), shape)
+        return self.head.build_summary_network(self.build_irregular_encoder(shape.input_channels), shape)
 
     def build_irregular_interpolation_network(self, shape: IrregularSequenceShape) -> IrregularInterpolationNetwork:
         """

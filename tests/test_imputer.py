@@ -3,10 +3,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+from config_sections import point_loss_config
 from deep_learning_loss import HuberLoss, MAELoss, MSELoss
 
 from time_series_dl import Device, TrainingSettings
-from time_series_dl.models import DLinearParameters, SequenceShape, TCNParameters
+from time_series_dl.models import DLinearParameters, ModelSettings, SequenceShape, TCNParameters
 from time_series_dl.models.architectures.recurrent.brits import BRITSParameters
 from time_series_dl.models.architectures.recurrent.gru_d import GRUDParameters
 from time_series_dl.models.architectures.transformer.saits import SAITSParameters
@@ -29,7 +30,7 @@ def test_imputer_fills_missing_values() -> None:
     missing = windows.copy()
     missing[np.random.default_rng(1).random(missing.shape) < 0.2] = np.nan
     imputer = ImputerSettings(
-        model=TCNParameters(channel_sizes=(16, 16, 16)),
+        model=ModelSettings.from_parameters(TCNParameters(channel_sizes=(16, 16, 16))),
         training=TrainingSettings(max_epochs=30, device=Device.CPU, learning_rate=3e-3),
     ).build()
     _ = imputer.fit(missing, validation=make_windows(40, seed=2))
@@ -46,8 +47,10 @@ def test_imputer_fills_missing_values() -> None:
 
 def test_imputer_validates(fast_training: TrainingSettings) -> None:
     with pytest.raises(ValueError, match="mask_ratio"):
-        _ = ImputerSettings(model=DLinearParameters(), mask_ratio=1.0)
-    imputer = ImputerSettings(model=DLinearParameters(kernel_size=5), training=fast_training).build()
+        _ = ImputerSettings(model=ModelSettings.from_parameters(DLinearParameters()), mask_ratio=1.0)
+    imputer = ImputerSettings(
+        model=ModelSettings.from_parameters(DLinearParameters(kernel_size=5)), training=fast_training
+    ).build()
     windows = make_windows(20, seed=0)
     _ = imputer.fit(windows)
     with pytest.raises(ValueError, match="at least one observed"):
@@ -58,7 +61,9 @@ def test_imputer_validates(fast_training: TrainingSettings) -> None:
 
 def test_imputer_trains_with_point_loss(fast_training: TrainingSettings) -> None:
     imputer = ImputerSettings(
-        model=DLinearParameters(kernel_size=5), training=fast_training, loss=HuberLoss(0.5)
+        model=ModelSettings.from_parameters(DLinearParameters(kernel_size=5)),
+        training=fast_training,
+        loss=point_loss_config(HuberLoss(0.5)),
     ).build()
     history = imputer.fit(make_windows(20, seed=0))
     assert all(np.isfinite(history.training_losses))
@@ -77,7 +82,9 @@ def test_imputer_with_mask_aware_model(model: MaskedReconstructionModel, tmp_pat
     missing = windows.copy()
     missing[np.random.default_rng(1).random(missing.shape) < 0.2] = np.nan
     training = TrainingSettings(max_epochs=2, batch_size=8, device=Device.CPU, random_seed=0)
-    imputer = ImputerSettings(model=model, training=training, loss=MAELoss()).build()
+    imputer = ImputerSettings(
+        model=ModelSettings.from_parameters(model), training=training, loss=point_loss_config(MAELoss())
+    ).build()
     history = imputer.fit(missing, validation=make_windows(8, seed=2)[:, :16])
     assert all(np.isfinite(history.training_losses))
     assert isinstance(imputer.network, MaskedReconstructionNetwork)
@@ -135,7 +142,9 @@ def test_step_adds_the_network_loss_while_training() -> None:
 
 
 def test_imputer_wraps_models_without_mask(fast_training: TrainingSettings) -> None:
-    imputer = ImputerSettings(model=DLinearParameters(kernel_size=5), training=fast_training).build()
+    imputer = ImputerSettings(
+        model=ModelSettings.from_parameters(DLinearParameters(kernel_size=5)), training=fast_training
+    ).build()
     _ = imputer.fit(make_windows(20, seed=0))
     assert isinstance(imputer.network, ZeroFilledNetwork)
     assert imputer.network.hidden_value_loss_weight == 1.0

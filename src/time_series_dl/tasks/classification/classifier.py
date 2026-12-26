@@ -22,7 +22,6 @@ from ...training import Trainer, TrainingHistory
 from .classification_step import ClassificationStep
 from .settings import ClassifierSettings
 
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(ClassifierSettings)
 _LABEL_KINDS: Final[str] = "iubU"
 
 
@@ -46,7 +45,7 @@ class SequenceClassifier:
 
     def __init__(self, settings: ClassifierSettings) -> None:
         self.settings: ClassifierSettings = settings
-        self._scaler: ChannelScaler = ChannelScaler(settings.scaling)
+        self._scaler: ChannelScaler = ChannelScaler(settings.scaling.build_parameters())
         self._trainer: Trainer = Trainer(settings.training)
         self._network: SummaryNetwork | None = None
         self._classes: LabelArray | None = None
@@ -161,7 +160,7 @@ class SequenceClassifier:
         step: ClassificationStep = ClassificationStep(
             network=network,
             class_weights=self._compute_class_weights(indices, classes.size),
-            loss=self.settings.loss,
+            loss=self.settings.loss.build(),
         )
         history: TrainingHistory = self._trainer.fit(
             network,
@@ -278,8 +277,8 @@ class SequenceClassifier:
         classes: LabelArray = self.classes
         Checkpoint(
             task=TaskKind.CLASSIFICATION,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={
                 "length": self._length,
                 "channels": self._channels,
@@ -315,7 +314,7 @@ class SequenceClassifier:
             If the file is not a classifier checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.CLASSIFICATION)
-        settings: ClassifierSettings = _CODEC.decode(ClassifierSettings, checkpoint.settings)
+        settings: ClassifierSettings = SettingsCodec.decode(ClassifierSettings, checkpoint.settings)
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         classifier: Self = cls(settings)
@@ -334,11 +333,13 @@ class SequenceClassifier:
         checkpoint.restore_network(network, classifier._trainer.device)
         classifier._network = network
         classifier._classes = classes
-        classifier._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        classifier._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return classifier
 
     def _build_network(self, num_classes: int, is_restoring: bool = False) -> SummaryNetwork:
-        model: SummaryModel = restorable_model(self.settings.model) if is_restoring else self.settings.model
+        model: SummaryModel = (
+            restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
+        )
         return model.build_summary_network(
             SummaryShape(input_length=self._length, input_channels=self._channels, output_size=num_classes)
         )

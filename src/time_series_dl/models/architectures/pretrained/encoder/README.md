@@ -18,11 +18,10 @@ linear probing. In a YAML preset or `ModelSettings`, the model is given by the p
 ## Examples
 
 ```python
-from time_series_dl.models import PretrainedEncoderParameters
+from time_series_dl.models import ModelSettings, PretrainedEncoderParameters
 from time_series_dl.tasks.classification import ClassifierSettings
 
-probe = ClassifierSettings(
-    model=PretrainedEncoderParameters(checkpoint_path="ts2vec.pt", is_encoder_frozen=True)
-).build()
+encoder = PretrainedEncoderParameters(checkpoint_path="ts2vec.pt", is_encoder_frozen=True)
+probe = ClassifierSettings(model=ModelSettings.from_parameters(encoder)).build()
 probe.fit(X_train, y_train)
 ```

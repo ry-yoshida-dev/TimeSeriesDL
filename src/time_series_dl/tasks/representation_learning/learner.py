@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import Final, Self
+from typing import Self
 
 import numpy as np
 import torch
@@ -14,14 +14,6 @@ from torch.utils.data import TensorDataset
 
 from ...data import ChannelScaler, SequenceArray, SeriesCollection, SlidingWindows
 from ...models import SequenceEncoder, SequenceShape
-from ...models.architectures.convolutional.ts2vec import TS2VecParameters
-from ...models.architectures.convolutional.ts_tcc import TSTCCParameters
-from ...models.architectures.pretrained import (
-    MaskedReconstructionParameters,
-    PretrainedEncoderParameters,
-    SimMTMParameters,
-)
-from ...models.components.masked_modeling import GeometricMasking, PatchMasking
 from ...models.interfaces.pretraining_network import PretrainingNetwork
 from ...models.interfaces.protocols.pretraining import PretrainingModel
 from ...persistence import Checkpoint, SettingsCodec, TaskKind, restorable_model
@@ -29,17 +21,6 @@ from ...runtime import BatchedInference, Device
 from ...training import Trainer, TrainingHistory
 from .pretraining_step import PretrainingStep
 from .settings import RepresentationLearnerSettings
-
-_CODEC: Final[SettingsCodec] = SettingsCodec.including(
-    RepresentationLearnerSettings,
-    TS2VecParameters,
-    TSTCCParameters,
-    SimMTMParameters,
-    MaskedReconstructionParameters,
-    PretrainedEncoderParameters,
-    GeometricMasking,
-    PatchMasking,
-)
 
 
 class RepresentationLearner:
@@ -62,7 +43,7 @@ class RepresentationLearner:
 
     def __init__(self, settings: RepresentationLearnerSettings) -> None:
         self.settings: RepresentationLearnerSettings = settings
-        self._scaler: ChannelScaler = ChannelScaler(settings.scaling)
+        self._scaler: ChannelScaler = ChannelScaler(settings.scaling.build_parameters())
         self._trainer: Trainer = Trainer(settings.training)
         self._network: PretrainingNetwork | None = None
         self._history: TrainingHistory | None = None
@@ -289,7 +270,7 @@ class RepresentationLearner:
         if channels != self._channels:
             raise ValueError(f"the encoder was pretrained on {self._channels} channels, got {channels}")
         # The pretrained encoder replaces any published weights, so they are not downloaded.
-        network: PretrainingNetwork = restorable_model(self.settings.method).build_pretraining_network(
+        network: PretrainingNetwork = restorable_model(self.settings.build_model()).build_pretraining_network(
             SequenceShape(length=length, channels=channels)
         )
         expected: dict[str, Tensor] = network.encoder.state_dict()
@@ -326,8 +307,8 @@ class RepresentationLearner:
         network: PretrainingNetwork = self.network
         Checkpoint(
             task=TaskKind.REPRESENTATION_LEARNING,
-            settings=_CODEC.encode(self.settings),
-            history=_CODEC.encode(self.history),
+            settings=SettingsCodec.encode(self.settings),
+            history=SettingsCodec.encode(self.history),
             values={"length": self._length, "channels": self._channels},
             scalers={"input": self._scaler.to_state()},
             network=network.state_dict(),
@@ -358,7 +339,9 @@ class RepresentationLearner:
             If the file is not a representation learner checkpoint or its contents are inconsistent.
         """
         checkpoint: Checkpoint = Checkpoint.load(path, TaskKind.REPRESENTATION_LEARNING)
-        settings: RepresentationLearnerSettings = _CODEC.decode(RepresentationLearnerSettings, checkpoint.settings)
+        settings: RepresentationLearnerSettings = SettingsCodec.decode(
+            RepresentationLearnerSettings, checkpoint.settings
+        )
         if device is not None:
             settings = replace(settings, training=replace(settings.training, device=device))
         learner: Self = cls(settings)
@@ -368,7 +351,7 @@ class RepresentationLearner:
         network: PretrainingNetwork = learner._build_network(is_restoring=True)
         checkpoint.restore_network(network, learner._trainer.device)
         learner._network = network
-        learner._history = _CODEC.decode(TrainingHistory, checkpoint.history)
+        learner._history = SettingsCodec.decode(TrainingHistory, checkpoint.history)
         return learner
 
     def _fit(self, training: FloatArray, validation: FloatArray | None) -> TrainingHistory:
@@ -390,7 +373,9 @@ class RepresentationLearner:
         return history
 
     def _build_network(self, is_restoring: bool = False) -> PretrainingNetwork:
-        method: PretrainingModel = restorable_model(self.settings.method) if is_restoring else self.settings.method
+        method: PretrainingModel = (
+            restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
+        )
         return method.build_pretraining_network(SequenceShape(length=self._length, channels=self._channels))
 
     def _build_dataset(self, sequences: FloatArray) -> TensorDataset:

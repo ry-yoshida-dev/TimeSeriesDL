@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.feedforward import Activation
 from ....components.heads import EncoderHead
 from ....interfaces import (
@@ -56,6 +58,16 @@ class TransformerParameters:
     head: EncoderHead = field(default_factory=EncoderHead)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_pre_norm=self.is_pre_norm)
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            num_layers=self.num_layers,
+            feedforward_size=self.feedforward_size,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(Activation, activation=self.activation)
+        ParameterValidator.require_instances(EncoderHead, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),

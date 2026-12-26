@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import SegRNNForecastNetwork
 
@@ -36,6 +38,9 @@ class SegRNNParameters:
     is_channel_embedded: bool = True
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_channel_embedded=self.is_channel_embedded)
+        ParameterValidator.require_integers(segment_length=self.segment_length, hidden_size=self.hidden_size)
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
         if self.segment_length <= 0:
             raise ValueError(f"segment_length must be positive, got {self.segment_length}")
         if self.hidden_size <= 0:

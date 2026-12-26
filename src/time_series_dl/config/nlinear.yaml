@@ -1,4 +1,0 @@
-model:
-  architecture: nlinear
-  parameters:
-    is_individual: false

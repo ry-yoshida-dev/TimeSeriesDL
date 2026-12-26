@@ -13,7 +13,7 @@ quantiles of the next 64 values at once. Every target channel is forecast as a s
 `Forecaster.prepare_zero_shot` forecasts with it without training, and `fit` fine-tunes it with the task's
 objective. Build it for `PointObjective` (the median) or `QuantileObjective(quantile_levels)`. The model's own
 standardization is affine invariant, so the task's scaling and instance normalization change its forecasts only
-within floating-point precision; `NoScalingParameters()` with `is_instance_normalized=False` feeds it exactly the
+within floating-point precision; `ScalingMethodConfig(ScalingMethod.NONE)` with `is_instance_normalized=False` feeds it exactly the
 values it was trained on.
 
 Differences from chronos-forecasting: horizons beyond 64 values follow the pipeline's heuristic (every quantile is

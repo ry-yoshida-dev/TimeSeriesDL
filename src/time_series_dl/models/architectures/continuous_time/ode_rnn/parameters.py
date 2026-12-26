@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ....components.differential_equations import ODESolverKind
 from ....components.irregular_heads import IrregularEncoderHead
 from ....interfaces.irregular_summary_network import IrregularSummaryNetwork
@@ -41,6 +43,13 @@ class ODERNNParameters:
     head: IrregularEncoderHead = field(default_factory=lambda: IrregularEncoderHead(hidden_sizes=(300, 300)))
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(hidden_size=self.hidden_size, steps_per_interval=self.steps_per_interval)
+        ParameterValidator.require_instances(ODESolverKind, solver=self.solver)
+        ParameterValidator.require_instances(IrregularEncoderHead, head=self.head)
+        ParameterValidator.require_instances(tuple, ode_hidden_sizes=self.ode_hidden_sizes)
+        ParameterValidator.require_integers(
+            **{f"ode_hidden_sizes[{index}]": item for index, item in enumerate(self.ode_hidden_sizes)}
+        )
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
         if any(size <= 0 for size in self.ode_hidden_sizes):

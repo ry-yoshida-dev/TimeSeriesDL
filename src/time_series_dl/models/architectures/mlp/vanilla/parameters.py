@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....components.feedforward import Activation
 from ....interfaces import (
     ForecastNetwork,
@@ -39,6 +41,12 @@ class MLPParameters:
     dropout: float = 0.1
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(Activation, activation=self.activation)
+        ParameterValidator.require_instances(tuple, hidden_sizes=self.hidden_sizes)
+        ParameterValidator.require_integers(
+            **{f"hidden_sizes[{index}]": item for index, item in enumerate(self.hidden_sizes)}
+        )
         if any(size <= 0 for size in self.hidden_sizes):
             raise ValueError(f"hidden_sizes must be positive, got {self.hidden_sizes}")
         if not 0.0 <= self.dropout < 1.0:

@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from .phase import TimeGANPhase
 
 
@@ -28,6 +30,9 @@ class TimeGANPhaseSchedule:
     supervised_epochs: int = 33
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            autoencoder_epochs=self.autoencoder_epochs, supervised_epochs=self.supervised_epochs
+        )
         if self.autoencoder_epochs < 0:
             raise ValueError(f"autoencoder_epochs must not be negative, got {self.autoencoder_epochs}")
         if self.supervised_epochs < 0:

@@ -3,8 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from data_scaler import ScalingParameters, StandardScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
+from parameter_validator import ParameterValidator
 
+from ....models import ModelSettings
 from ....models.interfaces.protocols.irregular_interpolation import IrregularInterpolationModel
 from ....training import TrainingSettings
 from .context_selection import ContextSelection
@@ -22,11 +24,11 @@ class IrregularInterpolatorSettings:
 
     Attributes
     ----------
-    model : IrregularInterpolationModel
-        Parameters of the network architecture, such as ``LatentODEParameters``.
+    model : ModelSettings
+        Network architecture and its parameters, such as ``latent_ode``.
     training : TrainingSettings
         Optimizer, epochs, early stopping and device.
-    scaling : ScalingParameters
+    scaling : ScalingMethodConfig
         Per-channel scaling fitted on the observed training values; it must be invertible.
     context_selection : ContextSelection
         How training splits each sequence into context and targets.
@@ -40,15 +42,37 @@ class IrregularInterpolatorSettings:
         If context_ratio is not in (0, 1).
     """
 
-    model: IrregularInterpolationModel
+    model: ModelSettings
     training: TrainingSettings = field(default_factory=TrainingSettings)
-    scaling: ScalingParameters = field(default_factory=StandardScalingParameters)
+    scaling: ScalingMethodConfig = field(default_factory=lambda: ScalingMethodConfig(ScalingMethod.STANDARD))
     context_selection: ContextSelection = ContextSelection.RANDOM_OBSERVATIONS
     context_ratio: float = 0.5
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(context_ratio=self.context_ratio)
+        ParameterValidator.require_instances(ModelSettings, model=self.model)
+        ParameterValidator.require_instances(TrainingSettings, training=self.training)
+        ParameterValidator.require_instances(ScalingMethodConfig, scaling=self.scaling)
+        ParameterValidator.require_instances(ContextSelection, context_selection=self.context_selection)
+        _ = self.build_model()
         if not 0.0 < self.context_ratio < 1.0:
             raise ValueError(f"context_ratio must be in (0, 1), got {self.context_ratio}")
+
+    def build_model(self) -> IrregularInterpolationModel:
+        """
+        Build the parameters of the model.
+
+        Returns
+        -------
+        IrregularInterpolationModel
+            The parameters.
+
+        Raises
+        ------
+        ValueError
+            If the architecture does not support this task.
+        """
+        return self.model.build_irregular_interpolation_model()
 
     def build(self) -> IrregularInterpolator:
         """

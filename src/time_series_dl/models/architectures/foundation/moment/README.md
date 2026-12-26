@@ -16,7 +16,7 @@ the input, replaced by the mask embedding, and from the normalization statistics
 published weights. Forecast networks (flattened patch states to the horizon) and summary networks (per-channel mean
 of the patch states, concatenated over channels, to the output vector) get a new head and must be fine-tuned; as in
 the official fine-tuning, `is_backbone_frozen` (set by `pretrained`) trains only the head. MOMENT normalizes each series itself,
-so the tasks' scaling and the forecaster's instance normalization are best left off (`NoScalingParameters()`,
+so the tasks' scaling and the forecaster's instance normalization are best left off (`ScalingMethodConfig(ScalingMethod.NONE)`,
 `is_instance_normalized=False`), although its own normalization makes them harmless.
 
 Differences from the official code: each channel has its own missing-value mask instead of one shared by the
@@ -47,11 +47,14 @@ head's `mean` reduction, prompt tuning and gradient checkpointing are not provid
 ## Examples
 
 ```python
-from data_scaler import NoScalingParameters
+from data_scaler import ScalingMethod, ScalingMethodConfig
 
+from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.foundation.moment import MOMENTParameters, MOMENTSize
 from time_series_dl.tasks.anomaly_detection import AnomalyDetectorSettings
 
 model = MOMENTParameters.pretrained(MOMENTSize.SMALL)  # downloads AutonLab/MOMENT-1-small when a network is built
-detector = AnomalyDetectorSettings(model=model, window_length=512, scaling=NoScalingParameters()).build()
+detector = AnomalyDetectorSettings(
+    model=ModelSettings.from_parameters(model), window_length=512, scaling=ScalingMethodConfig(ScalingMethod.NONE)
+).build()
 ```

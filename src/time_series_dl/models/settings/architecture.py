@@ -1,92 +1,99 @@
-from enum import StrEnum
+from __future__ import annotations
 
-from ..architectures.continuous_time.latent_ode import LatentODEParameters
-from ..architectures.continuous_time.mtan import MTANParameters
-from ..architectures.continuous_time.neural_cde import NeuralCDEParameters
-from ..architectures.continuous_time.ode_rnn import ODERNNParameters
-from ..architectures.convolutional.fcn import FCNParameters
-from ..architectures.convolutional.inception_time import InceptionTimeParameters
-from ..architectures.convolutional.lite import LITEParameters
-from ..architectures.convolutional.micn import MICNParameters
-from ..architectures.convolutional.mini_rocket import MiniRocketParameters
-from ..architectures.convolutional.modern_tcn import ModernTCNParameters
-from ..architectures.convolutional.multi_rocket import MultiRocketParameters
-from ..architectures.convolutional.resnet import ResNetParameters
-from ..architectures.convolutional.rocket import RocketParameters
-from ..architectures.convolutional.tcn import TCNParameters
-from ..architectures.convolutional.times_net import TimesNetParameters
-from ..architectures.convolutional.ts2vec import TS2VecParameters
-from ..architectures.convolutional.ts_tcc import TSTCCParameters
-from ..architectures.foundation.chronos import ChronosParameters
-from ..architectures.foundation.chronos_bolt import ChronosBoltParameters
-from ..architectures.foundation.moirai import MoiraiParameters
-from ..architectures.foundation.moment import MOMENTParameters
-from ..architectures.foundation.timer import TimerParameters
-from ..architectures.foundation.times_fm import TimesFMParameters
-from ..architectures.foundation.ttm import TTMParameters
-from ..architectures.graph.agcrn import AGCRNParameters
-from ..architectures.graph.fourier_gnn import FourierGNNParameters
-from ..architectures.graph.graph_wavenet import GraphWaveNetParameters
-from ..architectures.graph.mtgnn import MTGNNParameters
-from ..architectures.graph.stem_gnn import StemGNNParameters
-from ..architectures.linear.cycle_net import CycleNetParameters
-from ..architectures.linear.dlinear import DLinearParameters
-from ..architectures.linear.fits import FITSParameters
-from ..architectures.linear.nlinear import NLinearParameters
-from ..architectures.linear.rlinear import RLinearParameters
-from ..architectures.linear.sparse_tsf import SparseTSFParameters
-from ..architectures.mlp.frets import FreTSParameters
-from ..architectures.mlp.koopa import KoopaParameters
-from ..architectures.mlp.n_beats import NBEATSParameters
-from ..architectures.mlp.n_hits import NHITSParameters
-from ..architectures.mlp.tide import TiDEParameters
-from ..architectures.mlp.time_mixer import TimeMixerParameters
-from ..architectures.mlp.time_mixer_plus_plus import TimeMixerPlusPlusParameters
-from ..architectures.mlp.ts_mixer import TSMixerParameters
-from ..architectures.mlp.usad import USADParameters
-from ..architectures.mlp.vanilla import MLPParameters
-from ..architectures.pretrained.encoder import PretrainedEncoderParameters
-from ..architectures.recurrent.brits import BRITSParameters
-from ..architectures.recurrent.deep_ar import DeepARParameters
-from ..architectures.recurrent.gru_d import GRUDParameters
-from ..architectures.recurrent.lstnet import LSTNetParameters
-from ..architectures.recurrent.min_rnn import MinRNNParameters
-from ..architectures.recurrent.seg_rnn import SegRNNParameters
-from ..architectures.recurrent.time_gan import TimeGANParameters
-from ..architectures.recurrent.time_grad import TimeGradParameters
-from ..architectures.recurrent.vanilla import RNNParameters
-from ..architectures.recurrent.xlstm import XLSTMParameters
-from ..architectures.recurrent.xlstm_time import XLSTMTimeParameters
-from ..architectures.state_space.film import FiLMParameters
-from ..architectures.state_space.hippo_rnn import HiPPORNNParameters
-from ..architectures.state_space.lmu import LMUParameters
-from ..architectures.state_space.lru import LRUParameters
-from ..architectures.state_space.mamba import MambaParameters
-from ..architectures.state_space.mamba2 import Mamba2Parameters
-from ..architectures.state_space.s4 import S4Parameters
-from ..architectures.state_space.s4d import S4DParameters
-from ..architectures.state_space.s5 import S5Parameters
-from ..architectures.state_space.s_mamba import SMambaParameters
-from ..architectures.transformer.anomaly_transformer import AnomalyTransformerParameters
-from ..architectures.transformer.autoformer import AutoformerParameters
-from ..architectures.transformer.conv_tran import ConvTranParameters
-from ..architectures.transformer.crossformer import CrossformerParameters
-from ..architectures.transformer.csdi import CSDIParameters
-from ..architectures.transformer.dcdetector import DCdetectorParameters
-from ..architectures.transformer.diffusion_ts import DiffusionTSParameters
-from ..architectures.transformer.etsformer import ETSformerParameters
-from ..architectures.transformer.fedformer import FEDformerParameters
-from ..architectures.transformer.informer import InformerParameters
-from ..architectures.transformer.itransformer import ITransformerParameters
-from ..architectures.transformer.non_stationary_transformer import NonStationaryTransformerParameters
-from ..architectures.transformer.patch_tst import PatchTSTParameters
-from ..architectures.transformer.pyraformer import PyraformerParameters
-from ..architectures.transformer.saits import SAITSParameters
-from ..architectures.transformer.temporal_fusion_transformer import TemporalFusionTransformerParameters
-from ..architectures.transformer.time_xer import TimeXerParameters
-from ..architectures.transformer.tranad import TranADParameters
-from ..architectures.transformer.tst import TSTParameters
-from ..architectures.transformer.vanilla import TransformerParameters
+from enum import StrEnum
+from functools import cache
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..architectures.continuous_time.latent_ode import LatentODEParameters
+    from ..architectures.continuous_time.mtan import MTANParameters
+    from ..architectures.continuous_time.neural_cde import NeuralCDEParameters
+    from ..architectures.continuous_time.ode_rnn import ODERNNParameters
+    from ..architectures.convolutional.fcn import FCNParameters
+    from ..architectures.convolutional.inception_time import InceptionTimeParameters
+    from ..architectures.convolutional.lite import LITEParameters
+    from ..architectures.convolutional.micn import MICNParameters
+    from ..architectures.convolutional.mini_rocket import MiniRocketParameters
+    from ..architectures.convolutional.modern_tcn import ModernTCNParameters
+    from ..architectures.convolutional.multi_rocket import MultiRocketParameters
+    from ..architectures.convolutional.resnet import ResNetParameters
+    from ..architectures.convolutional.rocket import RocketParameters
+    from ..architectures.convolutional.tcn import TCNParameters
+    from ..architectures.convolutional.times_net import TimesNetParameters
+    from ..architectures.convolutional.ts2vec import TS2VecParameters
+    from ..architectures.convolutional.ts_tcc import TSTCCParameters
+    from ..architectures.foundation.chronos import ChronosParameters
+    from ..architectures.foundation.chronos_bolt import ChronosBoltParameters
+    from ..architectures.foundation.moirai import MoiraiParameters
+    from ..architectures.foundation.moment import MOMENTParameters
+    from ..architectures.foundation.timer import TimerParameters
+    from ..architectures.foundation.times_fm import TimesFMParameters
+    from ..architectures.foundation.ttm import TTMParameters
+    from ..architectures.graph.agcrn import AGCRNParameters
+    from ..architectures.graph.fourier_gnn import FourierGNNParameters
+    from ..architectures.graph.graph_wavenet import GraphWaveNetParameters
+    from ..architectures.graph.mtgnn import MTGNNParameters
+    from ..architectures.graph.stem_gnn import StemGNNParameters
+    from ..architectures.linear.cycle_net import CycleNetParameters
+    from ..architectures.linear.dlinear import DLinearParameters
+    from ..architectures.linear.fits import FITSParameters
+    from ..architectures.linear.nlinear import NLinearParameters
+    from ..architectures.linear.rlinear import RLinearParameters
+    from ..architectures.linear.sparse_tsf import SparseTSFParameters
+    from ..architectures.mlp.frets import FreTSParameters
+    from ..architectures.mlp.koopa import KoopaParameters
+    from ..architectures.mlp.n_beats import NBEATSParameters
+    from ..architectures.mlp.n_hits import NHITSParameters
+    from ..architectures.mlp.tide import TiDEParameters
+    from ..architectures.mlp.time_mixer import TimeMixerParameters
+    from ..architectures.mlp.time_mixer_plus_plus import TimeMixerPlusPlusParameters
+    from ..architectures.mlp.ts_mixer import TSMixerParameters
+    from ..architectures.mlp.usad import USADParameters
+    from ..architectures.mlp.vanilla import MLPParameters
+    from ..architectures.pretrained.encoder import PretrainedEncoderParameters
+    from ..architectures.pretrained.masked_reconstruction import MaskedReconstructionParameters
+    from ..architectures.pretrained.sim_mtm import SimMTMParameters
+    from ..architectures.recurrent.brits import BRITSParameters
+    from ..architectures.recurrent.deep_ar import DeepARParameters
+    from ..architectures.recurrent.gru_d import GRUDParameters
+    from ..architectures.recurrent.lstnet import LSTNetParameters
+    from ..architectures.recurrent.min_rnn import MinRNNParameters
+    from ..architectures.recurrent.seg_rnn import SegRNNParameters
+    from ..architectures.recurrent.time_gan import TimeGANParameters
+    from ..architectures.recurrent.time_grad import TimeGradParameters
+    from ..architectures.recurrent.vanilla import RNNParameters
+    from ..architectures.recurrent.xlstm import XLSTMParameters
+    from ..architectures.recurrent.xlstm_time import XLSTMTimeParameters
+    from ..architectures.state_space.film import FiLMParameters
+    from ..architectures.state_space.hippo_rnn import HiPPORNNParameters
+    from ..architectures.state_space.lmu import LMUParameters
+    from ..architectures.state_space.lru import LRUParameters
+    from ..architectures.state_space.mamba import MambaParameters
+    from ..architectures.state_space.mamba2 import Mamba2Parameters
+    from ..architectures.state_space.s4 import S4Parameters
+    from ..architectures.state_space.s4d import S4DParameters
+    from ..architectures.state_space.s5 import S5Parameters
+    from ..architectures.state_space.s_mamba import SMambaParameters
+    from ..architectures.transformer.anomaly_transformer import AnomalyTransformerParameters
+    from ..architectures.transformer.autoformer import AutoformerParameters
+    from ..architectures.transformer.conv_tran import ConvTranParameters
+    from ..architectures.transformer.crossformer import CrossformerParameters
+    from ..architectures.transformer.csdi import CSDIParameters
+    from ..architectures.transformer.dcdetector import DCdetectorParameters
+    from ..architectures.transformer.diffusion_ts import DiffusionTSParameters
+    from ..architectures.transformer.etsformer import ETSformerParameters
+    from ..architectures.transformer.fedformer import FEDformerParameters
+    from ..architectures.transformer.informer import InformerParameters
+    from ..architectures.transformer.itransformer import ITransformerParameters
+    from ..architectures.transformer.non_stationary_transformer import NonStationaryTransformerParameters
+    from ..architectures.transformer.patch_tst import PatchTSTParameters
+    from ..architectures.transformer.pyraformer import PyraformerParameters
+    from ..architectures.transformer.saits import SAITSParameters
+    from ..architectures.transformer.temporal_fusion_transformer import TemporalFusionTransformerParameters
+    from ..architectures.transformer.time_xer import TimeXerParameters
+    from ..architectures.transformer.tranad import TranADParameters
+    from ..architectures.transformer.tst import TSTParameters
+    from ..architectures.transformer.vanilla import TransformerParameters
 
 type ModelParameters = (
     MLPParameters
@@ -176,6 +183,8 @@ type ModelParameters = (
     | CycleNetParameters
     | TimeGANParameters
     | DiffusionTSParameters
+    | SimMTMParameters
+    | MaskedReconstructionParameters
 )
 
 
@@ -273,6 +282,8 @@ class ModelArchitecture(StrEnum):
     CYCLE_NET = "cycle_net"
     TIME_GAN = "time_gan"
     DIFFUSION_TS = "diffusion_ts"
+    SIM_MTM = "sim_mtm"
+    MASKED_RECONSTRUCTION = "masked_reconstruction"
 
     @property
     def parameters_type(self) -> type[ModelParameters]:
@@ -284,178 +295,190 @@ class ModelArchitecture(StrEnum):
         type[ModelParameters]
             Dataclass whose fields configure the architecture, such as ``PatchTSTParameters``.
         """
-        match self:
-            case ModelArchitecture.MLP:
-                return MLPParameters
-            case ModelArchitecture.RNN:
-                return RNNParameters
-            case ModelArchitecture.TCN:
-                return TCNParameters
-            case ModelArchitecture.FCN:
-                return FCNParameters
-            case ModelArchitecture.RESNET:
-                return ResNetParameters
-            case ModelArchitecture.INCEPTION_TIME:
-                return InceptionTimeParameters
-            case ModelArchitecture.DLINEAR:
-                return DLinearParameters
-            case ModelArchitecture.NLINEAR:
-                return NLinearParameters
-            case ModelArchitecture.TS_MIXER:
-                return TSMixerParameters
-            case ModelArchitecture.TIDE:
-                return TiDEParameters
-            case ModelArchitecture.SEG_RNN:
-                return SegRNNParameters
-            case ModelArchitecture.TRANSFORMER:
-                return TransformerParameters
-            case ModelArchitecture.INFORMER:
-                return InformerParameters
-            case ModelArchitecture.AUTOFORMER:
-                return AutoformerParameters
-            case ModelArchitecture.FEDFORMER:
-                return FEDformerParameters
-            case ModelArchitecture.PATCH_TST:
-                return PatchTSTParameters
-            case ModelArchitecture.ITRANSFORMER:
-                return ITransformerParameters
-            case ModelArchitecture.TIMES_NET:
-                return TimesNetParameters
-            case ModelArchitecture.N_BEATS:
-                return NBEATSParameters
-            case ModelArchitecture.N_HITS:
-                return NHITSParameters
-            case ModelArchitecture.DEEP_AR:
-                return DeepARParameters
-            case ModelArchitecture.TEMPORAL_FUSION_TRANSFORMER:
-                return TemporalFusionTransformerParameters
-            case ModelArchitecture.HIPPO_RNN:
-                return HiPPORNNParameters
-            case ModelArchitecture.LMU:
-                return LMUParameters
-            case ModelArchitecture.S4:
-                return S4Parameters
-            case ModelArchitecture.S4D:
-                return S4DParameters
-            case ModelArchitecture.S5:
-                return S5Parameters
-            case ModelArchitecture.LRU:
-                return LRUParameters
-            case ModelArchitecture.MAMBA:
-                return MambaParameters
-            case ModelArchitecture.MAMBA2:
-                return Mamba2Parameters
-            case ModelArchitecture.S_MAMBA:
-                return SMambaParameters
-            case ModelArchitecture.FILM:
-                return FiLMParameters
-            case ModelArchitecture.RLINEAR:
-                return RLinearParameters
-            case ModelArchitecture.FITS:
-                return FITSParameters
-            case ModelArchitecture.SPARSE_TSF:
-                return SparseTSFParameters
-            case ModelArchitecture.TIME_MIXER:
-                return TimeMixerParameters
-            case ModelArchitecture.TIME_MIXER_PLUS_PLUS:
-                return TimeMixerPlusPlusParameters
-            case ModelArchitecture.FRETS:
-                return FreTSParameters
-            case ModelArchitecture.KOOPA:
-                return KoopaParameters
-            case ModelArchitecture.XLSTM:
-                return XLSTMParameters
-            case ModelArchitecture.XLSTM_TIME:
-                return XLSTMTimeParameters
-            case ModelArchitecture.MIN_RNN:
-                return MinRNNParameters
-            case ModelArchitecture.LSTNET:
-                return LSTNetParameters
-            case ModelArchitecture.MICN:
-                return MICNParameters
-            case ModelArchitecture.MODERN_TCN:
-                return ModernTCNParameters
-            case ModelArchitecture.LITE:
-                return LITEParameters
-            case ModelArchitecture.ROCKET:
-                return RocketParameters
-            case ModelArchitecture.MINI_ROCKET:
-                return MiniRocketParameters
-            case ModelArchitecture.MULTI_ROCKET:
-                return MultiRocketParameters
-            case ModelArchitecture.NON_STATIONARY_TRANSFORMER:
-                return NonStationaryTransformerParameters
-            case ModelArchitecture.PYRAFORMER:
-                return PyraformerParameters
-            case ModelArchitecture.ETSFORMER:
-                return ETSformerParameters
-            case ModelArchitecture.CROSSFORMER:
-                return CrossformerParameters
-            case ModelArchitecture.TIME_XER:
-                return TimeXerParameters
-            case ModelArchitecture.TST:
-                return TSTParameters
-            case ModelArchitecture.CONV_TRAN:
-                return ConvTranParameters
-            case ModelArchitecture.MTGNN:
-                return MTGNNParameters
-            case ModelArchitecture.GRAPH_WAVENET:
-                return GraphWaveNetParameters
-            case ModelArchitecture.AGCRN:
-                return AGCRNParameters
-            case ModelArchitecture.STEM_GNN:
-                return StemGNNParameters
-            case ModelArchitecture.FOURIER_GNN:
-                return FourierGNNParameters
-            case ModelArchitecture.SAITS:
-                return SAITSParameters
-            case ModelArchitecture.BRITS:
-                return BRITSParameters
-            case ModelArchitecture.GRU_D:
-                return GRUDParameters
-            case ModelArchitecture.TS2VEC:
-                return TS2VecParameters
-            case ModelArchitecture.TS_TCC:
-                return TSTCCParameters
-            case ModelArchitecture.PRETRAINED_ENCODER:
-                return PretrainedEncoderParameters
-            case ModelArchitecture.USAD:
-                return USADParameters
-            case ModelArchitecture.ANOMALY_TRANSFORMER:
-                return AnomalyTransformerParameters
-            case ModelArchitecture.DCDETECTOR:
-                return DCdetectorParameters
-            case ModelArchitecture.TRANAD:
-                return TranADParameters
-            case ModelArchitecture.MTAN:
-                return MTANParameters
-            case ModelArchitecture.NEURAL_CDE:
-                return NeuralCDEParameters
-            case ModelArchitecture.ODE_RNN:
-                return ODERNNParameters
-            case ModelArchitecture.LATENT_ODE:
-                return LatentODEParameters
-            case ModelArchitecture.TIME_GRAD:
-                return TimeGradParameters
-            case ModelArchitecture.CSDI:
-                return CSDIParameters
-            case ModelArchitecture.CHRONOS_BOLT:
-                return ChronosBoltParameters
-            case ModelArchitecture.CHRONOS:
-                return ChronosParameters
-            case ModelArchitecture.TIMES_FM:
-                return TimesFMParameters
-            case ModelArchitecture.MOIRAI:
-                return MoiraiParameters
-            case ModelArchitecture.MOMENT:
-                return MOMENTParameters
-            case ModelArchitecture.TIMER:
-                return TimerParameters
-            case ModelArchitecture.TTM:
-                return TTMParameters
-            case ModelArchitecture.CYCLE_NET:
-                return CycleNetParameters
-            case ModelArchitecture.TIME_GAN:
-                return TimeGANParameters
-            case ModelArchitecture.DIFFUSION_TS:
-                return DiffusionTSParameters
+        return ModelArchitecture._parameters_types()[self]
+
+    @staticmethod
+    @cache
+    def _parameters_types() -> dict[ModelArchitecture, type[ModelParameters]]:
+        # Imported on first use: parameters that nest other models' settings import this module.
+        from ..architectures.continuous_time.latent_ode import LatentODEParameters
+        from ..architectures.continuous_time.mtan import MTANParameters
+        from ..architectures.continuous_time.neural_cde import NeuralCDEParameters
+        from ..architectures.continuous_time.ode_rnn import ODERNNParameters
+        from ..architectures.convolutional.fcn import FCNParameters
+        from ..architectures.convolutional.inception_time import InceptionTimeParameters
+        from ..architectures.convolutional.lite import LITEParameters
+        from ..architectures.convolutional.micn import MICNParameters
+        from ..architectures.convolutional.mini_rocket import MiniRocketParameters
+        from ..architectures.convolutional.modern_tcn import ModernTCNParameters
+        from ..architectures.convolutional.multi_rocket import MultiRocketParameters
+        from ..architectures.convolutional.resnet import ResNetParameters
+        from ..architectures.convolutional.rocket import RocketParameters
+        from ..architectures.convolutional.tcn import TCNParameters
+        from ..architectures.convolutional.times_net import TimesNetParameters
+        from ..architectures.convolutional.ts2vec import TS2VecParameters
+        from ..architectures.convolutional.ts_tcc import TSTCCParameters
+        from ..architectures.foundation.chronos import ChronosParameters
+        from ..architectures.foundation.chronos_bolt import ChronosBoltParameters
+        from ..architectures.foundation.moirai import MoiraiParameters
+        from ..architectures.foundation.moment import MOMENTParameters
+        from ..architectures.foundation.timer import TimerParameters
+        from ..architectures.foundation.times_fm import TimesFMParameters
+        from ..architectures.foundation.ttm import TTMParameters
+        from ..architectures.graph.agcrn import AGCRNParameters
+        from ..architectures.graph.fourier_gnn import FourierGNNParameters
+        from ..architectures.graph.graph_wavenet import GraphWaveNetParameters
+        from ..architectures.graph.mtgnn import MTGNNParameters
+        from ..architectures.graph.stem_gnn import StemGNNParameters
+        from ..architectures.linear.cycle_net import CycleNetParameters
+        from ..architectures.linear.dlinear import DLinearParameters
+        from ..architectures.linear.fits import FITSParameters
+        from ..architectures.linear.nlinear import NLinearParameters
+        from ..architectures.linear.rlinear import RLinearParameters
+        from ..architectures.linear.sparse_tsf import SparseTSFParameters
+        from ..architectures.mlp.frets import FreTSParameters
+        from ..architectures.mlp.koopa import KoopaParameters
+        from ..architectures.mlp.n_beats import NBEATSParameters
+        from ..architectures.mlp.n_hits import NHITSParameters
+        from ..architectures.mlp.tide import TiDEParameters
+        from ..architectures.mlp.time_mixer import TimeMixerParameters
+        from ..architectures.mlp.time_mixer_plus_plus import TimeMixerPlusPlusParameters
+        from ..architectures.mlp.ts_mixer import TSMixerParameters
+        from ..architectures.mlp.usad import USADParameters
+        from ..architectures.mlp.vanilla import MLPParameters
+        from ..architectures.pretrained.encoder import PretrainedEncoderParameters
+        from ..architectures.pretrained.masked_reconstruction import MaskedReconstructionParameters
+        from ..architectures.pretrained.sim_mtm import SimMTMParameters
+        from ..architectures.recurrent.brits import BRITSParameters
+        from ..architectures.recurrent.deep_ar import DeepARParameters
+        from ..architectures.recurrent.gru_d import GRUDParameters
+        from ..architectures.recurrent.lstnet import LSTNetParameters
+        from ..architectures.recurrent.min_rnn import MinRNNParameters
+        from ..architectures.recurrent.seg_rnn import SegRNNParameters
+        from ..architectures.recurrent.time_gan import TimeGANParameters
+        from ..architectures.recurrent.time_grad import TimeGradParameters
+        from ..architectures.recurrent.vanilla import RNNParameters
+        from ..architectures.recurrent.xlstm import XLSTMParameters
+        from ..architectures.recurrent.xlstm_time import XLSTMTimeParameters
+        from ..architectures.state_space.film import FiLMParameters
+        from ..architectures.state_space.hippo_rnn import HiPPORNNParameters
+        from ..architectures.state_space.lmu import LMUParameters
+        from ..architectures.state_space.lru import LRUParameters
+        from ..architectures.state_space.mamba import MambaParameters
+        from ..architectures.state_space.mamba2 import Mamba2Parameters
+        from ..architectures.state_space.s4 import S4Parameters
+        from ..architectures.state_space.s4d import S4DParameters
+        from ..architectures.state_space.s5 import S5Parameters
+        from ..architectures.state_space.s_mamba import SMambaParameters
+        from ..architectures.transformer.anomaly_transformer import AnomalyTransformerParameters
+        from ..architectures.transformer.autoformer import AutoformerParameters
+        from ..architectures.transformer.conv_tran import ConvTranParameters
+        from ..architectures.transformer.crossformer import CrossformerParameters
+        from ..architectures.transformer.csdi import CSDIParameters
+        from ..architectures.transformer.dcdetector import DCdetectorParameters
+        from ..architectures.transformer.diffusion_ts import DiffusionTSParameters
+        from ..architectures.transformer.etsformer import ETSformerParameters
+        from ..architectures.transformer.fedformer import FEDformerParameters
+        from ..architectures.transformer.informer import InformerParameters
+        from ..architectures.transformer.itransformer import ITransformerParameters
+        from ..architectures.transformer.non_stationary_transformer import NonStationaryTransformerParameters
+        from ..architectures.transformer.patch_tst import PatchTSTParameters
+        from ..architectures.transformer.pyraformer import PyraformerParameters
+        from ..architectures.transformer.saits import SAITSParameters
+        from ..architectures.transformer.temporal_fusion_transformer import TemporalFusionTransformerParameters
+        from ..architectures.transformer.time_xer import TimeXerParameters
+        from ..architectures.transformer.tranad import TranADParameters
+        from ..architectures.transformer.tst import TSTParameters
+        from ..architectures.transformer.vanilla import TransformerParameters
+
+        return {
+            ModelArchitecture.MLP: MLPParameters,
+            ModelArchitecture.RNN: RNNParameters,
+            ModelArchitecture.TCN: TCNParameters,
+            ModelArchitecture.FCN: FCNParameters,
+            ModelArchitecture.RESNET: ResNetParameters,
+            ModelArchitecture.INCEPTION_TIME: InceptionTimeParameters,
+            ModelArchitecture.DLINEAR: DLinearParameters,
+            ModelArchitecture.NLINEAR: NLinearParameters,
+            ModelArchitecture.TS_MIXER: TSMixerParameters,
+            ModelArchitecture.TIDE: TiDEParameters,
+            ModelArchitecture.SEG_RNN: SegRNNParameters,
+            ModelArchitecture.TRANSFORMER: TransformerParameters,
+            ModelArchitecture.INFORMER: InformerParameters,
+            ModelArchitecture.AUTOFORMER: AutoformerParameters,
+            ModelArchitecture.FEDFORMER: FEDformerParameters,
+            ModelArchitecture.PATCH_TST: PatchTSTParameters,
+            ModelArchitecture.ITRANSFORMER: ITransformerParameters,
+            ModelArchitecture.TIMES_NET: TimesNetParameters,
+            ModelArchitecture.N_BEATS: NBEATSParameters,
+            ModelArchitecture.N_HITS: NHITSParameters,
+            ModelArchitecture.DEEP_AR: DeepARParameters,
+            ModelArchitecture.TEMPORAL_FUSION_TRANSFORMER: TemporalFusionTransformerParameters,
+            ModelArchitecture.HIPPO_RNN: HiPPORNNParameters,
+            ModelArchitecture.LMU: LMUParameters,
+            ModelArchitecture.S4: S4Parameters,
+            ModelArchitecture.S4D: S4DParameters,
+            ModelArchitecture.S5: S5Parameters,
+            ModelArchitecture.LRU: LRUParameters,
+            ModelArchitecture.MAMBA: MambaParameters,
+            ModelArchitecture.MAMBA2: Mamba2Parameters,
+            ModelArchitecture.S_MAMBA: SMambaParameters,
+            ModelArchitecture.FILM: FiLMParameters,
+            ModelArchitecture.RLINEAR: RLinearParameters,
+            ModelArchitecture.FITS: FITSParameters,
+            ModelArchitecture.SPARSE_TSF: SparseTSFParameters,
+            ModelArchitecture.TIME_MIXER: TimeMixerParameters,
+            ModelArchitecture.TIME_MIXER_PLUS_PLUS: TimeMixerPlusPlusParameters,
+            ModelArchitecture.FRETS: FreTSParameters,
+            ModelArchitecture.KOOPA: KoopaParameters,
+            ModelArchitecture.XLSTM: XLSTMParameters,
+            ModelArchitecture.XLSTM_TIME: XLSTMTimeParameters,
+            ModelArchitecture.MIN_RNN: MinRNNParameters,
+            ModelArchitecture.LSTNET: LSTNetParameters,
+            ModelArchitecture.MICN: MICNParameters,
+            ModelArchitecture.MODERN_TCN: ModernTCNParameters,
+            ModelArchitecture.LITE: LITEParameters,
+            ModelArchitecture.ROCKET: RocketParameters,
+            ModelArchitecture.MINI_ROCKET: MiniRocketParameters,
+            ModelArchitecture.MULTI_ROCKET: MultiRocketParameters,
+            ModelArchitecture.NON_STATIONARY_TRANSFORMER: NonStationaryTransformerParameters,
+            ModelArchitecture.PYRAFORMER: PyraformerParameters,
+            ModelArchitecture.ETSFORMER: ETSformerParameters,
+            ModelArchitecture.CROSSFORMER: CrossformerParameters,
+            ModelArchitecture.TIME_XER: TimeXerParameters,
+            ModelArchitecture.TST: TSTParameters,
+            ModelArchitecture.CONV_TRAN: ConvTranParameters,
+            ModelArchitecture.MTGNN: MTGNNParameters,
+            ModelArchitecture.GRAPH_WAVENET: GraphWaveNetParameters,
+            ModelArchitecture.AGCRN: AGCRNParameters,
+            ModelArchitecture.STEM_GNN: StemGNNParameters,
+            ModelArchitecture.FOURIER_GNN: FourierGNNParameters,
+            ModelArchitecture.SAITS: SAITSParameters,
+            ModelArchitecture.BRITS: BRITSParameters,
+            ModelArchitecture.GRU_D: GRUDParameters,
+            ModelArchitecture.TS2VEC: TS2VecParameters,
+            ModelArchitecture.TS_TCC: TSTCCParameters,
+            ModelArchitecture.PRETRAINED_ENCODER: PretrainedEncoderParameters,
+            ModelArchitecture.USAD: USADParameters,
+            ModelArchitecture.ANOMALY_TRANSFORMER: AnomalyTransformerParameters,
+            ModelArchitecture.DCDETECTOR: DCdetectorParameters,
+            ModelArchitecture.TRANAD: TranADParameters,
+            ModelArchitecture.MTAN: MTANParameters,
+            ModelArchitecture.NEURAL_CDE: NeuralCDEParameters,
+            ModelArchitecture.ODE_RNN: ODERNNParameters,
+            ModelArchitecture.LATENT_ODE: LatentODEParameters,
+            ModelArchitecture.TIME_GRAD: TimeGradParameters,
+            ModelArchitecture.CSDI: CSDIParameters,
+            ModelArchitecture.CHRONOS_BOLT: ChronosBoltParameters,
+            ModelArchitecture.CHRONOS: ChronosParameters,
+            ModelArchitecture.TIMES_FM: TimesFMParameters,
+            ModelArchitecture.MOIRAI: MoiraiParameters,
+            ModelArchitecture.MOMENT: MOMENTParameters,
+            ModelArchitecture.TIMER: TimerParameters,
+            ModelArchitecture.TTM: TTMParameters,
+            ModelArchitecture.CYCLE_NET: CycleNetParameters,
+            ModelArchitecture.TIME_GAN: TimeGANParameters,
+            ModelArchitecture.DIFFUSION_TS: DiffusionTSParameters,
+            ModelArchitecture.SIM_MTM: SimMTMParameters,
+            ModelArchitecture.MASKED_RECONSTRUCTION: MaskedReconstructionParameters,
+        }

@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import AGCRNForecastNetwork
 
@@ -36,6 +38,12 @@ class AGCRNParameters:
     num_chebyshev_terms: int = 2
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            hidden_size=self.hidden_size,
+            num_layers=self.num_layers,
+            embedding_size=self.embedding_size,
+            num_chebyshev_terms=self.num_chebyshev_terms,
+        )
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("num_layers", self.num_layers),

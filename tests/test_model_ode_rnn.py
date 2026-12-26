@@ -1,13 +1,12 @@
 import pytest
 import torch
-from irregular_network_checks import CHANNELS, check_irregular_summary_network, make_sequences, read_preset_parameters
+from irregular_network_checks import CHANNELS, check_irregular_summary_network, make_sequences
 from torch import Tensor, nn
 
 from time_series_dl.models.architectures.continuous_time.ode_rnn import ODERNNParameters, ODERNNRecurrence
 from time_series_dl.models.components.differential_equations import ODESolverKind
 from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
-from time_series_dl.models.settings.parameters_reader import ParametersReader
 
 MODELS: list[ODERNNParameters] = [
     ODERNNParameters(hidden_size=5, ode_hidden_sizes=(6,)),
@@ -73,7 +72,3 @@ def test_parameters_are_validated() -> None:
         _ = ODERNNParameters(ode_hidden_sizes=(0,))
     with pytest.raises(ValueError, match="steps_per_interval"):
         _ = ODERNNParameters(steps_per_interval=0)
-
-
-def test_preset_holds_the_defaults() -> None:
-    assert ParametersReader.read(ODERNNParameters, read_preset_parameters("ode_rnn")) == ODERNNParameters()

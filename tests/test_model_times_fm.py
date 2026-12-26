@@ -220,7 +220,7 @@ def test_pretrained_release() -> None:
     parameters: TimesFMParameters = TimesFMParameters.pretrained(TimesFMRelease.V2_0_500M, TimesFMFrequency.LOW)
     assert isinstance(parameters, ZeroShotForecastingModel)
     assert parameters.is_pretrained
-    assert parameters.weights is not None
+    assert parameters.is_weights_loaded
     assert parameters.weights.repository == "google/timesfm-2.0-500m-pytorch"
     assert parameters.weights.revision == "dc2443792ce5516872b89b37cf1bc058c3bf0c10"
     assert parameters.frequency == TimesFMFrequency.LOW

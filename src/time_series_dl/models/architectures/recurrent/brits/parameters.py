@@ -1,6 +1,8 @@
 import math
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....interfaces import SequenceShape
 from ....interfaces.masked_reconstruction_network import MaskedReconstructionNetwork
 from .masked_reconstruction_network import BRITSMaskedReconstructionNetwork
@@ -31,6 +33,8 @@ class BRITSParameters:
     consistency_weight: float = 0.1
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(hidden_size=self.hidden_size)
+        ParameterValidator.require_real_numbers(consistency_weight=self.consistency_weight)
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
         if not (math.isfinite(self.consistency_weight) and self.consistency_weight >= 0.0):

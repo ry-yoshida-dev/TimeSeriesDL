@@ -1,8 +1,14 @@
-from collections.abc import Mapping
+from __future__ import annotations
+
 from dataclasses import dataclass, field
+from typing import override
+
+from dataclass_initializer import DataclassInitializer
+from parameter_validator import ParameterValidator
 
 from ..interfaces import (
     AnomalyScoringModel,
+    EncodingModel,
     ForecastingModel,
     IrregularInterpolationModel,
     IrregularSummaryModel,
@@ -13,40 +19,81 @@ from ..interfaces import (
     SummaryModel,
 )
 from .architecture import ModelArchitecture, ModelParameters
-from .parameters_reader import ParametersReader
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True, eq=False)
 class ModelSettings:
     """
-    Architecture and parameters of a model, in a form a configuration file can describe.
+    Architecture and parameters of a model, as written in a config section.
 
-    The fields map one-to-one onto the ``model`` section of the YAML presets in this package, so a preset can be
-    turned into settings by any dataclass builder (enums are written by value). The parameters are checked when the
-    settings are created.
+    Builds from a section such as ``{architecture: patch_tst, parameters: {patch_length: 16}}`` through
+    DataclassInitializer or DictConfigHandler; the YAML presets in this package's ``config/models`` are such sections.
+    The parameters are checked when the settings are created, and two settings are equal when they build equal
+    parameters.
 
     Attributes
     ----------
     architecture : ModelArchitecture
-        Model family.
-    parameters : Mapping[str, object]
+        Model family, written by value.
+    parameters : dict[str, object | None]
         Fields of the parameters class of ``architecture``; fields left out keep their defaults.
 
     Raises
     ------
     TypeError
         If a parameter has the wrong type.
-    KeyError
-        If a parameter is not a field of the parameters class.
     ValueError
-        If a parameter is not a member of its enum, or the parameters class rejects a value.
+        If a parameter is not a field of the parameters class, is not a member of its enum, or the parameters class
+        rejects a value.
     """
 
     architecture: ModelArchitecture
-    parameters: Mapping[str, object] = field(default_factory=dict[str, object])
+    parameters: dict[str, object | None] = field(default_factory=dict[str, object | None])
 
     def __post_init__(self) -> None:
-        self.build()
+        ParameterValidator.require_instances(ModelArchitecture, architecture=self.architecture)
+        _ = self.build()
+
+    @override
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, ModelSettings):
+            return NotImplemented
+        return self.build() == other.build()
+
+    @override
+    def __hash__(self) -> int:
+        return hash(self.build())
+
+    @staticmethod
+    def from_parameters(parameters: object) -> ModelSettings:
+        """
+        Describe built parameters as settings, such as to place them in a task's settings.
+
+        Parameters
+        ----------
+        parameters : object
+            The parameters of an architecture, such as ``PatchTSTParameters(patch_length=24)``; typed as any object so
+            that values typed by a task protocol, such as ``ForecastingModel``, are accepted.
+
+        Returns
+        -------
+        ModelSettings
+            Settings that build parameters equal to ``parameters``.
+
+        Raises
+        ------
+        TypeError
+            If ``parameters`` is not the parameters class of an architecture.
+        """
+        # Imported here: persistence depends on the models package.
+        from ...persistence.settings_codec import SettingsCodec
+
+        for architecture in ModelArchitecture:
+            if type(parameters) is architecture.parameters_type:
+                encoded: object = SettingsCodec.encode(parameters)
+                assert isinstance(encoded, dict)
+                return ModelSettings(architecture, dict(encoded))
+        raise TypeError(f"{type(parameters).__name__} is not the parameters class of a model architecture.")
 
     def build(self) -> ModelParameters:
         """
@@ -57,7 +104,26 @@ class ModelSettings:
         ModelParameters
             The parameters, such as ``PatchTSTParameters``.
         """
-        return ParametersReader.read(self.architecture.parameters_type, self.parameters)
+        return DataclassInitializer.build(self.architecture.parameters_type, self.parameters)
+
+    def build_encoding_model(self) -> EncodingModel:
+        """
+        Build the parameters of a model whose encoder a pretraining method trains.
+
+        Returns
+        -------
+        EncodingModel
+            The parameters.
+
+        Raises
+        ------
+        ValueError
+            If ``architecture`` builds no encoder.
+        """
+        parameters: ModelParameters = self.build()
+        if not isinstance(parameters, EncodingModel):
+            raise ValueError(f"{self.architecture} builds no encoder.")
+        return parameters
 
     def build_forecasting_model(self) -> ForecastingModel:
         """

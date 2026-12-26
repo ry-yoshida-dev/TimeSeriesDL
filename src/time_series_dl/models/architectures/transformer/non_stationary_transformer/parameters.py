@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 from ....components.feedforward import Activation
 from ....interfaces import (
     ForecastNetwork,
@@ -61,6 +63,20 @@ class NonStationaryTransformerParameters:
     label_length: int = 48
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            model_size=self.model_size,
+            num_heads=self.num_heads,
+            num_encoder_layers=self.num_encoder_layers,
+            num_decoder_layers=self.num_decoder_layers,
+            feedforward_size=self.feedforward_size,
+            label_length=self.label_length,
+        )
+        ParameterValidator.require_real_numbers(dropout=self.dropout)
+        ParameterValidator.require_instances(Activation, activation=self.activation)
+        ParameterValidator.require_instances(tuple, projector_hidden_sizes=self.projector_hidden_sizes)
+        ParameterValidator.require_integers(
+            **{f"projector_hidden_sizes[{index}]": item for index, item in enumerate(self.projector_hidden_sizes)}
+        )
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),
