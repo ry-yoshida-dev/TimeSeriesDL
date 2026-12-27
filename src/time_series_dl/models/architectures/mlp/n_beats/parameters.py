@@ -7,7 +7,7 @@ from parameter_validator import ParameterValidator
 from ....interfaces import ForecastNetwork, ForecastShape
 from .block_kind import NBEATSBlockKind
 from .forecast_network import NBEATSForecastNetwork
-from .stack import NBEATSStack
+from .stack_settings import NBEATSStackSettings
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -22,7 +22,7 @@ class NBEATSParameters:
 
     Attributes
     ----------
-    stacks : tuple[NBEATSStack, ...]
+    stacks : tuple[NBEATSStackSettings, ...]
         The stacks in order.
     polynomial_degree : int
         Highest power of the polynomial basis of trend blocks (3 in the paper's configuration).
@@ -36,7 +36,7 @@ class NBEATSParameters:
         If there is no stack, the degree is negative or the number of harmonics is not positive.
     """
 
-    stacks: tuple[NBEATSStack, ...] = (NBEATSStack(),) * 30
+    stacks: tuple[NBEATSStackSettings, ...] = (NBEATSStackSettings(),) * 30
     polynomial_degree: int = 3
     num_harmonics: int = 1
 
@@ -44,7 +44,7 @@ class NBEATSParameters:
         ParameterValidator.require_integers(polynomial_degree=self.polynomial_degree, num_harmonics=self.num_harmonics)
         ParameterValidator.require_instances(tuple, stacks=self.stacks)
         ParameterValidator.require_instances(
-            NBEATSStack, **{f"stacks[{index}]": item for index, item in enumerate(self.stacks)}
+            NBEATSStackSettings, **{f"stacks[{index}]": item for index, item in enumerate(self.stacks)}
         )
         if not self.stacks:
             raise ValueError("stacks must not be empty.")
@@ -79,7 +79,7 @@ class NBEATSParameters:
         """
         if num_stacks <= 0:
             raise ValueError(f"num_stacks must be positive, got {num_stacks}")
-        stack: NBEATSStack = NBEATSStack(
+        stack: NBEATSStackSettings = NBEATSStackSettings(
             kind=NBEATSBlockKind.GENERIC, num_blocks=1, num_layers=num_layers, hidden_size=hidden_size
         )
         return cls(stacks=(stack,) * num_stacks)
@@ -122,14 +122,14 @@ class NBEATSParameters:
         ValueError
             If a count or size is not positive or the degree is negative.
         """
-        trend: NBEATSStack = NBEATSStack(
+        trend: NBEATSStackSettings = NBEATSStackSettings(
             kind=NBEATSBlockKind.TREND,
             num_blocks=num_blocks,
             num_layers=num_layers,
             hidden_size=trend_hidden_size,
             is_weight_shared=True,
         )
-        seasonality: NBEATSStack = NBEATSStack(
+        seasonality: NBEATSStackSettings = NBEATSStackSettings(
             kind=NBEATSBlockKind.SEASONALITY,
             num_blocks=num_blocks,
             num_layers=num_layers,

@@ -4,16 +4,21 @@ from forecast_shape_cases import FORECAST_SHAPE_CASES
 from network_checks import check_forecast_network
 from torch import Tensor
 
-from time_series_dl.models import ForecastingModel, ForecastShape
-from time_series_dl.models.architectures.mlp.n_hits import NHITSInterpolation, NHITSParameters, NHITSPooling, NHITSStack
-
-SMALL_STACKS: tuple[NHITSStack, ...] = (
-    NHITSStack(pooling_kernel_size=8, downsampling_factor=4, hidden_size=16),
-    NHITSStack(pooling_kernel_size=2, downsampling_factor=2, num_blocks=2, hidden_size=16),
-    NHITSStack(pooling_kernel_size=1, downsampling_factor=1, num_layers=1, hidden_size=16),
+from time_series_dl.models import ForecastNetworkBuilder, ForecastShape
+from time_series_dl.models.architectures.mlp.n_hits import (
+    NHITSInterpolation,
+    NHITSParameters,
+    NHITSPooling,
+    NHITSStackSettings,
 )
 
-MODELS: list[ForecastingModel] = [
+SMALL_STACKS: tuple[NHITSStackSettings, ...] = (
+    NHITSStackSettings(pooling_kernel_size=8, downsampling_factor=4, hidden_size=16),
+    NHITSStackSettings(pooling_kernel_size=2, downsampling_factor=2, num_blocks=2, hidden_size=16),
+    NHITSStackSettings(pooling_kernel_size=1, downsampling_factor=1, num_layers=1, hidden_size=16),
+)
+
+MODELS: list[ForecastNetworkBuilder] = [
     NHITSParameters(stacks=SMALL_STACKS),
     NHITSParameters(stacks=SMALL_STACKS, pooling=NHITSPooling.AVERAGE, interpolation=NHITSInterpolation.NEAREST),
 ]
@@ -21,7 +26,7 @@ MODELS: list[ForecastingModel] = [
 
 @pytest.mark.parametrize("shape", FORECAST_SHAPE_CASES)
 @pytest.mark.parametrize("model", MODELS)
-def test_forecast_network(model: ForecastingModel, shape: ForecastShape) -> None:
+def test_forecast_network(model: ForecastNetworkBuilder, shape: ForecastShape) -> None:
     check_forecast_network(model, shape)
 
 
@@ -46,7 +51,7 @@ def test_pooling_keeps_partial_window(pooling: NHITSPooling) -> None:
 
 def test_coarsest_stack_forecasts_a_constant() -> None:
     shape: ForecastShape = ForecastShape(input_length=12, input_channels=1, horizon=6, target_channels=(0,))
-    stack: NHITSStack = NHITSStack(pooling_kernel_size=4, downsampling_factor=6, hidden_size=8)
+    stack: NHITSStackSettings = NHITSStackSettings(pooling_kernel_size=4, downsampling_factor=6, hidden_size=8)
     network = NHITSParameters(stacks=(stack,)).build_forecast_network(shape).eval()
     with torch.no_grad():
         forecast: Tensor = network(torch.randn(3, 12, 1))[:, :, 0, 0]
@@ -67,9 +72,9 @@ def test_parameters_reject_invalid_values() -> None:
     with pytest.raises(ValueError, match="stacks"):
         NHITSParameters(stacks=())
     with pytest.raises(ValueError, match="pooling_kernel_size"):
-        NHITSStack(pooling_kernel_size=0, downsampling_factor=1)
+        NHITSStackSettings(pooling_kernel_size=0, downsampling_factor=1)
     with pytest.raises(ValueError, match="downsampling_factor"):
-        NHITSStack(pooling_kernel_size=1, downsampling_factor=0)
+        NHITSStackSettings(pooling_kernel_size=1, downsampling_factor=0)
     with pytest.raises(ValueError, match="kernel_size"):
         NHITSPooling.MAX.build(0)
     with pytest.raises(ValueError, match="num_coefficients"):

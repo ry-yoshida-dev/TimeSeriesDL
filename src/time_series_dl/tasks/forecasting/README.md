@@ -7,7 +7,7 @@ that builds a forecast network. Series are scaled per channel, and each window i
 statistics (RevIN); forecasts are returned in the original scale.
 
 Covariates are optional. Channels that are not targets are past-observed covariates. `SeriesCovariates` add known
-covariates, which cover the past window and the horizon (calendar features from `CalendarFeatures`, planned
+covariates, which cover the past window and the horizon (calendar features from `CalendarFeatureExtractor`, planned
 promotions), and static numeric and categorical features of each series. Covariates are scaled with statistics of the
 training covariates and never normalized by the window; with instance normalization, covariate networks also read
 each window's target location and log scale as static features. TiDE, Temporal Fusion Transformer and DeepAR read
@@ -28,7 +28,7 @@ dependence between target channels. `evaluate` reports the CRPS and the coverage
 | --------- | ----------- |
 | [settings.py](./settings.py) | `ForecasterSettings`: model, window, objective, target channels, scaling of series and covariates, covariate adapter and training. |
 | [forecaster.py](./forecaster.py) | `Forecaster`: `fit`, `predict`, `forecast`, `evaluate`, `save` and `load`, with or without covariates. |
-| [window.py](./window.py) | `ForecastWindow`: input length, horizon and stride. |
+| [window_settings.py](./window_settings.py) | `ForecastWindowSettings`: input length, horizon and stride. |
 | [objective.py](./objective.py) | `ForecastObjective`: predicted distribution of each value, its loss and its samples. |
 | [objective_method.py](./objective_method.py) | `ForecastObjectiveMethod`: the objectives by config value. |
 | [objective_config.py](./objective_config.py) | `ForecastObjectiveConfig`: an objective and its parameters as written in a config section. |
@@ -36,7 +36,7 @@ dependence between target channels. `evaluate` reports the CRPS and the coverage
 | [sample_point_estimate.py](./sample_point_estimate.py) | `SamplePointEstimate`: mean or median of the samples as the point forecast. |
 | [forecast_step.py](./forecast_step.py) | `ForecastStep`: parameters, samples and loss of a batch, with instance normalization of the past values. |
 | [normalized_window.py](./normalized_window.py) | `NormalizedWindow`: a batch as the network reads it, with the statistics that undo the normalization. |
-| [instance_normalization.py](./instance_normalization.py) | `InstanceNormalization`: per-window mean and standard deviation. |
+| [instance_statistics_calculator.py](./instance_statistics_calculator.py) | `InstanceStatisticsCalculator`: per-window mean and standard deviation. |
 | [prediction.py](./prediction.py) | `ForecastPrediction`: point forecasts, quantiles and sample paths. |
 | [backtest.py](./backtest.py) | `ForecastBacktest`: forecasts of every window of some series with their true continuations. |
 | [metrics.py](./metrics.py) | `ForecastMetrics`: MAE, MSE, RMSE, MAPE, sMAPE, quantile loss, CRPS and coverage. |
@@ -48,10 +48,15 @@ dependence between target channels. `evaluate` reports the CRPS and the coverage
 import numpy as np
 
 from time_series_dl.models import ModelArchitecture, ModelSettings
-from time_series_dl.tasks.forecasting import CalendarFeatures, ForecasterSettings, ForecastWindow, SeriesCovariates
+from time_series_dl.tasks.forecasting import (
+    CalendarFeatureExtractor,
+    ForecasterSettings,
+    ForecastWindowSettings,
+    SeriesCovariates,
+)
 
-window = ForecastWindow(input_length=96, horizon=24)
-calendar = CalendarFeatures()
+window = ForecastWindowSettings(input_length=96, horizon=24)
+calendar = CalendarFeatureExtractor()
 # sales: (length, channels); promotions: (length + 24, 1), planned through the horizon; timestamps: (length + 24,).
 known = np.concatenate([calendar.compute(timestamps), promotions], axis=1)
 covariates = SeriesCovariates(known=known, static_categories=np.array([store_id]))

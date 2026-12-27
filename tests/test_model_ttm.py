@@ -12,7 +12,7 @@ from time_series_dl.models.architectures.foundation.ttm import (
     TTMMixerBlock,
     TTMMixerConfiguration,
     TTMMixerLayer,
-    TTMOfficialNames,
+    TTMNameMappingBuilder,
     TTMParameters,
     TTMVariant,
 )
@@ -153,7 +153,7 @@ def test_official_names_load(tmp_path: Path) -> None:
     path: Path = tmp_path / "model.safetensors"
     SafetensorsFile.write(path, tensors)
     network: TTMForecastNetwork = build_network(input_length=16, horizon=8)
-    PretrainedWeightsLoader.load_file(network, path, TTMOfficialNames.mapping(MODEL))
+    PretrainedWeightsLoader.load_file(network, path, TTMNameMappingBuilder.build(MODEL))
     state: dict[str, Tensor] = network.state_dict()
     for published, ours in (
         ("backbone.encoder.patcher.weight", "model.patch_embedding.weight"),
@@ -181,7 +181,7 @@ def test_official_names_load(tmp_path: Path) -> None:
 
 def test_official_names_are_strict() -> None:
     network: TTMForecastNetwork = build_network(input_length=16, horizon=8)
-    mapping = TTMOfficialNames.mapping(MODEL)
+    mapping = TTMNameMappingBuilder.build(MODEL)
     missing: dict[str, Tensor] = official_state_dict(MODEL)
     del missing["decoder.adapter.bias"]
     with pytest.raises(WeightsMismatchError, match=r"missing: model\.adapter\.bias"):

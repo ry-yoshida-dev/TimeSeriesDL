@@ -16,11 +16,11 @@ from time_series_dl.models.architectures.pretrained import (
     PretrainedEncoderParameters,
     SimMTMParameters,
 )
-from time_series_dl.models.components.heads import EncodedSummaryNetwork, EncoderHead
+from time_series_dl.models.components.heads import EncodedNetworkBuilder, EncodedSummaryNetwork
 from time_series_dl.models.components.temporal import TemporalPooling
-from time_series_dl.models.interfaces.protocols.pretraining import PretrainingModel
+from time_series_dl.models.interfaces.protocols.pretraining_network_builder import PretrainingNetworkBuilder
 from time_series_dl.tasks.classification import ClassifierSettings, SequenceClassifier
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow
+from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindowSettings
 from time_series_dl.tasks.regression import RegressorSettings
 from time_series_dl.tasks.representation_learning import RepresentationLearner, RepresentationLearnerSettings
 
@@ -29,7 +29,7 @@ TS_TCC: TSTCCParameters = TSTCCParameters(
     channel_sizes=(8, 16), kernel_size=3, context_size=8, context_heads=2, context_layers=1, prediction_steps=2
 )
 TST: TSTParameters = TSTParameters(model_size=8, num_heads=2, num_layers=1, feedforward_size=16)
-METHODS: list[PretrainingModel] = [
+METHODS: list[PretrainingNetworkBuilder] = [
     TS2VEC,
     TS_TCC,
     SimMTMParameters(encoder=ModelSettings.from_parameters(TST), num_masked=2, projection_size=8),
@@ -54,7 +54,7 @@ def training(max_epochs: int = 2) -> TrainingSettings:
     return TrainingSettings(max_epochs=max_epochs, batch_size=16, device=Device.CPU, early_stopping_patience=None)
 
 
-def fit_learner(method: PretrainingModel, X: np.ndarray, max_epochs: int = 2) -> RepresentationLearner:
+def fit_learner(method: PretrainingNetworkBuilder, X: np.ndarray, max_epochs: int = 2) -> RepresentationLearner:
     learner = RepresentationLearnerSettings(
         model=ModelSettings.from_parameters(method), training=training(max_epochs)
     ).build()
@@ -72,7 +72,7 @@ def encoder_state(classifier: SequenceClassifier) -> dict[str, Tensor]:
 
 
 @pytest.mark.parametrize("method", METHODS, ids=lambda method: type(method).__name__)
-def test_every_method_encodes_and_reloads(method: PretrainingModel, tmp_path: Path) -> None:
+def test_every_method_encodes_and_reloads(method: PretrainingNetworkBuilder, tmp_path: Path) -> None:
     X, _ = make_frequencies(24, seed=0)
     learner = fit_learner(method, X)
     assert learner.history.num_epochs == 2
@@ -162,13 +162,15 @@ def test_transfer_to_other_lengths_regression_and_forecasting(tmp_path: Path) ->
     X, _ = make_frequencies(24, seed=0)
     path = tmp_path / "ts2vec.pt"
     fit_learner(TS2VEC, X).save(path)
-    model = PretrainedEncoderParameters(checkpoint_path=str(path), head=EncoderHead(pooling=TemporalPooling.MEAN))
+    model = PretrainedEncoderParameters(
+        checkpoint_path=str(path), head=EncodedNetworkBuilder(pooling=TemporalPooling.MEAN)
+    )
     regressor = RegressorSettings(model=ModelSettings.from_parameters(model), training=training()).build()
     _ = regressor.fit(X[:, :20], X[:, -1, :])
     assert regressor.predict(X[:, :20]).shape == (24, 1)
     forecaster = ForecasterSettings(
         model=ModelSettings.from_parameters(model),
-        window=ForecastWindow(input_length=16, horizon=4),
+        window=ForecastWindowSettings(input_length=16, horizon=4),
         training=training(),
     ).build()
     _ = forecaster.fit(X[0])

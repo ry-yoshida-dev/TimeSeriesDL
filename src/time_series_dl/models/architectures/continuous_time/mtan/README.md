@@ -22,5 +22,5 @@ classification script, the latent size and output standard deviation their inter
 | [parameters.py](./parameters.py) | `MTANParameters`: sizes, heads, reference points, latent state, likelihood and head. |
 | [time_embedding.py](./time_embedding.py) | `LearnedTimeEmbedding`: linear and learned sinusoidal components of a time. |
 | [multi_time_attention.py](./multi_time_attention.py) | `MultiTimeAttention`: attention between time embeddings with a per-channel masked softmax. |
-| [irregular_sequence_encoder.py](./irregular_sequence_encoder.py) | `MTANSequenceEncoder`: mTAND-Enc. |
+| [irregular_sequence_encoder.py](./irregular_sequence_encoder.py) | `MTANIrregularSequenceEncoder`: mTAND-Enc. |
 | [irregular_interpolation_network.py](./irregular_interpolation_network.py) | `MTANInterpolationNetwork`: mTAND-Full and its evidence lower bound. |

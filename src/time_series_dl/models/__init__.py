@@ -4,7 +4,7 @@ from .architectures.convolutional.inception_time import InceptionTimeParameters
 from .architectures.convolutional.lite import LITEParameters
 from .architectures.convolutional.micn import MICNParameters
 from .architectures.convolutional.mini_rocket import MiniRocketParameters
-from .architectures.convolutional.modern_tcn import ModernTCNParameters, ModernTCNStage
+from .architectures.convolutional.modern_tcn import ModernTCNParameters, ModernTCNStageSettings
 from .architectures.convolutional.multi_rocket import MultiRocketParameters
 from .architectures.convolutional.resnet import ResNetParameters
 from .architectures.convolutional.rocket import RocketParameters
@@ -42,8 +42,8 @@ from .architectures.linear.rlinear import RLinearParameters
 from .architectures.linear.sparse_tsf import SparseTSFParameters
 from .architectures.mlp.frets import FreTSParameters
 from .architectures.mlp.koopa import KoopaParameters
-from .architectures.mlp.n_beats import NBEATSBlockKind, NBEATSParameters, NBEATSStack
-from .architectures.mlp.n_hits import NHITSInterpolation, NHITSParameters, NHITSPooling, NHITSStack
+from .architectures.mlp.n_beats import NBEATSBlockKind, NBEATSParameters, NBEATSStackSettings
+from .architectures.mlp.n_hits import NHITSInterpolation, NHITSParameters, NHITSPooling, NHITSStackSettings
 from .architectures.mlp.tide import TiDEParameters
 from .architectures.mlp.time_mixer import TimeMixerParameters
 from .architectures.mlp.time_mixer_plus_plus import TimeMixerPlusPlusParameters
@@ -84,7 +84,7 @@ from .architectures.transformer.fedformer import FEDformerParameters
 from .architectures.transformer.informer import InformerParameters
 from .architectures.transformer.itransformer import ITransformerParameters
 from .architectures.transformer.non_stationary_transformer import NonStationaryTransformerParameters
-from .architectures.transformer.patch_tst import PatchTSTParameters, TokenNormalization
+from .architectures.transformer.patch_tst import PatchTSTParameters, TokenNormalizationKind
 from .architectures.transformer.pyraformer import PyraformerParameters
 from .architectures.transformer.saits import SAITSParameters
 from .architectures.transformer.temporal_fusion_transformer import (
@@ -100,42 +100,42 @@ from .components.covariates import CovariateAdapterParameters
 from .components.differential_equations import CubicInterpolationKind, ODESolverKind
 from .components.diffusion import NoiseScheduleKind
 from .components.feedforward import Activation
-from .components.heads import EncoderHead
-from .components.masked_modeling import GeometricMasking, PatchMasking
+from .components.heads import EncodedNetworkBuilder
+from .components.masked_modeling import GeometricMaskSampler, PatchMaskSampler
 from .components.pretrained import PretrainedWeights
 from .components.state_space import DiagonalInitialization, Discretization, HiPPOMeasure
 from .components.temporal import TemporalPooling
 from .interfaces import (
-    AnomalyScoringModel,
     AnomalyScoringNetwork,
-    CovariateForecastingModel,
+    AnomalyScoringNetworkBuilder,
     CovariateForecastNetwork,
+    CovariateForecastNetworkBuilder,
     CovariateForecastShape,
     CovariateTensors,
-    EncodingModel,
-    ForecastingModel,
     ForecastNetwork,
+    ForecastNetworkBuilder,
     ForecastShape,
-    GenerativeForecastingModel,
     GenerativeForecastNetwork,
-    IrregularInterpolationModel,
-    IrregularSummaryModel,
+    GenerativeForecastNetworkBuilder,
+    IrregularInterpolationNetworkBuilder,
+    IrregularSummaryNetworkBuilder,
     MaskedReconstruction,
-    MaskedReconstructionModel,
     MaskedReconstructionNetwork,
-    PretrainingModel,
+    MaskedReconstructionNetworkBuilder,
     PretrainingNetwork,
-    PublishedWeightsModel,
-    ReconstructionModel,
+    PretrainingNetworkBuilder,
+    PublishedWeightsParameters,
     ReconstructionNetwork,
+    ReconstructionNetworkBuilder,
     SequenceEncoder,
-    SequenceGenerationModel,
+    SequenceEncoderBuilder,
     SequenceGenerationNetwork,
+    SequenceGenerationNetworkBuilder,
     SequenceShape,
-    SummaryModel,
     SummaryNetwork,
+    SummaryNetworkBuilder,
     SummaryShape,
-    ZeroShotForecastingModel,
+    ZeroShotForecastNetworkBuilder,
 )
 from .settings.architecture import ModelArchitecture, ModelParameters
 from .settings.model import ModelSettings
@@ -144,8 +144,8 @@ __all__ = [
     "AGCRNParameters",
     "AbsolutePositionEncoding",
     "Activation",
-    "AnomalyScoringModel",
     "AnomalyScoringNetwork",
+    "AnomalyScoringNetworkBuilder",
     "AnomalyTransformerParameters",
     "AutoformerParameters",
     "BRITSParameters",
@@ -157,8 +157,8 @@ __all__ = [
     "ConvTranParameters",
     "CovariateAdapterParameters",
     "CovariateForecastNetwork",
+    "CovariateForecastNetworkBuilder",
     "CovariateForecastShape",
-    "CovariateForecastingModel",
     "CovariateTensors",
     "CrossformerParameters",
     "CubicInterpolationKind",
@@ -172,30 +172,29 @@ __all__ = [
     "DiffusionTSParameters",
     "Discretization",
     "ETSformerParameters",
-    "EncoderHead",
-    "EncodingModel",
+    "EncodedNetworkBuilder",
     "FCNParameters",
     "FEDformerParameters",
     "FITSParameters",
     "FiLMParameters",
     "ForecastNetwork",
+    "ForecastNetworkBuilder",
     "ForecastShape",
-    "ForecastingModel",
     "FourierGNNParameters",
     "FourierModeSelection",
     "FreTSParameters",
     "GRUDParameters",
     "GenerativeForecastNetwork",
-    "GenerativeForecastingModel",
-    "GeometricMasking",
+    "GenerativeForecastNetworkBuilder",
+    "GeometricMaskSampler",
     "GraphWaveNetParameters",
     "HiPPOMeasure",
     "HiPPORNNParameters",
     "ITransformerParameters",
     "InceptionTimeParameters",
     "InformerParameters",
-    "IrregularInterpolationModel",
-    "IrregularSummaryModel",
+    "IrregularInterpolationNetworkBuilder",
+    "IrregularSummaryNetworkBuilder",
     "KoopaParameters",
     "LITEParameters",
     "LMUParameters",
@@ -211,8 +210,8 @@ __all__ = [
     "Mamba2Parameters",
     "MambaParameters",
     "MaskedReconstruction",
-    "MaskedReconstructionModel",
     "MaskedReconstructionNetwork",
+    "MaskedReconstructionNetworkBuilder",
     "MaskedReconstructionParameters",
     "MinRNNParameters",
     "MiniRocketParameters",
@@ -221,35 +220,35 @@ __all__ = [
     "ModelParameters",
     "ModelSettings",
     "ModernTCNParameters",
-    "ModernTCNStage",
+    "ModernTCNStageSettings",
     "MoiraiParameters",
     "MoiraiSize",
     "MultiRocketParameters",
     "NBEATSBlockKind",
     "NBEATSParameters",
-    "NBEATSStack",
+    "NBEATSStackSettings",
     "NHITSInterpolation",
     "NHITSParameters",
     "NHITSPooling",
-    "NHITSStack",
+    "NHITSStackSettings",
     "NLinearParameters",
     "NeuralCDEParameters",
     "NoiseScheduleKind",
     "NonStationaryTransformerParameters",
     "ODERNNParameters",
     "ODESolverKind",
-    "PatchMasking",
+    "PatchMaskSampler",
     "PatchTSTParameters",
     "PretrainedEncoderParameters",
     "PretrainedWeights",
-    "PretrainingModel",
     "PretrainingNetwork",
-    "PublishedWeightsModel",
+    "PretrainingNetworkBuilder",
+    "PublishedWeightsParameters",
     "PyraformerParameters",
     "RLinearParameters",
     "RNNParameters",
-    "ReconstructionModel",
     "ReconstructionNetwork",
+    "ReconstructionNetworkBuilder",
     "RecurrentCell",
     "RelativePositionEncoding",
     "ResNetParameters",
@@ -261,14 +260,15 @@ __all__ = [
     "SMambaParameters",
     "SegRNNParameters",
     "SequenceEncoder",
-    "SequenceGenerationModel",
+    "SequenceEncoderBuilder",
     "SequenceGenerationNetwork",
+    "SequenceGenerationNetworkBuilder",
     "SequenceShape",
     "SimMTMParameters",
     "SparseTSFParameters",
     "StemGNNParameters",
-    "SummaryModel",
     "SummaryNetwork",
+    "SummaryNetworkBuilder",
     "SummaryShape",
     "TCNParameters",
     "TS2VecParameters",
@@ -294,12 +294,12 @@ __all__ = [
     "TimesFMParameters",
     "TimesFMRelease",
     "TimesNetParameters",
-    "TokenNormalization",
+    "TokenNormalizationKind",
     "TranADParameters",
     "TransformerParameters",
     "USADParameters",
     "XLSTMParameters",
     "XLSTMStackParameters",
     "XLSTMTimeParameters",
-    "ZeroShotForecastingModel",
+    "ZeroShotForecastNetworkBuilder",
 ]

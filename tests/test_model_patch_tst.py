@@ -7,7 +7,7 @@ from time_series_dl.models import ForecastShape, SequenceShape, SummaryShape
 from time_series_dl.models.architectures.transformer.patch_tst import (
     PatchTSTEncoder,
     PatchTSTParameters,
-    TokenNormalization,
+    TokenNormalizationKind,
 )
 
 FORECAST_SHAPES: list[ForecastShape] = [
@@ -34,7 +34,7 @@ MODELS: list[PatchTSTParameters] = [
         num_layers=1,
         feedforward_size=16,
         head_dropout=0.1,
-        normalization=TokenNormalization.LAYER,
+        normalization=TokenNormalizationKind.LAYER,
     ),
 ]
 

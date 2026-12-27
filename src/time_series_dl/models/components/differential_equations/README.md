@@ -15,8 +15,8 @@ steps that repeat a sample's last time or knot leave the results unchanged.
 | [ode_solver.py](./ode_solver.py) | `ODESolver`: fixed-step explicit Runge-Kutta integration between per-sample times. |
 | [ode_solver_kind.py](./ode_solver_kind.py) | `ODESolverKind`: Euler, classical fourth-order Runge-Kutta and fixed-step Dormand-Prince. |
 | [cubic_path.py](./cubic_path.py) | `CubicPath`: piecewise cubic path, its values and its derivative within an interval. |
-| [cubic_interpolation.py](./cubic_interpolation.py) | `CubicInterpolation`: knots to a `CubicPath`. |
-| [cubic_interpolations/](./cubic_interpolations/README.md) | Natural cubic spline and Hermite cubic with backward differences. |
+| [cubic_interpolator.py](./cubic_interpolator.py) | `CubicInterpolator`: knots to a `CubicPath`. |
+| [cubic_interpolators/](./cubic_interpolators/README.md) | Natural cubic spline and Hermite cubic with backward differences. |
 | [cubic_interpolation_kind.py](./cubic_interpolation_kind.py) | `CubicInterpolationKind`: choice of the interpolation. |
 | [interval_differences.py](./interval_differences.py) | `IntervalDifferences`: widths, differences and slopes between knots. |
 

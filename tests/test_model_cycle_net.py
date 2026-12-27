@@ -17,7 +17,7 @@ from time_series_dl.models.architectures.linear.cycle_net import (
     CycleNetRecurrentCycle,
 )
 from time_series_dl.models.interfaces import CovariateForecastShape, CovariateTensors
-from time_series_dl.tasks.forecasting import Forecaster, ForecasterSettings, ForecastWindow
+from time_series_dl.tasks.forecasting import Forecaster, ForecasterSettings, ForecastWindowSettings
 
 BATCH_SIZE: int = 3
 
@@ -160,7 +160,7 @@ def test_parameters_reject_invalid_values_and_plain_forecasts() -> None:
         )
 
 
-WINDOW: ForecastWindow = ForecastWindow(input_length=24, horizon=12)
+WINDOW: ForecastWindowSettings = ForecastWindowSettings(input_length=24, horizon=12)
 WEEK: int = 168
 
 

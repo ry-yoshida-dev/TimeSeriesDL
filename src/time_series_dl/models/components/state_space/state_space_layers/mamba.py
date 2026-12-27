@@ -6,7 +6,7 @@ from torch import Tensor, nn
 from torch.nn import functional
 
 from ..causal_depthwise_convolution import CausalDepthwiseConvolution
-from ..linear_recurrence import LinearRecurrence
+from ..linear_recurrence_scanner import LinearRecurrenceScanner
 from ..state_space_layer import StateSpaceLayer
 
 
@@ -72,7 +72,7 @@ class MambaStateSpaceLayer(StateSpaceLayer):
         steps: Tensor = functional.softplus(self.step_projection(step_input))
         decays: Tensor = torch.exp(steps[..., None] * -torch.exp(self.log_negative_transition))
         inputs: Tensor = (steps * activated)[..., None] * input_matrix[:, :, None, :]
-        states: Tensor = LinearRecurrence.scan(decays, inputs)
+        states: Tensor = LinearRecurrenceScanner.scan(decays, inputs)
         outputs: Tensor = torch.einsum("blin,bln->bli", states, output_matrix) + activated * self.skip
         projected: Tensor = self.output_projection(outputs * functional.silu(gate))
         return projected

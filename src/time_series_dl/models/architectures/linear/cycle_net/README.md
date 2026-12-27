@@ -7,7 +7,7 @@ CycleNet (Lin et al., "CycleNet: Enhancing Time Series Forecasting through Model
 every step, a linear or MLP backbone shared by the channels forecasts the residual, and the cycle at the phases of
 the horizon is added back. Forecasting only.
 
-CycleNet needs the phase of each step, so it forecasts only with known covariates (`CovariateForecastingModel`):
+CycleNet needs the phase of each step, so it forecasts only with known covariates (`CovariateForecastNetworkBuilder`):
 known covariate channel `phase_channel` holds the integer phase in `[0, cycle_length)` for the window and the
 horizon, and the forecaster must not scale the covariates (`covariate_scaling=ScalingMethodConfig(ScalingMethod.NONE)`). Without
 covariates, building the network raises `ValueError`. Other covariates, static features and past-observed channels
@@ -45,14 +45,14 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 from time_series_dl.data import SeriesCovariates
 from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.linear.cycle_net import CycleNetParameters
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow
+from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindowSettings
 
 timestamps = np.arange("2024-01-01", "2024-03-01", dtype="datetime64[h]")
 series = np.random.default_rng(0).normal(size=(timestamps.size, 1))
 hour_of_week = (timestamps.astype(np.int64) + 72) % 168
 forecaster = ForecasterSettings(
     model=ModelSettings.from_parameters(CycleNetParameters(cycle_length=168)),
-    window=ForecastWindow(input_length=96, horizon=24),
+    window=ForecastWindowSettings(input_length=96, horizon=24),
     covariate_scaling=ScalingMethodConfig(ScalingMethod.NONE),
 ).build()
 forecaster.fit(series, covariates=SeriesCovariates(known=hour_of_week[:, np.newaxis].astype(np.float64)))

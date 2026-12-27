@@ -7,7 +7,7 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 from parameter_validator import ParameterValidator
 
 from ...models import ModelSettings
-from ...models.interfaces.protocols.sequence_generation import SequenceGenerationModel
+from ...models.interfaces.protocols.sequence_generation_network_builder import SequenceGenerationNetworkBuilder
 from ...training import TrainingSettings
 from .evaluation import GenerationEvaluationSettings
 
@@ -61,13 +61,13 @@ class GeneratorSettings:
         if self.window_stride <= 0:
             raise ValueError(f"window_stride must be positive, got {self.window_stride}")
 
-    def build_model(self) -> SequenceGenerationModel:
+    def build_model(self) -> SequenceGenerationNetworkBuilder:
         """
         Build the parameters of the model.
 
         Returns
         -------
-        SequenceGenerationModel
+        SequenceGenerationNetworkBuilder
             The parameters.
 
         Raises
@@ -75,7 +75,7 @@ class GeneratorSettings:
         ValueError
             If the architecture does not support this task.
         """
-        return self.model.build_sequence_generation_model()
+        return self.model.build_sequence_generation_network_builder()
 
     def build(self) -> SequenceGenerator:
         """

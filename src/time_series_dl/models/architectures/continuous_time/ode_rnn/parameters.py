@@ -3,10 +3,10 @@ from dataclasses import dataclass, field
 from parameter_validator import ParameterValidator
 
 from ....components.differential_equations import ODESolverKind
-from ....components.irregular_heads import IrregularEncoderHead
+from ....components.irregular_heads import EncodedIrregularNetworkBuilder
 from ....interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ....interfaces.shapes.irregular_summary import IrregularSummaryShape
-from .irregular_sequence_encoder import ODERNNSequenceEncoder
+from .irregular_sequence_encoder import ODERNNIrregularSequenceEncoder
 from .recurrence import ODERNNRecurrence
 
 
@@ -27,7 +27,7 @@ class ODERNNParameters:
         Fixed-step solver.
     steps_per_interval : int
         Number of solver steps between consecutive observations.
-    head : IrregularEncoderHead
+    head : EncodedIrregularNetworkBuilder
         Output layers.
 
     Raises
@@ -40,12 +40,14 @@ class ODERNNParameters:
     ode_hidden_sizes: tuple[int, ...] = (50, 50, 50, 50)
     solver: ODESolverKind = ODESolverKind.EULER
     steps_per_interval: int = 2
-    head: IrregularEncoderHead = field(default_factory=lambda: IrregularEncoderHead(hidden_sizes=(300, 300)))
+    head: EncodedIrregularNetworkBuilder = field(
+        default_factory=lambda: EncodedIrregularNetworkBuilder(hidden_sizes=(300, 300))
+    )
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(hidden_size=self.hidden_size, steps_per_interval=self.steps_per_interval)
         ParameterValidator.require_instances(ODESolverKind, solver=self.solver)
-        ParameterValidator.require_instances(IrregularEncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedIrregularNetworkBuilder, head=self.head)
         ParameterValidator.require_instances(tuple, ode_hidden_sizes=self.ode_hidden_sizes)
         ParameterValidator.require_integers(
             **{f"ode_hidden_sizes[{index}]": item for index, item in enumerate(self.ode_hidden_sizes)}
@@ -90,5 +92,5 @@ class ODERNNParameters:
             The network.
         """
         return self.head.build_summary_network(
-            ODERNNSequenceEncoder(self.build_recurrence(shape.input_channels)), shape
+            ODERNNIrregularSequenceEncoder(self.build_recurrence(shape.input_channels)), shape
         )

@@ -6,9 +6,9 @@ Anomaly detection trained on normal behavior that scores every time step, with t
 
 | Scoring method | Models | Score of a step |
 | -------------- | ------ | --------------- |
-| `ReconstructionErrorScoring` | any `ReconstructionModel` | reconstruction loss |
-| `ForecastErrorScoring` | any `ForecastingModel` | one-step-ahead (or horizon) forecast loss |
-| `NativeScoring` | any `AnomalyScoringModel` (Anomaly Transformer, DCdetector, TranAD, USAD) | the model's own criterion, after training on its own objective |
+| `ReconstructionErrorScoringStepBuilder` | any `ReconstructionNetworkBuilder` | reconstruction loss |
+| `ForecastErrorScoringStepBuilder` | any `ForecastNetworkBuilder` | one-step-ahead (or horizon) forecast loss |
+| `NativeScoringStepBuilder` | any `AnomalyScoringNetworkBuilder` (Anomaly Transformer, DCdetector, TranAD, USAD) | the model's own criterion, after training on its own objective |
 
 With automatic scoring, the default, a model's own criterion is preferred, then its reconstruction error, then its forecast
 error. Each score is averaged over every window that covers the step, and a quantile of the training scores sets the
@@ -23,7 +23,7 @@ threshold.
 | [scoring_method.py](./scoring_method.py) | `AnomalyScoringMethod`: automatic choice or one of the scoring methods, by config value. |
 | [scoring_config.py](./scoring_config.py) | `AnomalyScoringConfig`: a scoring method and its parameters as written in a config section. |
 | [scoring_step.py](./scoring_step.py) | `AnomalyScoringStep`: an anomaly scoring network's loss of a batch, with the epoch, and its per-step scores. |
-| [scoring_methods/](./scoring_methods/README.md) | `AnomalyScoring` and its reconstruction-error, forecast-error and native methods. |
+| [scoring_methods/](./scoring_methods/README.md) | `AnomalyScoringStepBuilder` and its reconstruction-error, forecast-error and native methods. |
 | [metrics.py](./metrics.py) | `AnomalyDetectionMetrics`: step-wise, point-adjusted (for comparison with papers only) and range-based precision, recall and F1, and ROC AUC. |
 
 ## Examples

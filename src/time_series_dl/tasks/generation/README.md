@@ -4,7 +4,7 @@
 
 Synthetic time series generation: a generative model learns the distribution of fixed-length multivariate sequences
 (given directly, or as windows of long series) and draws new ones in the original scale. Any
-`SequenceGenerationModel` plugs in, such as TimeGAN or Diffusion-TS; each trains with its own objective through the
+`SequenceGenerationNetworkBuilder` plugs in, such as TimeGAN or Diffusion-TS; each trains with its own objective through the
 shared trainer. Synthetic sequences are evaluated against real ones with TimeGAN's discriminative and predictive
 scores and two cheap distribution distances.
 

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -39,7 +39,7 @@ class InceptionTimeParameters:
         Whether a shortcut is added around every ``residual_interval`` modules.
     residual_interval : int
         Number of modules spanned by each shortcut.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries average over time by default, the global average pooling of the paper.
 
     Raises
@@ -55,7 +55,7 @@ class InceptionTimeParameters:
     depth: int = 6
     is_residual: bool = True
     residual_interval: int = 3
-    head: EncoderHead = field(default_factory=EncoderHead)
+    head: EncodedNetworkBuilder = field(default_factory=EncodedNetworkBuilder)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_booleans(is_residual=self.is_residual)
@@ -67,7 +67,7 @@ class InceptionTimeParameters:
             depth=self.depth,
             residual_interval=self.residual_interval,
         )
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         for name, value in (
             ("num_filters", self.num_filters),
             ("bottleneck_size", self.bottleneck_size),

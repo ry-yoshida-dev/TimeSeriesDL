@@ -16,10 +16,10 @@ from ....data import ChannelScaler
 from ....data.irregular import IrregularScaler, IrregularSequenceCollection
 from ....models.interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ....models.interfaces.irregular_tensors import IrregularTensors
-from ....models.interfaces.protocols.irregular_summary import IrregularSummaryModel
+from ....models.interfaces.protocols.irregular_summary_network_builder import IrregularSummaryNetworkBuilder
 from ....models.interfaces.shapes.irregular_summary import IrregularSummaryShape
 from ....persistence import Checkpoint, SettingsCodec, TaskKind, restorable_model
-from ....runtime import BatchedInference, Device
+from ....runtime import BatchedInferenceRunner, Device
 from ....training import Trainer, TrainingHistory
 from .regression_step import IrregularRegressionStep
 from .settings import IrregularRegressorSettings
@@ -181,7 +181,7 @@ class IrregularSequenceRegressor:
         """
         network: IrregularSummaryNetwork = self.network
         X.require_channels(self._channels)
-        outputs: Tensor = BatchedInference(self._trainer.device, self.settings.training.batch_size).run(
+        outputs: Tensor = BatchedInferenceRunner(self._trainer.device, self.settings.training.batch_size).run(
             lambda batch: network(IrregularTensors.from_batch(batch).trimmed()),
             TensorDataset(*self._scaler.transform(X.pad()).to_tensors()),
         )
@@ -299,7 +299,7 @@ class IrregularSequenceRegressor:
         return regressor
 
     def _build_network(self, is_restoring: bool = False) -> IrregularSummaryNetwork:
-        model: IrregularSummaryModel = (
+        model: IrregularSummaryNetworkBuilder = (
             restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
         )
         return model.build_irregular_summary_network(

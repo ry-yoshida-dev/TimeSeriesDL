@@ -1,7 +1,7 @@
 from enum import Enum
 
-from .cubic_interpolation import CubicInterpolation
-from .cubic_interpolations import HermiteCubicInterpolation, NaturalCubicInterpolation
+from .cubic_interpolator import CubicInterpolator
+from .cubic_interpolators import HermiteCubicInterpolator, NaturalCubicInterpolator
 
 
 class CubicInterpolationKind(Enum):
@@ -19,17 +19,17 @@ class CubicInterpolationKind(Enum):
     NATURAL = "natural"
     HERMITE = "hermite"
 
-    def build(self) -> CubicInterpolation:
+    def build(self) -> CubicInterpolator:
         """
-        Build the interpolation.
+        Build the interpolator.
 
         Returns
         -------
-        CubicInterpolation
-            The interpolation.
+        CubicInterpolator
+            The interpolator.
         """
         match self:
             case CubicInterpolationKind.NATURAL:
-                return NaturalCubicInterpolation()
+                return NaturalCubicInterpolator()
             case CubicInterpolationKind.HERMITE:
-                return HermiteCubicInterpolation()
+                return HermiteCubicInterpolator()

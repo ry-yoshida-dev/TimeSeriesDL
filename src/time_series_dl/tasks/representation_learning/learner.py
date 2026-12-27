@@ -15,9 +15,9 @@ from torch.utils.data import TensorDataset
 from ...data import ChannelScaler, SequenceArray, SeriesCollection, SlidingWindows
 from ...models import SequenceEncoder, SequenceShape
 from ...models.interfaces.pretraining_network import PretrainingNetwork
-from ...models.interfaces.protocols.pretraining import PretrainingModel
+from ...models.interfaces.protocols.pretraining_network_builder import PretrainingNetworkBuilder
 from ...persistence import Checkpoint, SettingsCodec, TaskKind, restorable_model
-from ...runtime import BatchedInference, Device
+from ...runtime import BatchedInferenceRunner, Device
 from ...training import Trainer, TrainingHistory
 from .pretraining_step import PretrainingStep
 from .settings import RepresentationLearnerSettings
@@ -373,7 +373,7 @@ class RepresentationLearner:
         return history
 
     def _build_network(self, is_restoring: bool = False) -> PretrainingNetwork:
-        method: PretrainingModel = (
+        method: PretrainingNetworkBuilder = (
             restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
         )
         return method.build_pretraining_network(SequenceShape(length=self._length, channels=self._channels))
@@ -384,7 +384,7 @@ class RepresentationLearner:
     def _run(self, function: Callable[[Tensor], Tensor], X: FloatArray) -> FloatArray:
         sequences: SequenceArray = SequenceArray(X)
         sequences.require_shape(self._length, self._channels)
-        outputs: Tensor = BatchedInference(self._trainer.device, self.settings.training.batch_size).run(
+        outputs: Tensor = BatchedInferenceRunner(self._trainer.device, self.settings.training.batch_size).run(
             lambda batch: function(batch[0]), TensorDataset(torch.from_numpy(self._scaler.transform(sequences.values)))
         )
         return outputs.numpy()

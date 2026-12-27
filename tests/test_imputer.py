@@ -12,7 +12,9 @@ from time_series_dl.models.architectures.recurrent.brits import BRITSParameters
 from time_series_dl.models.architectures.recurrent.gru_d import GRUDParameters
 from time_series_dl.models.architectures.transformer.saits import SAITSParameters
 from time_series_dl.models.interfaces.masked_reconstruction_network import MaskedReconstructionNetwork
-from time_series_dl.models.interfaces.protocols.masked_reconstruction import MaskedReconstructionModel
+from time_series_dl.models.interfaces.protocols.masked_reconstruction_network_builder import (
+    MaskedReconstructionNetworkBuilder,
+)
 from time_series_dl.tasks.imputation import Imputer, ImputerSettings
 from time_series_dl.tasks.imputation.masked_reconstruction_step import MaskedReconstructionStep
 from time_series_dl.tasks.imputation.zero_filled_network import ZeroFilledNetwork
@@ -69,7 +71,7 @@ def test_imputer_trains_with_point_loss(fast_training: TrainingSettings) -> None
     assert all(np.isfinite(history.training_losses))
 
 
-MASKED_MODELS: list[MaskedReconstructionModel] = [
+MASKED_MODELS: list[MaskedReconstructionNetworkBuilder] = [
     SAITSParameters(num_layers=1, model_size=16, num_heads=2, key_size=8, value_size=8, feedforward_size=16),
     BRITSParameters(hidden_size=8),
     GRUDParameters(hidden_size=8),
@@ -77,7 +79,7 @@ MASKED_MODELS: list[MaskedReconstructionModel] = [
 
 
 @pytest.mark.parametrize("model", MASKED_MODELS)
-def test_imputer_with_mask_aware_model(model: MaskedReconstructionModel, tmp_path: Path) -> None:
+def test_imputer_with_mask_aware_model(model: MaskedReconstructionNetworkBuilder, tmp_path: Path) -> None:
     windows = make_windows(24, seed=0)[:, :16]
     missing = windows.copy()
     missing[np.random.default_rng(1).random(missing.shape) < 0.2] = np.nan

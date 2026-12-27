@@ -4,7 +4,7 @@ from pathlib import Path
 from parameter_validator import ParameterValidator
 
 from .....runtime import Device
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -43,7 +43,7 @@ class PretrainedEncoderParameters:
     is_pretraining_pooling_used : bool
         Whether summaries pool the features like the instance-level representation of the pretraining method (such
         as the maximum over time of TS2Vec), without dropout, in place of ``head``.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers of every task when ``is_pretraining_pooling_used`` is False.
 
     Raises
@@ -55,13 +55,13 @@ class PretrainedEncoderParameters:
     checkpoint_path: str
     is_encoder_frozen: bool = False
     is_pretraining_pooling_used: bool = True
-    head: EncoderHead = field(default_factory=EncoderHead)
+    head: EncodedNetworkBuilder = field(default_factory=EncodedNetworkBuilder)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_booleans(
             is_encoder_frozen=self.is_encoder_frozen, is_pretraining_pooling_used=self.is_pretraining_pooling_used
         )
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         if not self.checkpoint_path.strip():
             raise ValueError("checkpoint_path must not be empty.")
 
@@ -114,7 +114,7 @@ class PretrainedEncoderParameters:
             If the file is not a representation learner, or its encoder does not fit the input.
         """
         encoder: SequenceEncoder
-        head: EncoderHead
+        head: EncodedNetworkBuilder
         encoder, head = self._build(shape.input_length, shape.input_channels)
         return head.build_forecast_network(encoder, shape)
 
@@ -141,7 +141,7 @@ class PretrainedEncoderParameters:
             length of the sequence.
         """
         encoder: SequenceEncoder
-        head: EncoderHead
+        head: EncodedNetworkBuilder
         encoder, head = self._build(shape.length, shape.channels)
         return head.build_reconstruction_network(encoder, shape)
 
@@ -167,11 +167,11 @@ class PretrainedEncoderParameters:
             If the file is not a representation learner, or its encoder does not fit the input.
         """
         encoder: SequenceEncoder
-        head: EncoderHead
+        head: EncodedNetworkBuilder
         encoder, head = self._build(shape.input_length, shape.input_channels)
         return head.build_summary_network(encoder, shape)
 
-    def _build(self, input_length: int, input_channels: int) -> tuple[SequenceEncoder, EncoderHead]:
+    def _build(self, input_length: int, input_channels: int) -> tuple[SequenceEncoder, EncodedNetworkBuilder]:
         # Imported here because the task imports the models; the learner owns the file format and rebuilds the
         # pretraining network of any method.
         from .....tasks.representation_learning import RepresentationLearner
@@ -179,5 +179,7 @@ class PretrainedEncoderParameters:
         learner: RepresentationLearner = RepresentationLearner.load(Path(self.checkpoint_path), device=Device.CPU)
         network: PretrainingNetwork = learner.build_transfer_network(input_length, input_channels)
         encoder: SequenceEncoder = FrozenSequenceEncoder(network.encoder) if self.is_encoder_frozen else network.encoder
-        head: EncoderHead = EncoderHead(pooling=network.pooling) if self.is_pretraining_pooling_used else self.head
+        head: EncodedNetworkBuilder = (
+            EncodedNetworkBuilder(pooling=network.pooling) if self.is_pretraining_pooling_used else self.head
+        )
         return encoder, head

@@ -8,7 +8,7 @@ from .forecast_network import MoiraiForecastNetwork
 from .input_projection import MoiraiInputProjection
 from .mixture import MoiraiMixture
 from .model import MoiraiModel
-from .official_names import MoiraiOfficialNames
+from .name_mapping_builder import MoiraiNameMappingBuilder
 from .output_projection import MoiraiOutputProjection
 from .parameters import MoiraiParameters
 from .rotary_embedding import MoiraiRotaryEmbedding
@@ -25,7 +25,7 @@ __all__ = [
     "MoiraiInputProjection",
     "MoiraiMixture",
     "MoiraiModel",
-    "MoiraiOfficialNames",
+    "MoiraiNameMappingBuilder",
     "MoiraiOutputProjection",
     "MoiraiParameters",
     "MoiraiRotaryEmbedding",

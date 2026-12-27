@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.temporal import TemporalPooling
 from ....interfaces import ForecastNetwork, ForecastShape, SummaryNetwork, SummaryShape
 from .forecast_network import LSTNetForecastNetwork
@@ -116,4 +116,4 @@ class LSTNetParameters:
             If the kernel or the skip period does not fit in the input window.
         """
         encoder: LSTNetSequenceEncoder = LSTNetSequenceEncoder(self, shape.input_length, shape.input_channels)
-        return EncoderHead(pooling=TemporalPooling.LAST).build_summary_network(encoder, shape)
+        return EncodedNetworkBuilder(pooling=TemporalPooling.LAST).build_summary_network(encoder, shape)

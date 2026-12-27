@@ -7,7 +7,7 @@ from torch import Tensor
 
 from time_series_dl.models import ForecastShape, SequenceShape, SummaryShape
 from time_series_dl.models.architectures.convolutional.ts_tcc import (
-    TSTCCAugmentation,
+    TSTCCAugmenter,
     TSTCCParameters,
     TSTCCTemporalContrasting,
 )
@@ -39,7 +39,7 @@ def test_encoder_output_length_matches_the_official_formula(length: int) -> None
 def test_weak_augmentation_scales_each_step_alike_in_every_channel() -> None:
     _ = torch.manual_seed(0)
     values: Tensor = torch.rand(4, 30, 3) + 1.0
-    scaled: Tensor = TSTCCAugmentation().weak(values)
+    scaled: Tensor = TSTCCAugmenter().weak(values)
     factors: Tensor = scaled / values
     assert scaled.shape == values.shape
     assert torch.allclose(factors, factors[..., :1].expand_as(factors))
@@ -48,10 +48,10 @@ def test_weak_augmentation_scales_each_step_alike_in_every_channel() -> None:
 
 def test_permutation_moves_contiguous_segments_of_every_channel() -> None:
     _ = torch.manual_seed(0)
-    augmentation = TSTCCAugmentation(max_segments=4)
+    augmenter = TSTCCAugmenter(max_segments=4)
     steps: Tensor = torch.arange(25.0).reshape(1, 25, 1).expand(50, 25, 1)
     values: Tensor = torch.cat([steps, 2.0 * steps], dim=2)
-    permuted: Tensor = augmentation.permute(values)
+    permuted: Tensor = augmenter.permute(values)
     assert permuted.shape == values.shape
     assert torch.equal(permuted[..., 1], 2.0 * permuted[..., 0])
     assert torch.equal(permuted[..., 0].sort(dim=1).values, steps[..., 0])
@@ -63,7 +63,7 @@ def test_permutation_moves_contiguous_segments_of_every_channel() -> None:
 def test_strong_augmentation_without_noise_only_permutes() -> None:
     _ = torch.manual_seed(0)
     values: Tensor = torch.randn(3, 12, 2)
-    strong: Tensor = TSTCCAugmentation(jitter_ratio=0.0).strong(values)
+    strong: Tensor = TSTCCAugmenter(jitter_ratio=0.0).strong(values)
     assert torch.allclose(strong.sort(dim=1).values, values.sort(dim=1).values)
 
 
@@ -111,6 +111,6 @@ def test_parameters_reject_invalid_values() -> None:
     with pytest.raises(ValueError, match="context_heads"):
         TSTCCParameters(context_heads=3)
     with pytest.raises(ValueError, match="max_segments"):
-        TSTCCAugmentation(max_segments=1)
+        TSTCCAugmenter(max_segments=1)
     with pytest.raises(ValueError, match="longer than"):
         MODEL.build_pretraining_network(SequenceShape(length=4, channels=1))

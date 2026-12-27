@@ -5,7 +5,7 @@ from torch import Tensor, nn
 
 from time_series_dl.models.architectures.continuous_time.ode_rnn import ODERNNParameters, ODERNNRecurrence
 from time_series_dl.models.components.differential_equations import ODESolverKind
-from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
+from time_series_dl.models.components.irregular_heads import EncodedIrregularNetworkBuilder
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
 
 MODELS: list[ODERNNParameters] = [
@@ -15,7 +15,7 @@ MODELS: list[ODERNNParameters] = [
         ode_hidden_sizes=(3, 3),
         solver=ODESolverKind.RUNGE_KUTTA,
         steps_per_interval=1,
-        head=IrregularEncoderHead(),
+        head=EncodedIrregularNetworkBuilder(),
     ),
 ]
 

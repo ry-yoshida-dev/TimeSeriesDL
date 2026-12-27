@@ -7,7 +7,7 @@ from torch import Tensor, nn
 
 from ....components.temporal import TemporalPooling
 from ....interfaces.pretraining_network import PretrainingNetwork
-from .augmentation import TSTCCAugmentation
+from .augmenter import TSTCCAugmenter
 from .sequence_encoder import TSTCCSequenceEncoder
 from .temporal_contrasting import TSTCCTemporalContrasting
 
@@ -24,7 +24,7 @@ class TSTCCPretrainingNetwork(PretrainingNetwork):
         The encoder to pretrain.
     temporal_contrasting : TSTCCTemporalContrasting
         The context Transformer and the predictors of future features.
-    augmentation : TSTCCAugmentation
+    augmenter : TSTCCAugmenter
         The weak and strong augmentations.
     contextual_loss : NTXentLoss
         The contrastive loss of the projected contexts.
@@ -45,7 +45,7 @@ class TSTCCPretrainingNetwork(PretrainingNetwork):
         self,
         encoder: TSTCCSequenceEncoder,
         temporal_contrasting: TSTCCTemporalContrasting,
-        augmentation: TSTCCAugmentation,
+        augmenter: TSTCCAugmenter,
         contextual_loss: NTXentLoss,
         context_size: int,
         temporal_weight: float,
@@ -67,7 +67,7 @@ class TSTCCPretrainingNetwork(PretrainingNetwork):
             nn.ReLU(),
             nn.Linear(encoder.output_size // 2, encoder.output_size // 4),
         )
-        self.augmentation: TSTCCAugmentation = augmentation
+        self.augmenter: TSTCCAugmenter = augmenter
         self.contextual_loss: NTXentLoss = contextual_loss
         self.temporal_weight: float = temporal_weight
         self.contextual_weight: float = contextual_weight
@@ -84,8 +84,8 @@ class TSTCCPretrainingNetwork(PretrainingNetwork):
 
     @override
     def forward(self, values: Tensor) -> Tensor:
-        weak: Tensor = functional.normalize(self.sequence_encoder(self.augmentation.weak(values)), dim=-1)
-        strong: Tensor = functional.normalize(self.sequence_encoder(self.augmentation.strong(values)), dim=-1)
+        weak: Tensor = functional.normalize(self.sequence_encoder(self.augmenter.weak(values)), dim=-1)
+        strong: Tensor = functional.normalize(self.sequence_encoder(self.augmenter.strong(values)), dim=-1)
         weak_loss: Tensor
         weak_context: Tensor
         weak_loss, weak_context = self.temporal_contrasting(weak, strong)

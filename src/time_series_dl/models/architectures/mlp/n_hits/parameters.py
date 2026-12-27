@@ -6,7 +6,7 @@ from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import NHITSForecastNetwork
 from .interpolation import NHITSInterpolation
 from .pooling import NHITSPooling
-from .stack import NHITSStack
+from .stack_settings import NHITSStackSettings
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -21,7 +21,7 @@ class NHITSParameters:
 
     Attributes
     ----------
-    stacks : tuple[NHITSStack, ...]
+    stacks : tuple[NHITSStackSettings, ...]
         The stacks in order, usually from the coarsest to the finest resolution.
     pooling : NHITSPooling
         Downsampling of the input of every block.
@@ -34,10 +34,10 @@ class NHITSParameters:
         If there is no stack.
     """
 
-    stacks: tuple[NHITSStack, ...] = (
-        NHITSStack(pooling_kernel_size=2, downsampling_factor=4),
-        NHITSStack(pooling_kernel_size=2, downsampling_factor=2),
-        NHITSStack(pooling_kernel_size=1, downsampling_factor=1),
+    stacks: tuple[NHITSStackSettings, ...] = (
+        NHITSStackSettings(pooling_kernel_size=2, downsampling_factor=4),
+        NHITSStackSettings(pooling_kernel_size=2, downsampling_factor=2),
+        NHITSStackSettings(pooling_kernel_size=1, downsampling_factor=1),
     )
     pooling: NHITSPooling = NHITSPooling.MAX
     interpolation: NHITSInterpolation = NHITSInterpolation.LINEAR
@@ -47,7 +47,7 @@ class NHITSParameters:
         ParameterValidator.require_instances(NHITSInterpolation, interpolation=self.interpolation)
         ParameterValidator.require_instances(tuple, stacks=self.stacks)
         ParameterValidator.require_instances(
-            NHITSStack, **{f"stacks[{index}]": item for index, item in enumerate(self.stacks)}
+            NHITSStackSettings, **{f"stacks[{index}]": item for index, item in enumerate(self.stacks)}
         )
         if not self.stacks:
             raise ValueError("stacks must not be empty.")

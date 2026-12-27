@@ -1,4 +1,4 @@
-from .anomaly_scoring import ReconstructionErrorScoring
 from .anomaly_scoring_network import ReconstructionErrorScoringNetwork
+from .anomaly_scoring_step_builder import ReconstructionErrorScoringStepBuilder
 
-__all__ = ["ReconstructionErrorScoring", "ReconstructionErrorScoringNetwork"]
+__all__ = ["ReconstructionErrorScoringNetwork", "ReconstructionErrorScoringStepBuilder"]

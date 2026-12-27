@@ -5,7 +5,7 @@ from torch import Tensor
 
 from ...models.interfaces import CovariateForecastNetwork, CovariateTensors, ForecastNetwork
 from ...models.interfaces.generative_forecast_network import GenerativeForecastNetwork
-from .instance_normalization import InstanceNormalization
+from .instance_statistics_calculator import InstanceStatisticsCalculator
 from .normalized_window import NormalizedWindow
 from .objective import ForecastObjective
 
@@ -32,14 +32,14 @@ class ForecastStep:
         The predicted distribution and its loss.
     target_channels : tuple[int, ...]
         Indices of the input channels that are forecast.
-    normalization : InstanceNormalization | None
-        Normalization of each window by its own statistics; None to feed the scaled values directly.
+    statistics_calculator : InstanceStatisticsCalculator | None
+        Calculator of the statistics each window is normalized by; None to feed the scaled values directly.
     """
 
     network: ForecastNetwork | CovariateForecastNetwork
     objective: ForecastObjective
     target_channels: tuple[int, ...]
-    normalization: InstanceNormalization | None
+    statistics_calculator: InstanceStatisticsCalculator | None
 
     def compute_parameters(
         self,
@@ -72,7 +72,7 @@ class ForecastStep:
         window: NormalizedWindow = self._normalize(inputs[0], future_targets)
         raw: Tensor = self._run(window, inputs[1:], num_samples, generator)
         constrained: Tensor = self.objective.constrain(raw)
-        if self.normalization is None:
+        if self.statistics_calculator is None:
             return constrained
         if isinstance(self.network, GenerativeForecastNetwork):
             # Any number of samples may be drawn, and every sample is in the scale of the values.
@@ -146,11 +146,11 @@ class ForecastStep:
         return torch.cat(outputs, dim=-1)
 
     def _normalize(self, past: Tensor, future_targets: Tensor | None) -> NormalizedWindow:
-        if self.normalization is None:
+        if self.statistics_calculator is None:
             return NormalizedWindow(past=past, future_targets=future_targets, statistics=None)
         location: Tensor
         scale: Tensor
-        location, scale = self.normalization.compute_statistics(past)
+        location, scale = self.statistics_calculator.compute_statistics(past)
         targets: list[int] = list(self.target_channels)
         target_location: Tensor = location[..., targets]
         target_scale: Tensor = scale[..., targets]

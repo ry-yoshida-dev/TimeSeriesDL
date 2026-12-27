@@ -4,7 +4,7 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
-from .log_space_scan import LogSpaceScan
+from .log_space_recurrence_scanner import LogSpaceRecurrenceScanner
 from .minimal_recurrent_cell import MinimalRecurrentCell
 
 
@@ -73,7 +73,7 @@ class MinimalRecurrentLayer(nn.Module):
                 difference: Tensor = functional.softplus(-projections[0]) - functional.softplus(-projections[1])
                 log_coefficients = -functional.softplus(difference)
                 log_inputs = -functional.softplus(-difference)
-        hidden: Tensor = LogSpaceScan.scan(log_coefficients, log_inputs + log_candidates)
+        hidden: Tensor = LogSpaceRecurrenceScanner.scan(log_coefficients, log_inputs + log_candidates)
         outputs: Tensor = self.output_projection(hidden)
         return outputs
 

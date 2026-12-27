@@ -17,7 +17,7 @@ from ....interfaces import (
 )
 from .forecast_network import MOMENTForecastNetwork
 from .masked_reconstruction_network import MOMENTMaskedReconstructionNetwork
-from .official_names import MOMENTOfficialNames
+from .name_mapping_builder import MOMENTNameMappingBuilder
 from .reconstruction_network import MOMENTReconstructionNetwork
 from .size import MOMENTSize
 from .summary_network import MOMENTSummaryNetwork
@@ -259,7 +259,7 @@ class MOMENTParameters:
             If the published weights do not fit this architecture.
         """
         network: MOMENTForecastNetwork = MOMENTForecastNetwork(self, shape)
-        self._load(network.encoder, MOMENTOfficialNames.encoder_mapping())
+        self._load(network.encoder, MOMENTNameMappingBuilder.build_encoder_mapping())
         return network
 
     def build_summary_network(self, shape: SummaryShape) -> SummaryNetwork:
@@ -286,7 +286,7 @@ class MOMENTParameters:
             If the published weights do not fit this architecture.
         """
         network: MOMENTSummaryNetwork = MOMENTSummaryNetwork(self, shape)
-        self._load(network.encoder, MOMENTOfficialNames.encoder_mapping())
+        self._load(network.encoder, MOMENTNameMappingBuilder.build_encoder_mapping())
         return network
 
     def build_reconstruction_network(self, shape: SequenceShape) -> ReconstructionNetwork:
@@ -313,7 +313,7 @@ class MOMENTParameters:
             If the published weights do not fit this architecture.
         """
         network: MOMENTReconstructionNetwork = MOMENTReconstructionNetwork(self, shape)
-        self._load(network, MOMENTOfficialNames.reconstruction_mapping())
+        self._load(network, MOMENTNameMappingBuilder.build_reconstruction_mapping())
         return network
 
     def build_masked_reconstruction_network(self, shape: SequenceShape) -> MaskedReconstructionNetwork:
@@ -341,7 +341,7 @@ class MOMENTParameters:
             If the published weights do not fit this architecture.
         """
         network: MOMENTMaskedReconstructionNetwork = MOMENTMaskedReconstructionNetwork(self, shape)
-        self._load(network, MOMENTOfficialNames.reconstruction_mapping())
+        self._load(network, MOMENTNameMappingBuilder.build_reconstruction_mapping())
         return network
 
     def _load(self, module: nn.Module, mapping: ParameterNameMapping) -> None:

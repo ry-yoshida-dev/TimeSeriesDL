@@ -13,9 +13,9 @@ from .n_beats import (
     NBEATSBlockKind,
     NBEATSForecastNetwork,
     NBEATSParameters,
-    NBEATSStack,
+    NBEATSStackSettings,
 )
-from .n_hits import NHITSForecastNetwork, NHITSInterpolation, NHITSParameters, NHITSPooling, NHITSStack
+from .n_hits import NHITSForecastNetwork, NHITSInterpolation, NHITSParameters, NHITSPooling, NHITSStackSettings
 from .tide import (
     TiDECovariateForecastNetwork,
     TiDEDenseEncoderDecoder,
@@ -76,12 +76,12 @@ __all__ = [
     "NBEATSBlockKind",
     "NBEATSForecastNetwork",
     "NBEATSParameters",
-    "NBEATSStack",
+    "NBEATSStackSettings",
     "NHITSForecastNetwork",
     "NHITSInterpolation",
     "NHITSParameters",
     "NHITSPooling",
-    "NHITSStack",
+    "NHITSStackSettings",
     "TSMixerBatchNormalization",
     "TSMixerBlock",
     "TSMixerForecastNetwork",

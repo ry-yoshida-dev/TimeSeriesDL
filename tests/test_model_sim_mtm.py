@@ -5,9 +5,9 @@ from torch import Tensor
 from time_series_dl.models import LITEParameters, ModelSettings, S4Parameters, SequenceShape, TSTParameters
 from time_series_dl.models.architectures.pretrained import SimMTMParameters
 from time_series_dl.models.components.temporal import TemporalPooling
-from time_series_dl.models.interfaces.protocols.encoding import EncodingModel
+from time_series_dl.models.interfaces.protocols.sequence_encoder_builder import SequenceEncoderBuilder
 
-ENCODERS: list[EncodingModel] = [
+ENCODERS: list[SequenceEncoderBuilder] = [
     TSTParameters(model_size=8, num_heads=2, num_layers=1, feedforward_size=16),
     S4Parameters(model_size=8, state_size=4, num_layers=1),
     LITEParameters(),
@@ -16,7 +16,9 @@ ENCODERS: list[EncodingModel] = [
 
 @pytest.mark.parametrize("encoder", ENCODERS, ids=lambda encoder: type(encoder).__name__)
 @pytest.mark.parametrize("constraint_weight", [None, 0.1])
-def test_pretraining_network_trains_every_parameter(encoder: EncodingModel, constraint_weight: float | None) -> None:
+def test_pretraining_network_trains_every_parameter(
+    encoder: SequenceEncoderBuilder, constraint_weight: float | None
+) -> None:
     _ = torch.manual_seed(0)
     model = SimMTMParameters(
         encoder=ModelSettings.from_parameters(encoder),

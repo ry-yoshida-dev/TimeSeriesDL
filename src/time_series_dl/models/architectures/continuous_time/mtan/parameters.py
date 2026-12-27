@@ -2,13 +2,13 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.irregular_heads import IrregularEncoderHead
+from ....components.irregular_heads import EncodedIrregularNetworkBuilder
 from ....interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
 from ....interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ....interfaces.shapes.irregular_sequence import IrregularSequenceShape
 from ....interfaces.shapes.irregular_summary import IrregularSummaryShape
 from .irregular_interpolation_network import MTANInterpolationNetwork
-from .irregular_sequence_encoder import MTANSequenceEncoder
+from .irregular_sequence_encoder import MTANIrregularSequenceEncoder
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -39,7 +39,7 @@ class MTANParameters:
         Standard deviation of the Gaussian likelihood of the interpolation network.
     kl_weight : float
         Weight of the Kullback-Leibler divergence in the loss of the interpolation network.
-    head : IrregularEncoderHead
+    head : EncodedIrregularNetworkBuilder
         Output layers of the summary network.
 
     Raises
@@ -57,7 +57,9 @@ class MTANParameters:
     projection_size: int = 50
     observation_std: float = 0.01
     kl_weight: float = 1.0
-    head: IrregularEncoderHead = field(default_factory=lambda: IrregularEncoderHead(hidden_sizes=(300, 300)))
+    head: EncodedIrregularNetworkBuilder = field(
+        default_factory=lambda: EncodedIrregularNetworkBuilder(hidden_sizes=(300, 300))
+    )
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -69,7 +71,7 @@ class MTANParameters:
             projection_size=self.projection_size,
         )
         ParameterValidator.require_real_numbers(observation_std=self.observation_std, kl_weight=self.kl_weight)
-        ParameterValidator.require_instances(IrregularEncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedIrregularNetworkBuilder, head=self.head)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("num_heads", self.num_heads),
@@ -90,7 +92,7 @@ class MTANParameters:
         if self.kl_weight < 0.0:
             raise ValueError(f"kl_weight must not be negative, got {self.kl_weight}")
 
-    def build_irregular_encoder(self, input_channels: int) -> MTANSequenceEncoder:
+    def build_irregular_encoder(self, input_channels: int) -> MTANIrregularSequenceEncoder:
         """
         Build the untrained mTAND-Enc encoder.
 
@@ -101,10 +103,10 @@ class MTANParameters:
 
         Returns
         -------
-        MTANSequenceEncoder
+        MTANIrregularSequenceEncoder
             The encoder.
         """
-        return MTANSequenceEncoder(
+        return MTANIrregularSequenceEncoder(
             input_channels, self.hidden_size, self.time_embedding_size, self.num_heads, self.num_reference_points
         )
 

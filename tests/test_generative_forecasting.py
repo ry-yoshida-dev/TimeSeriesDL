@@ -10,18 +10,20 @@ from time_series_dl.models.architectures.recurrent.time_grad import TimeGradPara
 from time_series_dl.models.architectures.transformer.csdi import CSDIParameters
 from time_series_dl.models.components.diffusion import NoiseSchedule
 from time_series_dl.models.interfaces.generative_forecast_network import GenerativeForecastNetwork
-from time_series_dl.models.interfaces.protocols.generative_forecasting import GenerativeForecastingModel
+from time_series_dl.models.interfaces.protocols.generative_forecast_network_builder import (
+    GenerativeForecastNetworkBuilder,
+)
 from time_series_dl.tasks.forecasting import (
     CovariateMismatchError,
     Forecaster,
     ForecasterSettings,
-    ForecastWindow,
+    ForecastWindowSettings,
     GaussianObjective,
     SampleObjective,
     SeriesCovariates,
 )
 
-GENERATIVE_MODELS: list[GenerativeForecastingModel] = [
+GENERATIVE_MODELS: list[GenerativeForecastNetworkBuilder] = [
     TimeGradParameters(
         hidden_size=8,
         conditioning_size=8,
@@ -44,14 +46,14 @@ GENERATIVE_MODELS: list[GenerativeForecastingModel] = [
 ]
 
 
-def _is_registered(model: GenerativeForecastingModel) -> bool:
+def _is_registered(model: GenerativeForecastNetworkBuilder) -> bool:
     return type(model).__name__ in {architecture.parameters_type.__name__ for architecture in ModelArchitecture}
 
 
-def _build(model: GenerativeForecastingModel, training: TrainingSettings) -> Forecaster:
+def _build(model: GenerativeForecastNetworkBuilder, training: TrainingSettings) -> Forecaster:
     return ForecasterSettings(
         model=ModelSettings.from_parameters(model),
-        window=ForecastWindow(input_length=16, horizon=4, stride=4),
+        window=ForecastWindowSettings(input_length=16, horizon=4, stride=4),
         objective=objective_config(SampleObjective(num_samples=6, prediction_quantiles=(0.1, 0.5, 0.9))),
         training=training,
         target_channels=(1, 0),
@@ -60,7 +62,7 @@ def _build(model: GenerativeForecastingModel, training: TrainingSettings) -> For
 
 @pytest.mark.parametrize("model", GENERATIVE_MODELS)
 def test_generative_forecaster_returns_statistics_of_samples(
-    model: GenerativeForecastingModel, fast_training: TrainingSettings, sine_series: np.ndarray
+    model: GenerativeForecastNetworkBuilder, fast_training: TrainingSettings, sine_series: np.ndarray
 ) -> None:
     forecaster = _build(model, fast_training)
     history = forecaster.fit(sine_series[:200], sine_series[200:300])
@@ -83,7 +85,7 @@ def test_generative_forecaster_returns_statistics_of_samples(
 
 @pytest.mark.parametrize("model", GENERATIVE_MODELS)
 def test_generative_forecaster_round_trips(
-    model: GenerativeForecastingModel, fast_training: TrainingSettings, sine_series: np.ndarray, tmp_path: Path
+    model: GenerativeForecastNetworkBuilder, fast_training: TrainingSettings, sine_series: np.ndarray, tmp_path: Path
 ) -> None:
     if not _is_registered(model):
         pytest.skip(f"{type(model).__name__} is not a ModelArchitecture yet, so its settings cannot be saved.")
@@ -105,7 +107,7 @@ def test_generative_models_need_sample_objective_and_no_covariates(
     with pytest.raises(ValueError, match="sample objective"):
         _ = ForecasterSettings(
             model=ModelSettings.from_parameters(GENERATIVE_MODELS[0]),
-            window=ForecastWindow(16, 4),
+            window=ForecastWindowSettings(16, 4),
             objective=objective_config(GaussianObjective()),
         )
     forecaster = _build(GENERATIVE_MODELS[1], fast_training)
@@ -119,7 +121,7 @@ def test_sample_objective_trains_any_network_with_the_crps(
 ) -> None:
     forecaster = ForecasterSettings(
         model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(16,))),
-        window=ForecastWindow(input_length=16, horizon=4, stride=2),
+        window=ForecastWindowSettings(input_length=16, horizon=4, stride=2),
         objective=objective_config(SampleObjective(num_samples=8)),
         training=fast_training,
     ).build()

@@ -14,10 +14,10 @@ from torch.utils.data import TensorDataset
 from ....data.irregular import IrregularScaler, IrregularSequenceCollection, PaddedIrregularSequences, QueryTimes
 from ....models.interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
 from ....models.interfaces.irregular_tensors import IrregularTensors
-from ....models.interfaces.protocols.irregular_interpolation import IrregularInterpolationModel
+from ....models.interfaces.protocols.irregular_interpolation_network_builder import IrregularInterpolationNetworkBuilder
 from ....models.interfaces.shapes.irregular_sequence import IrregularSequenceShape
 from ....persistence import Checkpoint, SettingsCodec, TaskKind, restorable_model
-from ....runtime import BatchedInference, Device
+from ....runtime import BatchedInferenceRunner, Device
 from ....training import Trainer, TrainingHistory
 from .interpolation_step import IrregularInterpolationStep
 from .metrics import InterpolationMetrics
@@ -169,7 +169,7 @@ class IrregularInterpolator:
             )
         padded: PaddedIrregularSequences = self._scaler.transform(context.pad())
         queries: Tensor = torch.from_numpy(self._scaler.transform_times(query_times.pad()).astype(np.float32))
-        outputs: Tensor = BatchedInference(self._trainer.device, self.settings.training.batch_size).run(
+        outputs: Tensor = BatchedInferenceRunner(self._trainer.device, self.settings.training.batch_size).run(
             lambda batch: network(IrregularTensors.from_batch(batch).trimmed(), batch[4]),
             TensorDataset(*padded.to_tensors(), queries),
         )
@@ -284,7 +284,7 @@ class IrregularInterpolator:
         return interpolator
 
     def _build_network(self, is_restoring: bool = False) -> IrregularInterpolationNetwork:
-        model: IrregularInterpolationModel = (
+        model: IrregularInterpolationNetworkBuilder = (
             restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
         )
         return model.build_irregular_interpolation_network(IrregularSequenceShape(channels=self._channels))

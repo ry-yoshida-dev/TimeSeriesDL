@@ -6,7 +6,7 @@ from array_type import FloatArray, IndexArray
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ....runtime import BatchedInference
+from ....runtime import BatchedInferenceRunner
 from ....training import Trainer, TrainingSettings
 from .discrimination_step import DiscriminationStep
 from .recurrent_scorer import RecurrentScorer
@@ -72,7 +72,7 @@ class DiscriminativeScore:
         channels: int = int(real.shape[2])
         network: RecurrentScorer = RecurrentScorer(channels, max(channels // 2, 1), 1)
         _ = trainer.fit(network, DiscriminationStep(network), training_data)
-        logits: Tensor = BatchedInference(trainer.device, self.training.batch_size).run(
+        logits: Tensor = BatchedInferenceRunner(trainer.device, self.training.batch_size).run(
             lambda batch: network(batch[0])[:, -1, 0], TensorDataset(test_data.tensors[0])
         )
         is_correct: Tensor = (logits > 0.0) == test_data.tensors[1].bool()

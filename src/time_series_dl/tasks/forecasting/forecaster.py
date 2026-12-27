@@ -26,21 +26,21 @@ from ...data import (
     WindowCovariates,
 )
 from ...models.interfaces import (
-    CovariateForecastingModel,
     CovariateForecastNetwork,
+    CovariateForecastNetworkBuilder,
     CovariateForecastShape,
-    ForecastingModel,
     ForecastNetwork,
+    ForecastNetworkBuilder,
     ForecastShape,
 )
-from ...models.interfaces.protocols.generative_forecasting import GenerativeForecastingModel
-from ...models.interfaces.protocols.zero_shot_forecasting import ZeroShotForecastingModel
+from ...models.interfaces.protocols.generative_forecast_network_builder import GenerativeForecastNetworkBuilder
+from ...models.interfaces.protocols.zero_shot_forecast_network_builder import ZeroShotForecastNetworkBuilder
 from ...persistence import Checkpoint, EncodedValue, SettingsCodec, TaskKind, restorable_model
-from ...runtime import BatchedInference, Device
+from ...runtime import BatchedInferenceRunner, Device
 from ...training import Trainer, TrainingHistory
 from .backtest import ForecastBacktest
 from .forecast_step import ForecastStep
-from .instance_normalization import InstanceNormalization
+from .instance_statistics_calculator import InstanceStatisticsCalculator
 from .metrics import ForecastMetrics
 from .objective import ForecastObjective
 from .objectives import (
@@ -68,9 +68,9 @@ class Forecaster:
     ``SeriesCovariates`` add known covariates (known for the past window and the horizon, such as calendar features or
     planned promotions) and static numeric and categorical features of each series. A forecaster fitted with
     covariates needs covariates of the same dimensions wherever it forecasts, and one fitted without them accepts
-    none; otherwise ``CovariateMismatchError`` is raised. Models that implement ``CovariateForecastingModel`` (TiDE,
-    Temporal Fusion Transformer, DeepAR) read covariates as in their papers; every other model reads them through
-    ``CovariateAdapterNetwork``, except generative models, which read none.
+    none; otherwise ``CovariateMismatchError`` is raised. Models that implement ``CovariateForecastNetworkBuilder``
+    (TiDE, Temporal Fusion Transformer, DeepAR) read covariates as in their papers; every other model reads them
+    through ``CovariateAdapterNetwork``, except generative models, which read none.
 
     Every forecast can come with sample paths: generative models (TimeGrad, CSDI) draw them, and their point forecast
     and quantiles are statistics of the samples; other models draw them from the objective's distribution. Samples are
@@ -254,12 +254,12 @@ class Forecaster:
             ``QuantileObjective`` of the model's ``zero_shot_quantile_levels``), a series is invalid, or a target
             channel is out of range.
         """
-        model: ForecastingModel = self.settings.build_model()
-        if not isinstance(model, ZeroShotForecastingModel):
+        model: ForecastNetworkBuilder = self.settings.build_model()
+        if not isinstance(model, ZeroShotForecastNetworkBuilder):
             raise TypeError(f"{type(model).__name__} does not forecast zero-shot; call fit() instead.")
         if not model.is_pretrained:
             raise ValueError(f"{type(model).__name__} names no published weights; set its weights or call fit().")
-        if isinstance(model, GenerativeForecastingModel):
+        if isinstance(model, GenerativeForecastNetworkBuilder):
             if not isinstance(self._objective, SampleObjective):
                 raise ValueError(
                     f"{type(model).__name__} forecasts sample paths; zero-shot forecasts need SampleObjective, "
@@ -334,7 +334,7 @@ class Forecaster:
             *self._convert_covariates(covariates, windows.num_sequences),
         )
         generator: torch.Generator = self._create_generator()
-        outputs: Tensor = BatchedInference(self._trainer.device, self.settings.training.batch_size).run(
+        outputs: Tensor = BatchedInferenceRunner(self._trainer.device, self.settings.training.batch_size).run(
             lambda batch: step.compute_outputs(batch, num_samples, generator), TensorDataset(*inputs)
         )
         unscaled: FloatArray = self._target_scaler.inverse_transform(outputs.permute(0, 1, 3, 2).numpy()).transpose(
@@ -576,15 +576,15 @@ class Forecaster:
             network=self._build_network(shape, is_restoring),
             objective=self._objective,
             target_channels=targets,
-            normalization=InstanceNormalization() if self.settings.is_instance_normalized else None,
+            statistics_calculator=InstanceStatisticsCalculator() if self.settings.is_instance_normalized else None,
         )
 
     def _build_network(self, shape: ForecastShape, is_restoring: bool) -> ForecastNetwork | CovariateForecastNetwork:
-        built: ForecastingModel = self.settings.build_model()
-        model: ForecastingModel = restorable_model(built) if is_restoring else built
+        built: ForecastNetworkBuilder = self.settings.build_model()
+        model: ForecastNetworkBuilder = restorable_model(built) if is_restoring else built
         if self._covariate_scaler is None:
             return model.build_forecast_network(shape)
-        if isinstance(model, GenerativeForecastingModel):
+        if isinstance(model, GenerativeForecastNetworkBuilder):
             raise CovariateMismatchError(f"{type(model).__name__} is generative and reads no covariates; pass none.")
         dimensions: CovariateDimensions = self._covariate_scaler.dimensions
         # Normalized windows also pass the location and log scale of each target channel as static features.
@@ -595,7 +595,7 @@ class Forecaster:
             static_channels=dimensions.static_channels + statistics,
             static_cardinalities=self._covariate_scaler.cardinalities,
         )
-        if isinstance(model, CovariateForecastingModel):
+        if isinstance(model, CovariateForecastNetworkBuilder):
             return model.build_covariate_forecast_network(covariate_shape)
         return self.settings.covariate_adapter.build_network(model, covariate_shape)
 

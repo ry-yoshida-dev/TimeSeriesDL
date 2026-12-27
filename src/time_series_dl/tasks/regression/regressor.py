@@ -14,9 +14,9 @@ from torch.utils.data import TensorDataset
 
 from ...data import ChannelScaler, SequenceArray
 from ...models import SummaryNetwork, SummaryShape
-from ...models.interfaces.protocols.summary import SummaryModel
+from ...models.interfaces.protocols.summary_network_builder import SummaryNetworkBuilder
 from ...persistence import Checkpoint, SettingsCodec, TaskKind, restorable_model
-from ...runtime import BatchedInference, Device
+from ...runtime import BatchedInferenceRunner, Device
 from ...training import Trainer, TrainingHistory
 from .regression_step import RegressionStep
 from .settings import RegressorSettings
@@ -178,7 +178,7 @@ class SequenceRegressor:
         network: SummaryNetwork = self.network
         sequences: SequenceArray = SequenceArray(X)
         sequences.require_shape(self._length, self._channels)
-        outputs: Tensor = BatchedInference(self._trainer.device, self.settings.training.batch_size).run(
+        outputs: Tensor = BatchedInferenceRunner(self._trainer.device, self.settings.training.batch_size).run(
             lambda batch: network(batch[0]), TensorDataset(torch.from_numpy(self._scaler.transform(sequences.values)))
         )
         predictions: FloatArray = self._target_scaler.inverse_transform(outputs.double().numpy())
@@ -290,7 +290,7 @@ class SequenceRegressor:
         return regressor
 
     def _build_network(self, is_restoring: bool = False) -> SummaryNetwork:
-        model: SummaryModel = (
+        model: SummaryNetworkBuilder = (
             restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
         )
         return model.build_summary_network(

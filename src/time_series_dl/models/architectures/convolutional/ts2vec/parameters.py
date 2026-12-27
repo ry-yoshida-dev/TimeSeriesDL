@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
@@ -17,8 +17,8 @@ from .pretraining_network import TS2VecPretrainingNetwork
 from .sequence_encoder import TS2VecSequenceEncoder
 
 
-def _build_default_head() -> EncoderHead:
-    return EncoderHead(pooling=TemporalPooling.MAX)
+def _build_default_head() -> EncodedNetworkBuilder:
+    return EncodedNetworkBuilder(pooling=TemporalPooling.MAX)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -48,7 +48,7 @@ class TS2VecParameters:
         Weight of the instance-wise loss; the temporal loss has weight ``1 - alpha``.
     temporal_unit : int
         Number of the finest levels of the hierarchy without the temporal loss.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers of every task.
 
     Raises
@@ -66,7 +66,7 @@ class TS2VecParameters:
     mask_ratio: float = 0.5
     alpha: float = 0.5
     temporal_unit: int = 0
-    head: EncoderHead = field(default_factory=_build_default_head)
+    head: EncodedNetworkBuilder = field(default_factory=_build_default_head)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -77,7 +77,7 @@ class TS2VecParameters:
             temporal_unit=self.temporal_unit,
         )
         ParameterValidator.require_real_numbers(dropout=self.dropout, mask_ratio=self.mask_ratio, alpha=self.alpha)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("output_size", self.output_size),

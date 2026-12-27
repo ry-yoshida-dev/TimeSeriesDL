@@ -12,7 +12,7 @@ shared with N-HiTS.
 | Component | Description |
 | --------- | ----------- |
 | [parameters.py](./parameters.py) | `NBEATSParameters`: stacks, trend degree and harmonics, with generic and interpretable presets. |
-| [stack.py](./stack.py) | `NBEATSStack`: basis, blocks, layers, width and weight sharing of one stack. |
+| [stack_settings.py](./stack_settings.py) | `NBEATSStackSettings`: basis, blocks, layers, width and weight sharing of one stack. |
 | [block_kind.py](./block_kind.py) | `NBEATSBlockKind`: generic, trend or seasonality basis. |
 | [basis_expansion_block.py](./basis_expansion_block.py) | `BasisExpansionBlock`: backcast and forecast of one block. |
 | [doubly_residual_stacking.py](./doubly_residual_stacking.py) | `DoublyResidualStacking`: residual chaining of blocks over each channel. |

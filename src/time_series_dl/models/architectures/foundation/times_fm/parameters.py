@@ -7,7 +7,7 @@ from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import TimesFMForecastNetwork
 from .frequency import TimesFMFrequency
-from .official_names import TimesFMOfficialNames
+from .name_mapping_builder import TimesFMNameMappingBuilder
 from .release import TimesFMRelease
 
 
@@ -206,5 +206,5 @@ class TimesFMParameters:
         """
         network: TimesFMForecastNetwork = TimesFMForecastNetwork(self, shape)
         if self.is_weights_loaded:
-            PretrainedWeightsLoader.load(network, self.weights, TimesFMOfficialNames.mapping())
+            PretrainedWeightsLoader.load(network, self.weights, TimesFMNameMappingBuilder.build())
         return network

@@ -11,7 +11,7 @@ supervised training is provided, without the self-supervised pretraining of the 
 | Component | Description |
 | --------- | ----------- |
 | [parameters.py](./parameters.py) | `PatchTSTParameters`: patching, Transformer sizes, dropout and normalization. |
-| [token_normalization.py](./token_normalization.py) | `TokenNormalization`: batch or layer normalization of the tokens. |
+| [token_normalization_kind.py](./token_normalization_kind.py) | `TokenNormalizationKind`: batch or layer normalization of the tokens. |
 | [token_norm.py](./token_norm.py) | `PatchTSTTokenNorm`: the chosen normalization applied to token sequences. |
 | [encoder_layer.py](./encoder_layer.py) | `PatchTSTEncoderLayer`: self-attention and feed-forward network. |
 | [encoder.py](./encoder.py) | `PatchTSTEncoder`: padding, patching, embedding and encoder layers per channel. |

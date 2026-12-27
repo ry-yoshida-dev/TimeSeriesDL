@@ -42,7 +42,7 @@ head's `mean` reduction, prompt tuning and gradient checkpointing are not provid
 | [masked_reconstruction_network.py](./masked_reconstruction_network.py) | `MOMENTMaskedReconstructionNetwork`: zero-shot reconstruction with missing values hidden. |
 | [forecast_network.py](./forecast_network.py) | `MOMENTForecastNetwork`: flattened patch states of each target channel to its horizon. |
 | [summary_network.py](./summary_network.py) | `MOMENTSummaryNetwork`: mean patch states of all channels to the output vector. |
-| [official_names.py](./official_names.py) | `MOMENTOfficialNames`: renamings of the published parameter names. |
+| [name_mapping_builder.py](./name_mapping_builder.py) | `MOMENTNameMappingBuilder`: renamings of the published parameter names. |
 
 ## Examples
 

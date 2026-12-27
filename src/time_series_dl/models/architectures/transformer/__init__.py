@@ -97,7 +97,7 @@ from .patch_tst import (
     PatchTSTReconstructionNetwork,
     PatchTSTSummaryNetwork,
     PatchTSTTokenNorm,
-    TokenNormalization,
+    TokenNormalizationKind,
 )
 from .pyraformer import (
     PyraformerCoarserScaleConstruction,
@@ -269,7 +269,7 @@ __all__ = [
     "TimeXerEndogenousEmbedding",
     "TimeXerForecastNetwork",
     "TimeXerParameters",
-    "TokenNormalization",
+    "TokenNormalizationKind",
     "TranADAnomalyScoringNetwork",
     "TranADDecoder",
     "TranADDecoderLayer",

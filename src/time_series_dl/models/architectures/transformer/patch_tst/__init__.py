@@ -5,7 +5,7 @@ from .parameters import PatchTSTParameters
 from .reconstruction_network import PatchTSTReconstructionNetwork
 from .summary_network import PatchTSTSummaryNetwork
 from .token_norm import PatchTSTTokenNorm
-from .token_normalization import TokenNormalization
+from .token_normalization_kind import TokenNormalizationKind
 
 __all__ = [
     "PatchTSTEncoder",
@@ -15,5 +15,5 @@ __all__ = [
     "PatchTSTReconstructionNetwork",
     "PatchTSTSummaryNetwork",
     "PatchTSTTokenNorm",
-    "TokenNormalization",
+    "TokenNormalizationKind",
 ]

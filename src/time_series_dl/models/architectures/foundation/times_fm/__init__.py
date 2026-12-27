@@ -4,7 +4,7 @@ from .feed_forward import TimesFMFeedForward
 from .forecast_network import TimesFMForecastNetwork
 from .frequency import TimesFMFrequency
 from .model import TimesFMModel
-from .official_names import TimesFMOfficialNames
+from .name_mapping_builder import TimesFMNameMappingBuilder
 from .parameters import TimesFMParameters
 from .release import TimesFMRelease
 from .residual_block import TimesFMResidualBlock
@@ -16,7 +16,7 @@ __all__ = [
     "TimesFMForecastNetwork",
     "TimesFMFrequency",
     "TimesFMModel",
-    "TimesFMOfficialNames",
+    "TimesFMNameMappingBuilder",
     "TimesFMParameters",
     "TimesFMRelease",
     "TimesFMResidualBlock",

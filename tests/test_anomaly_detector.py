@@ -12,25 +12,25 @@ from torch.utils.data import TensorDataset
 from time_series_dl import Device, TrainingSettings
 from time_series_dl.models import (
     DLinearParameters,
-    ForecastingModel,
+    ForecastNetworkBuilder,
     MLPParameters,
     ModelSettings,
     NBEATSParameters,
-    ReconstructionModel,
+    ReconstructionNetworkBuilder,
 )
 from time_series_dl.models.architectures.mlp.usad import USADParameters
 from time_series_dl.models.architectures.transformer.anomaly_transformer import AnomalyTransformerParameters
 from time_series_dl.models.architectures.transformer.dcdetector import DCdetectorParameters
 from time_series_dl.models.architectures.transformer.tranad import TranADParameters
-from time_series_dl.models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
+from time_series_dl.models.interfaces.protocols.anomaly_scoring_network_builder import AnomalyScoringNetworkBuilder
 from time_series_dl.tasks.anomaly_detection import (
     AnomalyDetectionMetrics,
     AnomalyDetector,
     AnomalyDetectorSettings,
-    AnomalyScoring,
-    ForecastErrorScoring,
-    NativeScoring,
-    ReconstructionErrorScoring,
+    AnomalyScoringStepBuilder,
+    ForecastErrorScoringStepBuilder,
+    NativeScoringStepBuilder,
+    ReconstructionErrorScoringStepBuilder,
 )
 from time_series_dl.training import EpochScheduledObjective, Trainer
 
@@ -130,42 +130,46 @@ def test_range_based_metrics() -> None:
 @pytest.mark.parametrize(
     ("model", "expected"),
     [
-        (MLPParameters(), ReconstructionErrorScoring),
-        (NBEATSParameters(), ForecastErrorScoring),
-        (USADParameters(), NativeScoring),
-        (DCdetectorParameters(), NativeScoring),
+        (MLPParameters(), ReconstructionErrorScoringStepBuilder),
+        (NBEATSParameters(), ForecastErrorScoringStepBuilder),
+        (USADParameters(), NativeScoringStepBuilder),
+        (DCdetectorParameters(), NativeScoringStepBuilder),
     ],
 )
 def test_default_scoring_follows_the_model(
-    model: ReconstructionModel | ForecastingModel | AnomalyScoringModel, expected: type[AnomalyScoring]
+    model: ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder,
+    expected: type[AnomalyScoringStepBuilder],
 ) -> None:
     assert isinstance(
-        AnomalyDetectorSettings(model=ModelSettings.from_parameters(model), window_length=15).build_scoring(), expected
+        AnomalyDetectorSettings(
+            model=ModelSettings.from_parameters(model), window_length=15
+        ).build_scoring_step_builder(),
+        expected,
     )
 
 
 def test_scoring_must_fit_the_model() -> None:
-    with pytest.raises(TypeError, match="does not support ReconstructionErrorScoring"):
+    with pytest.raises(TypeError, match="does not support ReconstructionErrorScoringStepBuilder"):
         _ = AnomalyDetectorSettings(
             model=ModelSettings.from_parameters(USADParameters()),
             window_length=8,
-            scoring=scoring_config(ReconstructionErrorScoring()),
+            scoring=scoring_config(ReconstructionErrorScoringStepBuilder()),
         )
-    with pytest.raises(TypeError, match="does not support NativeScoring"):
+    with pytest.raises(TypeError, match="does not support NativeScoringStepBuilder"):
         _ = AnomalyDetectorSettings(
             model=ModelSettings.from_parameters(MLPParameters()),
             window_length=8,
-            scoring=scoring_config(NativeScoring()),
+            scoring=scoring_config(NativeScoringStepBuilder()),
         )
     with pytest.raises(ValueError, match="horizon"):
-        _ = ForecastErrorScoring(horizon=0)
+        _ = ForecastErrorScoringStepBuilder(horizon=0)
 
 
 def test_forecast_error_scoring_finds_injected_spike() -> None:
     detector = AnomalyDetectorSettings(
         model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(32,))),
         window_length=20,
-        scoring=scoring_config(ForecastErrorScoring()),
+        scoring=scoring_config(ForecastErrorScoringStepBuilder()),
         training=TrainingSettings(max_epochs=30, device=Device.CPU, learning_rate=3e-3),
     ).build()
     _ = detector.fit(make_series(800, seed=0))
@@ -184,7 +188,7 @@ def test_forecast_error_score_is_the_one_step_error(fast_training: TrainingSetti
     detector = AnomalyDetectorSettings(
         model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(4,))),
         window_length=8,
-        scoring=scoring_config(ForecastErrorScoring(is_instance_normalized=False)),
+        scoring=scoring_config(ForecastErrorScoringStepBuilder(is_instance_normalized=False)),
         scaling=scaling_config(NoScalingParameters()),
         training=fast_training,
     ).build()
@@ -202,7 +206,7 @@ def test_forecast_error_scoring_averages_horizon_errors(fast_training: TrainingS
     detector = AnomalyDetectorSettings(
         model=ModelSettings.from_parameters(DLinearParameters()),
         window_length=12,
-        scoring=scoring_config(ForecastErrorScoring(horizon=3)),
+        scoring=scoring_config(ForecastErrorScoringStepBuilder(horizon=3)),
         training=fast_training,
     ).build()
     with pytest.raises(ValueError, match="at least 15 steps"):
@@ -214,29 +218,33 @@ def test_forecast_error_scoring_averages_horizon_errors(fast_training: TrainingS
 
 
 ANOMALY_MODELS: list[
-    tuple[ReconstructionModel | ForecastingModel | AnomalyScoringModel, AnomalyScoring, ScalingParameters]
+    tuple[
+        ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder,
+        AnomalyScoringStepBuilder,
+        ScalingParameters,
+    ]
 ] = [
-    (MLPParameters(hidden_sizes=(8,)), ReconstructionErrorScoring(), StandardScalingParameters()),
-    (DLinearParameters(), ForecastErrorScoring(horizon=2), StandardScalingParameters()),
-    (USADParameters(latent_size_per_step=2), NativeScoring(), MinMaxScalingParameters()),
-    (TranADParameters(), NativeScoring(), MinMaxScalingParameters()),
+    (MLPParameters(hidden_sizes=(8,)), ReconstructionErrorScoringStepBuilder(), StandardScalingParameters()),
+    (DLinearParameters(), ForecastErrorScoringStepBuilder(horizon=2), StandardScalingParameters()),
+    (USADParameters(latent_size_per_step=2), NativeScoringStepBuilder(), MinMaxScalingParameters()),
+    (TranADParameters(), NativeScoringStepBuilder(), MinMaxScalingParameters()),
     (
         AnomalyTransformerParameters(model_size=8, num_heads=2, num_layers=1, feedforward_size=8),
-        NativeScoring(),
+        NativeScoringStepBuilder(),
         StandardScalingParameters(),
     ),
     (
         DCdetectorParameters(patch_sizes=(2, 5), model_size=8, num_heads=1, num_layers=1),
-        NativeScoring(),
+        NativeScoringStepBuilder(),
         StandardScalingParameters(),
     ),
 ]
 
 
-@pytest.mark.parametrize(("model", "scoring", "scaling"), ANOMALY_MODELS)
+@pytest.mark.parametrize(("model", "step_builder", "scaling"), ANOMALY_MODELS)
 def test_detector_runs_end_to_end_with_every_kind_of_model(
-    model: ReconstructionModel | ForecastingModel | AnomalyScoringModel,
-    scoring: AnomalyScoring,
+    model: ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder,
+    step_builder: AnomalyScoringStepBuilder,
     scaling: ScalingParameters,
     fast_training: TrainingSettings,
     tmp_path: Path,
@@ -245,7 +253,7 @@ def test_detector_runs_end_to_end_with_every_kind_of_model(
         model=ModelSettings.from_parameters(model),
         window_length=10,
         training_stride=3,
-        scoring=scoring_config(scoring),
+        scoring=scoring_config(step_builder),
         scaling=scaling_config(scaling),
         training=fast_training,
     ).build()

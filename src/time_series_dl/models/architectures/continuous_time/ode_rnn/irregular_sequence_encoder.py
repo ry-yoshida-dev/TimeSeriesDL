@@ -7,7 +7,7 @@ from ....interfaces.irregular_tensors import IrregularTensors
 from .recurrence import ODERNNRecurrence
 
 
-class ODERNNSequenceEncoder(IrregularSequenceEncoder):
+class ODERNNIrregularSequenceEncoder(IrregularSequenceEncoder):
     """
     ODE-RNN read forward from time 0; the hidden state at each sample's last observation is the feature vector.
 

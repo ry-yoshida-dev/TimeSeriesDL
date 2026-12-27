@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
@@ -39,7 +39,7 @@ class MinRNNParameters:
         Ratio of the hidden size of each feedforward network to model_size.
     dropout : float
         Dropout probability of the output of each recurrent layer and feedforward network.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries use the last step by default, since the blocks are causal.
 
     Raises
@@ -54,7 +54,7 @@ class MinRNNParameters:
     num_layers: int = 3
     feedforward_factor: int = 4
     dropout: float = 0.1
-    head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
+    head: EncodedNetworkBuilder = field(default_factory=lambda: EncodedNetworkBuilder(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -65,7 +65,7 @@ class MinRNNParameters:
         )
         ParameterValidator.require_real_numbers(dropout=self.dropout)
         ParameterValidator.require_instances(MinimalRecurrentCell, cell=self.cell)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("hidden_size", self.hidden_size),

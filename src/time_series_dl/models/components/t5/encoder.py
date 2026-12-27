@@ -2,7 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from .attention_mask import T5AttentionMask
+from .attention_bias_builder import T5AttentionBiasBuilder
 from .configuration import T5Configuration
 from .encoder_block import T5EncoderBlock
 from .layer_norm import T5LayerNorm
@@ -51,7 +51,9 @@ class T5Encoder(nn.Module):
             The encoder states with shape (batch, length, model_size).
         """
         length: int = embeddings.shape[1]
-        bias: Tensor = self.position_bias(length, length) + T5AttentionMask.from_padding(is_observed, embeddings.dtype)
+        bias: Tensor = self.position_bias(length, length) + T5AttentionBiasBuilder.from_padding(
+            is_observed, embeddings.dtype
+        )
         hidden: Tensor = self.dropout(embeddings)
         for block in self.blocks:
             hidden = block(hidden, bias)

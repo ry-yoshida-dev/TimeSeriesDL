@@ -1,7 +1,7 @@
 from enum import Enum
 
-from .masking import Masking
-from .maskings import GeometricMasking, PatchMasking
+from .mask_sampler import MaskSampler
+from .mask_samplers import GeometricMaskSampler, PatchMaskSampler
 
 
 class MaskingMethod(Enum):
@@ -20,17 +20,17 @@ class MaskingMethod(Enum):
     PATCH = "patch"
 
     @property
-    def masking_type(self) -> type[Masking]:
+    def mask_sampler_type(self) -> type[MaskSampler]:
         """
-        Get the masking class of the method.
+        Get the mask sampler class of the method.
 
         Returns
         -------
-        type[Masking]
-            The class, such as ``GeometricMasking``.
+        type[MaskSampler]
+            The class, such as ``GeometricMaskSampler``.
         """
         match self:
             case MaskingMethod.GEOMETRIC:
-                return GeometricMasking
+                return GeometricMaskSampler
             case MaskingMethod.PATCH:
-                return PatchMasking
+                return PatchMaskSampler

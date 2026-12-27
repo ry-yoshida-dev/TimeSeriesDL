@@ -17,12 +17,12 @@ from time_series_dl.models.architectures.foundation.chronos_bolt import (
     ChronosBoltParameters,
 )
 from time_series_dl.models.components.pretrained import HubClient, PretrainedWeights, SafetensorsFile
-from time_series_dl.models.interfaces import ForecastingModel, ForecastShape
+from time_series_dl.models.interfaces import ForecastNetworkBuilder, ForecastShape
 from time_series_dl.tasks.forecasting import (
     Forecaster,
     ForecasterSettings,
     ForecastObjective,
-    ForecastWindow,
+    ForecastWindowSettings,
     GaussianObjective,
     PointObjective,
     QuantileObjective,
@@ -53,13 +53,13 @@ def published_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Published
 
 
 def build(
-    model: ForecastingModel = PRETRAINED,
+    model: ForecastNetworkBuilder = PRETRAINED,
     objective: ForecastObjective = LEVELS,
     training: TrainingSettings | None = None,
 ) -> Forecaster:
     return ForecasterSettings(
         model=ModelSettings.from_parameters(model),
-        window=ForecastWindow(input_length=40, horizon=7, stride=5),
+        window=ForecastWindowSettings(input_length=40, horizon=7, stride=5),
         objective=objective_config(objective),
         target_channels=(1, 0),
         scaling=scaling_config(NoScalingParameters()),

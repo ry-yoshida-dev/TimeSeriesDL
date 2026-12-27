@@ -9,5 +9,5 @@ and each step is scored by its forecast loss averaged over channels and over the
 
 | Component | Description |
 | --------- | ----------- |
-| [anomaly_scoring.py](./anomaly_scoring.py) | `ForecastErrorScoring`: horizon and instance normalization; builds the forecast network and its adapter. |
+| [anomaly_scoring_step_builder.py](./anomaly_scoring_step_builder.py) | `ForecastErrorScoringStepBuilder`: horizon and instance normalization; builds the forecast network and its adapter. |
 | [anomaly_scoring_network.py](./anomaly_scoring_network.py) | `ForecastErrorScoringNetwork`: forecast loss for training and for the scores. |

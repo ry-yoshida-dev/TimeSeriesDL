@@ -5,10 +5,15 @@ from typing import override
 
 from dataclass_initializer import DataclassInitializer
 
-from ...models import ForecastingModel, ReconstructionModel
-from ...models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
+from ...models import ForecastNetworkBuilder, ReconstructionNetworkBuilder
+from ...models.interfaces.protocols.anomaly_scoring_network_builder import AnomalyScoringNetworkBuilder
 from .scoring_method import AnomalyScoringMethod
-from .scoring_methods import AnomalyScoring, ForecastErrorScoring, NativeScoring, ReconstructionErrorScoring
+from .scoring_methods import (
+    AnomalyScoringStepBuilder,
+    ForecastErrorScoringStepBuilder,
+    NativeScoringStepBuilder,
+    ReconstructionErrorScoringStepBuilder,
+)
 
 
 @dataclass(frozen=True, eq=False)
@@ -18,14 +23,14 @@ class AnomalyScoringConfig:
 
     Builds from a section such as ``{method: forecast_error, parameters: {horizon: 4}}`` through DataclassInitializer
     or DictConfigHandler. The parameters are validated on construction, and two configs are equal when they have the
-    same method and build equal scorings.
+    same method and build equal step builders.
 
     Attributes
     ----------
     method : AnomalyScoringMethod
         The scoring method, written by value.
     parameters : dict[str, object | None]
-        Fields of the scoring class; missing fields take their defaults. Automatic scoring takes none.
+        Fields of the step builder class; missing fields take their defaults. Automatic scoring takes none.
 
     Raises
     ------
@@ -57,37 +62,39 @@ class AnomalyScoringConfig:
     def __hash__(self) -> int:
         return hash(self.method)
 
-    def build(self, model: ReconstructionModel | ForecastingModel | AnomalyScoringModel) -> AnomalyScoring:
+    def build(
+        self, model: ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder
+    ) -> AnomalyScoringStepBuilder:
         """
-        Build the scoring of a model.
+        Build the step builder of a model.
 
         Parameters
         ----------
-        model : ReconstructionModel | ForecastingModel | AnomalyScoringModel
-            The model parameters, which choose the scoring of automatic scoring.
+        model : ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder
+            The model parameters, which choose the method of automatic scoring.
 
         Returns
         -------
-        AnomalyScoring
-            The scoring, such as ``ForecastErrorScoring``.
+        AnomalyScoringStepBuilder
+            The step builder, such as ``ForecastErrorScoringStepBuilder``.
         """
         if self.method is not AnomalyScoringMethod.AUTOMATIC:
             return self._build_chosen()
-        if isinstance(model, AnomalyScoringModel):
-            return NativeScoring()
-        if isinstance(model, ReconstructionModel):
-            return ReconstructionErrorScoring()
-        return ForecastErrorScoring()
+        if isinstance(model, AnomalyScoringNetworkBuilder):
+            return NativeScoringStepBuilder()
+        if isinstance(model, ReconstructionNetworkBuilder):
+            return ReconstructionErrorScoringStepBuilder()
+        return ForecastErrorScoringStepBuilder()
 
-    def _build_chosen(self) -> AnomalyScoring:
-        scoring_type: type[AnomalyScoring]
+    def _build_chosen(self) -> AnomalyScoringStepBuilder:
+        step_builder_type: type[AnomalyScoringStepBuilder]
         match self.method:
             case AnomalyScoringMethod.AUTOMATIC:
                 raise ValueError("automatic scoring depends on the model.")
             case AnomalyScoringMethod.NATIVE:
-                scoring_type = NativeScoring
+                step_builder_type = NativeScoringStepBuilder
             case AnomalyScoringMethod.RECONSTRUCTION_ERROR:
-                scoring_type = ReconstructionErrorScoring
+                step_builder_type = ReconstructionErrorScoringStepBuilder
             case AnomalyScoringMethod.FORECAST_ERROR:
-                scoring_type = ForecastErrorScoring
-        return DataclassInitializer.build(scoring_type, self.parameters)
+                step_builder_type = ForecastErrorScoringStepBuilder
+        return DataclassInitializer.build(step_builder_type, self.parameters)

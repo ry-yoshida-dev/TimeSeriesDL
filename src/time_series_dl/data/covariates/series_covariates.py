@@ -5,7 +5,7 @@ from array_type import FloatArray
 from numpy.typing import NDArray
 
 from ..sliding_windows import SlidingWindows
-from .array_validation import CovariateArrayValidation
+from .array_validator import CovariateArrayValidator
 from .dimensions import CovariateDimensions
 from .mismatch_error import CovariateMismatchError
 from .window_covariates import WindowCovariates
@@ -45,14 +45,14 @@ class SeriesCovariates:
         if self.known is None and self.static is None and self.static_categories is None:
             raise ValueError("at least one of known, static and static_categories is required.")
         if self.known is not None:
-            object.__setattr__(self, "known", CovariateArrayValidation.require_real(self.known, "known", 2))
+            object.__setattr__(self, "known", CovariateArrayValidator.require_real(self.known, "known", 2))
         if self.static is not None:
-            object.__setattr__(self, "static", CovariateArrayValidation.require_real(self.static, "static", 1))
+            object.__setattr__(self, "static", CovariateArrayValidator.require_real(self.static, "static", 1))
         if self.static_categories is not None:
             object.__setattr__(
                 self,
                 "static_categories",
-                CovariateArrayValidation.require_codes(self.static_categories, "static_categories", 1),
+                CovariateArrayValidator.require_codes(self.static_categories, "static_categories", 1),
             )
 
     @property

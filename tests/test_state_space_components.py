@@ -13,7 +13,7 @@ from time_series_dl.models.components.state_space import (
     DPLRSSMKernel,
     FFTConvolution,
     HiPPOMemory,
-    LinearRecurrence,
+    LinearRecurrenceScanner,
     Mamba2StateSpaceLayer,
     NormalPlusLowRank,
 )
@@ -33,11 +33,13 @@ def test_scan_matches_sequential_recurrence(length: int) -> None:
     _ = torch.manual_seed(0)
     decays: Tensor = torch.rand(2, length, 3)
     inputs: Tensor = torch.randn(2, length, 3)
-    assert torch.allclose(LinearRecurrence.scan(decays, inputs), sequential_recurrence(decays, inputs), atol=1e-6)
+    assert torch.allclose(
+        LinearRecurrenceScanner.scan(decays, inputs), sequential_recurrence(decays, inputs), atol=1e-6
+    )
     complex_decays: Tensor = torch.polar(torch.rand(2, length, 3), torch.randn(2, length, 3))
     complex_inputs: Tensor = torch.randn(2, length, 3, dtype=torch.complex64)
     assert torch.allclose(
-        LinearRecurrence.scan(complex_decays, complex_inputs),
+        LinearRecurrenceScanner.scan(complex_decays, complex_inputs),
         sequential_recurrence(complex_decays, complex_inputs),
         atol=1e-5,
     )
@@ -47,7 +49,7 @@ def test_scan_broadcasts_decays() -> None:
     decays: Tensor = torch.full((1, 1, 2), 0.5)
     inputs: Tensor = torch.ones(1, 3, 2)
     expected: Tensor = torch.tensor([1.0, 1.5, 1.75])[None, :, None].expand(1, 3, 2)
-    assert torch.allclose(LinearRecurrence.scan(decays, inputs), expected)
+    assert torch.allclose(LinearRecurrenceScanner.scan(decays, inputs), expected)
 
 
 def test_fft_convolution_is_causal_convolution() -> None:

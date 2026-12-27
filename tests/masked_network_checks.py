@@ -5,18 +5,20 @@ from torch import Tensor
 
 from time_series_dl.models import SequenceShape
 from time_series_dl.models.interfaces.masked_reconstruction import MaskedReconstruction
-from time_series_dl.models.interfaces.protocols.masked_reconstruction import MaskedReconstructionModel
+from time_series_dl.models.interfaces.protocols.masked_reconstruction_network_builder import (
+    MaskedReconstructionNetworkBuilder,
+)
 
 BATCH_SIZE: int = 3
 
 
-def check_masked_reconstruction_network(model: MaskedReconstructionModel, shape: SequenceShape) -> None:
+def check_masked_reconstruction_network(model: MaskedReconstructionNetworkBuilder, shape: SequenceShape) -> None:
     """
     Check the output shape of a masked reconstruction network and that every parameter receives a gradient.
 
     Parameters
     ----------
-    model : MaskedReconstructionModel
+    model : MaskedReconstructionNetworkBuilder
         The model under test.
     shape : SequenceShape
         The dimensions to build the network with.
@@ -42,13 +44,13 @@ def check_masked_reconstruction_network(model: MaskedReconstructionModel, shape:
     assert bool(torch.isfinite(inferred).all())
 
 
-def check_reads_observed_mask(model: MaskedReconstructionModel, shape: SequenceShape) -> None:
+def check_reads_observed_mask(model: MaskedReconstructionNetworkBuilder, shape: SequenceShape) -> None:
     """
     Check that a zero marked missing is reconstructed differently from the same zero marked observed.
 
     Parameters
     ----------
-    model : MaskedReconstructionModel
+    model : MaskedReconstructionNetworkBuilder
         The model under test.
     shape : SequenceShape
         The dimensions to build the network with; it needs at least two time steps and two channels.

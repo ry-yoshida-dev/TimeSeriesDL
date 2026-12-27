@@ -9,12 +9,12 @@ from irregular_network_checks import (
 from torch import Tensor, nn
 
 from time_series_dl.models.architectures.continuous_time.latent_ode import (
+    LatentODEIrregularSummaryNetwork,
     LatentODEParameters,
-    LatentODESummaryNetwork,
     LatentPosterior,
 )
 from time_series_dl.models.components.differential_equations import ODESolverKind
-from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
+from time_series_dl.models.components.irregular_heads import EncodedIrregularNetworkBuilder
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
 from time_series_dl.models.interfaces.shapes.irregular_summary import IrregularSummaryShape
 
@@ -28,7 +28,7 @@ MODELS: list[LatentODEParameters] = [
         recognition_solver=ODESolverKind.RUNGE_KUTTA,
         dynamics_solver=ODESolverKind.EULER,
         steps_per_interval=1,
-        head=IrregularEncoderHead(hidden_sizes=(4,)),
+        head=EncodedIrregularNetworkBuilder(hidden_sizes=(4,)),
     ),
 ]
 
@@ -46,7 +46,7 @@ def test_interpolation_network(model: LatentODEParameters) -> None:
 def test_summary_loss_adds_the_weighted_task_loss_to_the_negative_elbo() -> None:
     _ = torch.manual_seed(0)
     network = MODELS[0].build_irregular_summary_network(IrregularSummaryShape(input_channels=CHANNELS, output_size=2))
-    assert isinstance(network, LatentODESummaryNetwork)
+    assert isinstance(network, LatentODEIrregularSummaryNetwork)
     sequences: IrregularTensors = make_sequences()
     _ = network.eval()
     with torch.no_grad():

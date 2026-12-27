@@ -8,6 +8,6 @@ Building blocks of the recurrent imputation models that read the observed mask, 
 
 | Component | Description |
 | --------- | ----------- |
-| [time_gap.py](./time_gap.py) | `TimeGap`: time since the previous observation of each channel. |
+| [time_gap_calculator.py](./time_gap_calculator.py) | `TimeGapCalculator`: time since the previous observation of each channel. |
 | [temporal_decay.py](./temporal_decay.py) | `TemporalDecay`: decay rates in (0, 1] learned from the time gaps. |
-| [last_observation.py](./last_observation.py) | `LastObservation`: last observation carried forward. |
+| [last_observation_carrier.py](./last_observation_carrier.py) | `LastObservationCarrier`: carries the last observation forward. |

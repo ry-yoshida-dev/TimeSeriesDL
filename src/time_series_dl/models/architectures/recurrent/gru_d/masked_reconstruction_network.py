@@ -4,7 +4,7 @@ import torch
 from deep_learning_loss import MSELoss
 from torch import Tensor, nn
 
-from ....components.missing_values import LastObservation, TemporalDecay, TimeGap
+from ....components.missing_values import LastObservationCarrier, TemporalDecay, TimeGapCalculator
 from ....interfaces import SequenceShape
 from ....interfaces.masked_reconstruction import MaskedReconstruction
 from ....interfaces.masked_reconstruction_network import MaskedReconstructionNetwork
@@ -54,10 +54,10 @@ class GRUDMaskedReconstructionNetwork(MaskedReconstructionNetwork):
     @override
     def forward(self, values: Tensor, is_observed: Tensor) -> MaskedReconstruction:
         mask: Tensor = is_observed.to(values.dtype)
-        gaps: Tensor = TimeGap.compute(is_observed)
+        gaps: Tensor = TimeGapCalculator.compute(is_observed)
         input_decays: Tensor = self.input_decay(gaps)
         hidden_decays: Tensor = self.hidden_decay(gaps)
-        last_observed: Tensor = LastObservation.carry_forward(values, is_observed, self.mean)
+        last_observed: Tensor = LastObservationCarrier.carry_forward(values, is_observed, self.mean)
         decayed: Tensor = input_decays * last_observed + (1.0 - input_decays) * self.mean
         inputs: Tensor = torch.cat([mask * values + (1.0 - mask) * decayed, mask], dim=2)
         hidden: Tensor = values.new_zeros(values.shape[0], self.hidden_size)

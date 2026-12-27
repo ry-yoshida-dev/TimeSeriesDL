@@ -3,13 +3,13 @@ from typing import override
 import torch
 from torch import Tensor, nn
 
-from ....components.differential_equations import CubicInterpolation, CubicPath, ODESolver
+from ....components.differential_equations import CubicInterpolator, CubicPath, ODESolver
 from ....interfaces.irregular_sequence_encoder import IrregularSequenceEncoder
 from ....interfaces.irregular_tensors import IrregularTensors
 from .vector_field import NeuralCDEVectorField
 
 
-class NeuralCDESequenceEncoder(IrregularSequenceEncoder):
+class NeuralCDEIrregularSequenceEncoder(IrregularSequenceEncoder):
     """
     Neural controlled differential equation (Kidger et al., 2020) over a cubic control path of the observations.
 
@@ -29,7 +29,7 @@ class NeuralCDESequenceEncoder(IrregularSequenceEncoder):
         Size of the hidden layers of the vector field.
     field_layers : int
         Number of hidden layers of the vector field.
-    interpolation : CubicInterpolation
+    interpolator : CubicInterpolator
         Interpolation of the control path.
     solver : ODESolver
         Fixed-step solver.
@@ -48,7 +48,7 @@ class NeuralCDESequenceEncoder(IrregularSequenceEncoder):
         hidden_size: int,
         field_hidden_size: int,
         field_layers: int,
-        interpolation: CubicInterpolation,
+        interpolator: CubicInterpolator,
         solver: ODESolver,
         steps_per_interval: int,
     ) -> None:
@@ -57,7 +57,7 @@ class NeuralCDESequenceEncoder(IrregularSequenceEncoder):
         super().__init__()
         path_channels: int = 1 + 2 * input_channels
         self.hidden_size: int = hidden_size
-        self.interpolation: CubicInterpolation = interpolation
+        self.interpolator: CubicInterpolator = interpolator
         self.solver: ODESolver = solver
         self.steps_per_interval: int = steps_per_interval
         self.initial: nn.Linear = nn.Linear(path_channels, hidden_size)
@@ -72,7 +72,7 @@ class NeuralCDESequenceEncoder(IrregularSequenceEncoder):
 
     @override
     def forward(self, sequences: IrregularTensors) -> Tensor:
-        path: CubicPath = self.interpolation.fit(
+        path: CubicPath = self.interpolator.fit(
             sequences.times, self.build_knots(sequences), sequences.lengths.clamp(min=1)
         )
         state: Tensor = self.initial(path.constant[:, 0])

@@ -1,31 +1,31 @@
-from .anomaly_scoring import AnomalyScoringModel
-from .covariate_forecasting import CovariateForecastingModel
-from .encoding import EncodingModel
-from .forecasting import ForecastingModel
-from .generative_forecasting import GenerativeForecastingModel
-from .irregular_interpolation import IrregularInterpolationModel
-from .irregular_summary import IrregularSummaryModel
-from .masked_reconstruction import MaskedReconstructionModel
-from .pretraining import PretrainingModel
-from .published_weights import PublishedWeightsModel
-from .reconstruction import ReconstructionModel
-from .sequence_generation import SequenceGenerationModel
-from .summary import SummaryModel
-from .zero_shot_forecasting import ZeroShotForecastingModel
+from .anomaly_scoring_network_builder import AnomalyScoringNetworkBuilder
+from .covariate_forecast_network_builder import CovariateForecastNetworkBuilder
+from .forecast_network_builder import ForecastNetworkBuilder
+from .generative_forecast_network_builder import GenerativeForecastNetworkBuilder
+from .irregular_interpolation_network_builder import IrregularInterpolationNetworkBuilder
+from .irregular_summary_network_builder import IrregularSummaryNetworkBuilder
+from .masked_reconstruction_network_builder import MaskedReconstructionNetworkBuilder
+from .pretraining_network_builder import PretrainingNetworkBuilder
+from .published_weights_parameters import PublishedWeightsParameters
+from .reconstruction_network_builder import ReconstructionNetworkBuilder
+from .sequence_encoder_builder import SequenceEncoderBuilder
+from .sequence_generation_network_builder import SequenceGenerationNetworkBuilder
+from .summary_network_builder import SummaryNetworkBuilder
+from .zero_shot_forecast_network_builder import ZeroShotForecastNetworkBuilder
 
 __all__ = [
-    "AnomalyScoringModel",
-    "CovariateForecastingModel",
-    "EncodingModel",
-    "ForecastingModel",
-    "GenerativeForecastingModel",
-    "IrregularInterpolationModel",
-    "IrregularSummaryModel",
-    "MaskedReconstructionModel",
-    "PretrainingModel",
-    "PublishedWeightsModel",
-    "ReconstructionModel",
-    "SequenceGenerationModel",
-    "SummaryModel",
-    "ZeroShotForecastingModel",
+    "AnomalyScoringNetworkBuilder",
+    "CovariateForecastNetworkBuilder",
+    "ForecastNetworkBuilder",
+    "GenerativeForecastNetworkBuilder",
+    "IrregularInterpolationNetworkBuilder",
+    "IrregularSummaryNetworkBuilder",
+    "MaskedReconstructionNetworkBuilder",
+    "PretrainingNetworkBuilder",
+    "PublishedWeightsParameters",
+    "ReconstructionNetworkBuilder",
+    "SequenceEncoderBuilder",
+    "SequenceGenerationNetworkBuilder",
+    "SummaryNetworkBuilder",
+    "ZeroShotForecastNetworkBuilder",
 ]

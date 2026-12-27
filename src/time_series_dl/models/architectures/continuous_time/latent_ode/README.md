@@ -22,5 +22,5 @@ the latent trajectory of each sequence is solved at its own times rather than on
 | [parameters.py](./parameters.py) | `LatentODEParameters`: sizes, solvers, likelihood, loss weights and head. |
 | [latent_posterior.py](./latent_posterior.py) | `LatentPosterior`: Gaussian posterior of the initial latent state. |
 | [generative_model.py](./generative_model.py) | `LatentODEGenerativeModel`: recognition, latent dynamics, decoding and evidence lower bound. |
-| [irregular_summary_network.py](./irregular_summary_network.py) | `LatentODESummaryNetwork`: output layers on the initial latent state. |
+| [irregular_summary_network.py](./irregular_summary_network.py) | `LatentODEIrregularSummaryNetwork`: output layers on the initial latent state. |
 | [irregular_interpolation_network.py](./irregular_interpolation_network.py) | `LatentODEInterpolationNetwork`: the posterior mean decoded at query times. |

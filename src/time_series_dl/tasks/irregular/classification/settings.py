@@ -8,7 +8,7 @@ from deep_learning_loss import ClassificationLossConfig
 from parameter_validator import ParameterValidator
 
 from ....models import ModelSettings
-from ....models.interfaces.protocols.irregular_summary import IrregularSummaryModel
+from ....models.interfaces.protocols.irregular_summary_network_builder import IrregularSummaryNetworkBuilder
 from ....training import TrainingSettings
 
 if TYPE_CHECKING:
@@ -49,13 +49,13 @@ class IrregularClassifierSettings:
         ParameterValidator.require_instances(ClassificationLossConfig, loss=self.loss)
         _ = self.build_model()
 
-    def build_model(self) -> IrregularSummaryModel:
+    def build_model(self) -> IrregularSummaryNetworkBuilder:
         """
         Build the parameters of the model.
 
         Returns
         -------
-        IrregularSummaryModel
+        IrregularSummaryNetworkBuilder
             The parameters.
 
         Raises
@@ -63,7 +63,7 @@ class IrregularClassifierSettings:
         ValueError
             If the architecture does not support this task.
         """
-        return self.model.build_irregular_summary_model()
+        return self.model.build_irregular_summary_network_builder()
 
     def build(self) -> IrregularSequenceClassifier:
         """

@@ -18,7 +18,7 @@ channels; with one parameter per value it outputs the mean head (the official po
 invariant, so other settings change the forecasts only through numerical precision).
 
 Differences from the official code: the published PyTorch weights are those of the Hugging Face `transformers` port
-(`TimesFmModelForPrediction`), whose names `TimesFMOfficialNames` maps. Contexts are left-padded to whole patches
+(`TimesFmModelForPrediction`), whose names `TimesFMNameMappingBuilder` maps. Contexts are left-padded to whole patches
 instead of to the full context length, which gives the same forecasts because padded patches are masked. Decoding
 beyond 128 values follows the original `timesfm` package (the `transformers` port decodes only one block, and its
 loop would misalign the padding mask in later blocks). Missing values (NaN) are treated as padding. The positional
@@ -39,4 +39,4 @@ official code does not.
 | [decoder_layer.py](./decoder_layer.py) | `TimesFMDecoderLayer`: causal self-attention and feed-forward network. |
 | [model.py](./model.py) | `TimesFMModel`: normalization, patch embedding, decoder layers and the output block of the last patch. |
 | [forecast_network.py](./forecast_network.py) | `TimesFMForecastNetwork`: autoregressive forecasts of each target channel. |
-| [official_names.py](./official_names.py) | `TimesFMOfficialNames`: renaming of the published parameter names. |
+| [name_mapping_builder.py](./name_mapping_builder.py) | `TimesFMNameMappingBuilder`: renaming of the published parameter names. |

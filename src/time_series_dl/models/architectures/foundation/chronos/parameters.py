@@ -8,7 +8,7 @@ from ....components.t5 import T5Configuration, T5FeedForwardKind
 from ....interfaces import ForecastNetwork, ForecastShape
 from ....interfaces.generative_forecast_network import GenerativeForecastNetwork
 from .forecast_network import ChronosForecastNetwork
-from .official_names import ChronosOfficialNames
+from .name_mapping_builder import ChronosNameMappingBuilder
 from .size import ChronosSize
 
 
@@ -285,7 +285,7 @@ class ChronosParameters:
         """
         network: ChronosForecastNetwork = ChronosForecastNetwork(self, shape)
         if self.is_weights_loaded:
-            PretrainedWeightsLoader.load(network, self.weights, ChronosOfficialNames.mapping())
+            PretrainedWeightsLoader.load(network, self.weights, ChronosNameMappingBuilder.build())
         return network
 
     def build_forecast_network(self, shape: ForecastShape) -> ForecastNetwork:

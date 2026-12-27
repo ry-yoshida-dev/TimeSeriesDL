@@ -2,14 +2,14 @@ import pytest
 
 from time_series_dl.models import (
     Activation,
-    EncoderHead,
+    EncodedNetworkBuilder,
     MiniRocketParameters,
     ModelArchitecture,
     ModelSettings,
     MTANParameters,
     NBEATSBlockKind,
     NBEATSParameters,
-    NBEATSStack,
+    NBEATSStackSettings,
     PatchTSTParameters,
     PretrainedEncoderParameters,
     SAITSParameters,
@@ -27,13 +27,18 @@ def test_nested_values_are_converted() -> None:
         parameters={"stacks": [{"kind": "trend", "num_blocks": 3}, {"kind": "seasonality"}]},
     )
     assert settings.build() == NBEATSParameters(
-        stacks=(NBEATSStack(kind=NBEATSBlockKind.TREND, num_blocks=3), NBEATSStack(kind=NBEATSBlockKind.SEASONALITY))
+        stacks=(
+            NBEATSStackSettings(kind=NBEATSBlockKind.TREND, num_blocks=3),
+            NBEATSStackSettings(kind=NBEATSBlockKind.SEASONALITY),
+        )
     )
     tcn = ModelSettings(
         architecture=ModelArchitecture.TCN,
         parameters={"channel_sizes": [8, 8], "dropout": 0.0, "head": {"pooling": "mean"}},
     ).build()
-    assert tcn == TCNParameters(channel_sizes=(8, 8), dropout=0.0, head=EncoderHead(pooling=TemporalPooling.MEAN))
+    assert tcn == TCNParameters(
+        channel_sizes=(8, 8), dropout=0.0, head=EncodedNetworkBuilder(pooling=TemporalPooling.MEAN)
+    )
 
 
 def test_missing_parameters_keep_defaults() -> None:
@@ -44,44 +49,46 @@ def test_missing_parameters_keep_defaults() -> None:
 
 def test_task_models_follow_supported_tasks() -> None:
     patch_tst = ModelSettings(architecture=ModelArchitecture.PATCH_TST)
-    assert isinstance(patch_tst.build_summary_model(), PatchTSTParameters)
-    assert isinstance(patch_tst.build_reconstruction_model(), PatchTSTParameters)
+    assert isinstance(patch_tst.build_summary_network_builder(), PatchTSTParameters)
+    assert isinstance(patch_tst.build_reconstruction_network_builder(), PatchTSTParameters)
     n_beats = ModelSettings(architecture=ModelArchitecture.N_BEATS)
-    assert isinstance(n_beats.build_forecasting_model(), NBEATSParameters)
+    assert isinstance(n_beats.build_forecast_network_builder(), NBEATSParameters)
     with pytest.raises(ValueError, match="classification"):
-        n_beats.build_summary_model()
+        n_beats.build_summary_network_builder()
     with pytest.raises(ValueError, match="imputation"):
-        n_beats.build_reconstruction_model()
+        n_beats.build_reconstruction_network_builder()
     mini_rocket = ModelSettings(architecture=ModelArchitecture.MINI_ROCKET)
-    assert isinstance(mini_rocket.build_summary_model(), MiniRocketParameters)
+    assert isinstance(mini_rocket.build_summary_network_builder(), MiniRocketParameters)
     with pytest.raises(ValueError, match="forecasting"):
-        mini_rocket.build_forecasting_model()
+        mini_rocket.build_forecast_network_builder()
     saits = ModelSettings(architecture=ModelArchitecture.SAITS)
-    assert isinstance(saits.build_imputation_model(), SAITSParameters)
+    assert isinstance(saits.build_imputation_network_builder(), SAITSParameters)
     with pytest.raises(ValueError, match="anomaly detection"):
-        saits.build_reconstruction_model()
+        saits.build_reconstruction_network_builder()
     with pytest.raises(ValueError, match="imputation"):
-        mini_rocket.build_imputation_model()
-    assert isinstance(ModelSettings(architecture=ModelArchitecture.TS2VEC).build_pretraining_model(), TS2VecParameters)
+        mini_rocket.build_imputation_network_builder()
+    assert isinstance(
+        ModelSettings(architecture=ModelArchitecture.TS2VEC).build_pretraining_network_builder(), TS2VecParameters
+    )
     with pytest.raises(ValueError, match="pretraining"):
-        mini_rocket.build_pretraining_model()
-    usad = ModelSettings(architecture=ModelArchitecture.USAD).build_anomaly_detection_model()
+        mini_rocket.build_pretraining_network_builder()
+    usad = ModelSettings(architecture=ModelArchitecture.USAD).build_anomaly_detection_network_builder()
     assert isinstance(usad, USADParameters)
-    assert isinstance(n_beats.build_anomaly_detection_model(), NBEATSParameters)
+    assert isinstance(n_beats.build_anomaly_detection_network_builder(), NBEATSParameters)
     with pytest.raises(ValueError, match="anomaly detection"):
-        mini_rocket.build_anomaly_detection_model()
+        mini_rocket.build_anomaly_detection_network_builder()
     mtan = ModelSettings(architecture=ModelArchitecture.MTAN)
-    assert isinstance(mtan.build_irregular_summary_model(), MTANParameters)
-    assert isinstance(mtan.build_irregular_interpolation_model(), MTANParameters)
+    assert isinstance(mtan.build_irregular_summary_network_builder(), MTANParameters)
+    assert isinstance(mtan.build_irregular_interpolation_network_builder(), MTANParameters)
     with pytest.raises(ValueError, match="irregular interpolation"):
-        ModelSettings(architecture=ModelArchitecture.NEURAL_CDE).build_irregular_interpolation_model()
+        ModelSettings(architecture=ModelArchitecture.NEURAL_CDE).build_irregular_interpolation_network_builder()
     with pytest.raises(ValueError, match="irregular classification"):
-        patch_tst.build_irregular_summary_model()
-    time_gan = ModelSettings(architecture=ModelArchitecture.TIME_GAN).build_sequence_generation_model()
+        patch_tst.build_irregular_summary_network_builder()
+    time_gan = ModelSettings(architecture=ModelArchitecture.TIME_GAN).build_sequence_generation_network_builder()
     assert isinstance(time_gan, TimeGANParameters)
     with pytest.raises(ValueError, match="generation"):
-        patch_tst.build_sequence_generation_model()
-    assert isinstance(patch_tst.build_imputation_model(), PatchTSTParameters)
+        patch_tst.build_sequence_generation_network_builder()
+    assert isinstance(patch_tst.build_imputation_network_builder(), PatchTSTParameters)
 
 
 def test_invalid_parameters_raise() -> None:

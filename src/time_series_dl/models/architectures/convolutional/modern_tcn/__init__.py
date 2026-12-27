@@ -4,7 +4,7 @@ from .forecast_network import ModernTCNForecastNetwork
 from .large_kernel_convolution import ModernTCNLargeKernelConvolution
 from .parameters import ModernTCNParameters
 from .reconstruction_network import ModernTCNReconstructionNetwork
-from .stage import ModernTCNStage
+from .stage_settings import ModernTCNStageSettings
 from .summary_network import ModernTCNSummaryNetwork
 
 __all__ = [
@@ -14,6 +14,6 @@ __all__ = [
     "ModernTCNLargeKernelConvolution",
     "ModernTCNParameters",
     "ModernTCNReconstructionNetwork",
-    "ModernTCNStage",
+    "ModernTCNStageSettings",
     "ModernTCNSummaryNetwork",
 ]

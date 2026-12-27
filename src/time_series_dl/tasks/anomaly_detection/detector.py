@@ -13,14 +13,20 @@ from torch import Tensor
 from torch.utils.data import TensorDataset
 
 from ...data import ChannelScaler, SeriesCollection, SlidingWindows
-from ...models import ForecastingModel, ForecastNetwork, ReconstructionModel, ReconstructionNetwork, SequenceShape
+from ...models import (
+    ForecastNetwork,
+    ForecastNetworkBuilder,
+    ReconstructionNetwork,
+    ReconstructionNetworkBuilder,
+    SequenceShape,
+)
 from ...models.interfaces.anomaly_scoring_network import AnomalyScoringNetwork
-from ...models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
+from ...models.interfaces.protocols.anomaly_scoring_network_builder import AnomalyScoringNetworkBuilder
 from ...persistence import Checkpoint, SettingsCodec, TaskKind, restorable_model
-from ...runtime import BatchedInference, Device
+from ...runtime import BatchedInferenceRunner, Device
 from ...training import Trainer, TrainingHistory
 from .metrics import AnomalyDetectionMetrics
-from .scoring_methods import AnomalyScoring
+from .scoring_methods import AnomalyScoringStepBuilder
 from .scoring_step import AnomalyScoringStep
 from .settings import AnomalyDetectorSettings
 
@@ -188,7 +194,7 @@ class AnomalyDetector:
         windows: SlidingWindows = SlidingWindows(length)
         # A series of exactly one window comes back as a read-only view, which torch cannot wrap.
         scaled: FloatArray = windows.extract(self._scaler.transform(values))
-        window_scores: Tensor = BatchedInference(self._trainer.device, self.settings.training.batch_size).run(
+        window_scores: Tensor = BatchedInferenceRunner(self._trainer.device, self.settings.training.batch_size).run(
             step.compute_scores, TensorDataset(torch.from_numpy(scaled))
         )
         flat_scores: FloatArray = window_scores.double().numpy().ravel()
@@ -321,16 +327,18 @@ class AnomalyDetector:
         return detector
 
     @property
-    def _scoring(self) -> AnomalyScoring:
-        return self.settings.build_scoring()
+    def _step_builder(self) -> AnomalyScoringStepBuilder:
+        return self.settings.build_scoring_step_builder()
 
     @property
     def _sample_length(self) -> int:
-        return self._scoring.compute_sample_length(self.settings.window_length)
+        return self._step_builder.compute_sample_length(self.settings.window_length)
 
     def _build_step(self, is_restoring: bool = False) -> AnomalyScoringStep:
-        model: ReconstructionModel | ForecastingModel | AnomalyScoringModel = self.settings.build_model()
-        return self._scoring.build_step(
+        model: ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder = (
+            self.settings.build_model()
+        )
+        return self._step_builder.build_step(
             restorable_model(model) if is_restoring else model,
             SequenceShape(length=self.settings.window_length, channels=self._channels),
             self.settings.loss,

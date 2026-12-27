@@ -31,4 +31,4 @@ passes any.
 | [residual_block.py](./residual_block.py) | `ChronosBoltResidualBlock`: residual MLP of the patch embedding and the output projection. |
 | [model.py](./model.py) | `ChronosBoltModel`: standardization, patching, T5 encoder-decoder and quantile projection. |
 | [forecast_network.py](./forecast_network.py) | `ChronosBoltForecastNetwork`: each target channel as a univariate series, in blocks of 64 values. |
-| [official_names.py](./official_names.py) | `ChronosBoltOfficialNames`: the published parameter names. |
+| [name_mapping_builder.py](./name_mapping_builder.py) | `ChronosBoltNameMappingBuilder`: the published parameter names. |

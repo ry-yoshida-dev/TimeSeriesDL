@@ -7,7 +7,7 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 from parameter_validator import ParameterValidator
 
 from ....models import ModelSettings
-from ....models.interfaces.protocols.irregular_interpolation import IrregularInterpolationModel
+from ....models.interfaces.protocols.irregular_interpolation_network_builder import IrregularInterpolationNetworkBuilder
 from ....training import TrainingSettings
 from .context_selection import ContextSelection
 
@@ -58,13 +58,13 @@ class IrregularInterpolatorSettings:
         if not 0.0 < self.context_ratio < 1.0:
             raise ValueError(f"context_ratio must be in (0, 1), got {self.context_ratio}")
 
-    def build_model(self) -> IrregularInterpolationModel:
+    def build_model(self) -> IrregularInterpolationNetworkBuilder:
         """
         Build the parameters of the model.
 
         Returns
         -------
-        IrregularInterpolationModel
+        IrregularInterpolationNetworkBuilder
             The parameters.
 
         Raises
@@ -72,7 +72,7 @@ class IrregularInterpolatorSettings:
         ValueError
             If the architecture does not support this task.
         """
-        return self.model.build_irregular_interpolation_model()
+        return self.model.build_irregular_interpolation_network_builder()
 
     def build(self) -> IrregularInterpolator:
         """

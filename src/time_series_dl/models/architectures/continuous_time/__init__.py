@@ -1,35 +1,35 @@
 from .latent_ode import (
     LatentODEGenerativeModel,
     LatentODEInterpolationNetwork,
+    LatentODEIrregularSummaryNetwork,
     LatentODEParameters,
-    LatentODESummaryNetwork,
     LatentPosterior,
 )
 from .mtan import (
     LearnedTimeEmbedding,
     MTANInterpolationNetwork,
+    MTANIrregularSequenceEncoder,
     MTANParameters,
-    MTANSequenceEncoder,
     MultiTimeAttention,
 )
-from .neural_cde import NeuralCDEParameters, NeuralCDESequenceEncoder, NeuralCDEVectorField
-from .ode_rnn import ODERNNParameters, ODERNNRecurrence, ODERNNSequenceEncoder
+from .neural_cde import NeuralCDEIrregularSequenceEncoder, NeuralCDEParameters, NeuralCDEVectorField
+from .ode_rnn import ODERNNIrregularSequenceEncoder, ODERNNParameters, ODERNNRecurrence
 
 __all__ = [
     "LatentODEGenerativeModel",
     "LatentODEInterpolationNetwork",
+    "LatentODEIrregularSummaryNetwork",
     "LatentODEParameters",
-    "LatentODESummaryNetwork",
     "LatentPosterior",
     "LearnedTimeEmbedding",
     "MTANInterpolationNetwork",
+    "MTANIrregularSequenceEncoder",
     "MTANParameters",
-    "MTANSequenceEncoder",
     "MultiTimeAttention",
+    "NeuralCDEIrregularSequenceEncoder",
     "NeuralCDEParameters",
-    "NeuralCDESequenceEncoder",
     "NeuralCDEVectorField",
+    "ODERNNIrregularSequenceEncoder",
     "ODERNNParameters",
     "ODERNNRecurrence",
-    "ODERNNSequenceEncoder",
 ]

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.state_space import Discretization
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
@@ -32,7 +32,7 @@ class LMUParameters:
         Length of the memory window, relative to the input length.
     discretization : Discretization
         Conversion of the continuous memory dynamics to steps.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries use the last hidden state by default.
 
     Raises
@@ -45,13 +45,13 @@ class LMUParameters:
     state_size: int = 64
     window_ratio: float = 1.0
     discretization: Discretization = Discretization.ZERO_ORDER_HOLD
-    head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
+    head: EncodedNetworkBuilder = field(default_factory=lambda: EncodedNetworkBuilder(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(hidden_size=self.hidden_size, state_size=self.state_size)
         ParameterValidator.require_real_numbers(window_ratio=self.window_ratio)
         ParameterValidator.require_instances(Discretization, discretization=self.discretization)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
         if self.state_size <= 0:

@@ -4,16 +4,16 @@ from forecast_shape_cases import FORECAST_SHAPE_CASES
 from network_checks import check_forecast_network
 from torch import Tensor
 
-from time_series_dl.models import ForecastingModel, ForecastShape
-from time_series_dl.models.architectures.mlp.n_beats import NBEATSBlockKind, NBEATSParameters, NBEATSStack
+from time_series_dl.models import ForecastNetworkBuilder, ForecastShape
+from time_series_dl.models.architectures.mlp.n_beats import NBEATSBlockKind, NBEATSParameters, NBEATSStackSettings
 
-MODELS: list[ForecastingModel] = [
+MODELS: list[ForecastNetworkBuilder] = [
     NBEATSParameters.generic(num_stacks=3, num_layers=2, hidden_size=16),
     NBEATSParameters.interpretable(num_blocks=2, num_layers=2, trend_hidden_size=8, seasonality_hidden_size=16),
     NBEATSParameters(
         stacks=(
-            NBEATSStack(kind=NBEATSBlockKind.SEASONALITY, num_blocks=2, num_layers=1, hidden_size=8),
-            NBEATSStack(kind=NBEATSBlockKind.TREND, num_layers=1, hidden_size=8),
+            NBEATSStackSettings(kind=NBEATSBlockKind.SEASONALITY, num_blocks=2, num_layers=1, hidden_size=8),
+            NBEATSStackSettings(kind=NBEATSBlockKind.TREND, num_layers=1, hidden_size=8),
         ),
         polynomial_degree=1,
         num_harmonics=2,
@@ -23,7 +23,7 @@ MODELS: list[ForecastingModel] = [
 
 @pytest.mark.parametrize("shape", FORECAST_SHAPE_CASES)
 @pytest.mark.parametrize("model", MODELS)
-def test_forecast_network(model: ForecastingModel, shape: ForecastShape) -> None:
+def test_forecast_network(model: ForecastNetworkBuilder, shape: ForecastShape) -> None:
     check_forecast_network(model, shape)
 
 
@@ -57,7 +57,7 @@ def test_seasonality_basis_is_periodic_over_the_horizon() -> None:
 def test_trend_forecast_is_a_polynomial() -> None:
     shape: ForecastShape = ForecastShape(input_length=12, input_channels=1, horizon=8, target_channels=(0,))
     parameters: NBEATSParameters = NBEATSParameters(
-        stacks=(NBEATSStack(kind=NBEATSBlockKind.TREND, num_blocks=2, num_layers=2, hidden_size=8),),
+        stacks=(NBEATSStackSettings(kind=NBEATSBlockKind.TREND, num_blocks=2, num_layers=2, hidden_size=8),),
         polynomial_degree=2,
     )
     network = parameters.build_forecast_network(shape).eval()
@@ -70,7 +70,9 @@ def test_shared_stack_reuses_one_block() -> None:
     shape: ForecastShape = ForecastShape(input_length=10, input_channels=1, horizon=4, target_channels=(0,))
 
     def count(is_weight_shared: bool) -> int:
-        stack: NBEATSStack = NBEATSStack(num_blocks=3, num_layers=1, hidden_size=8, is_weight_shared=is_weight_shared)
+        stack: NBEATSStackSettings = NBEATSStackSettings(
+            num_blocks=3, num_layers=1, hidden_size=8, is_weight_shared=is_weight_shared
+        )
         network = NBEATSParameters(stacks=(stack,)).build_forecast_network(shape)
         return sum(parameter.numel() for parameter in network.parameters())
 
@@ -101,6 +103,6 @@ def test_parameters_reject_invalid_values() -> None:
     with pytest.raises(ValueError, match="num_stacks"):
         NBEATSParameters.generic(num_stacks=0)
     with pytest.raises(ValueError, match="num_blocks"):
-        NBEATSStack(num_blocks=0)
+        NBEATSStackSettings(num_blocks=0)
     with pytest.raises(ValueError, match="hidden_size"):
         NBEATSParameters.interpretable(trend_hidden_size=0)

@@ -9,7 +9,7 @@ from torch import Tensor
 
 from time_series_dl.models.architectures.foundation.chronos_bolt import (
     ChronosBoltForecastNetwork,
-    ChronosBoltOfficialNames,
+    ChronosBoltNameMappingBuilder,
     ChronosBoltParameters,
     ChronosBoltSize,
 )
@@ -22,7 +22,7 @@ from time_series_dl.models.components.pretrained import (
 )
 from time_series_dl.models.components.t5 import T5FeedForwardKind
 from time_series_dl.models.interfaces import ForecastShape
-from time_series_dl.models.interfaces.protocols.zero_shot_forecasting import ZeroShotForecastingModel
+from time_series_dl.models.interfaces.protocols.zero_shot_forecast_network_builder import ZeroShotForecastNetworkBuilder
 
 TINY: ChronosBoltParameters = ChronosBoltParameters(
     model_size=8,
@@ -177,7 +177,7 @@ def test_published_names_load_into_the_network(tmp_path: Path) -> None:
     tensors: dict[str, Tensor] = published_state_dict(TINY)
     SafetensorsFile.write(path, tensors)
     network: ChronosBoltForecastNetwork = build_network()
-    PretrainedWeightsLoader.load_file(network, path, ChronosBoltOfficialNames.mapping())
+    PretrainedWeightsLoader.load_file(network, path, ChronosBoltNameMappingBuilder.build())
     model = network.model
     torch.testing.assert_close(model.token_embedding.weight, tensors["shared.weight"])
     torch.testing.assert_close(
@@ -203,14 +203,14 @@ def test_tied_embedding_copies_are_ignored_and_other_extras_rejected() -> None:
     tensors: dict[str, Tensor] = published_state_dict(TINY)
     tensors["encoder.embed_tokens.weight"] = tensors["shared.weight"]
     tensors["lm_head.weight"] = tensors["shared.weight"]
-    PretrainedWeightsLoader.load_tensors(build_network(), tensors, ChronosBoltOfficialNames.mapping())
+    PretrainedWeightsLoader.load_tensors(build_network(), tensors, ChronosBoltNameMappingBuilder.build())
     tensors["encoder.block.2.layer.0.layer_norm.weight"] = torch.ones(8)
     with pytest.raises(WeightsMismatchError, match="unexpected"):
-        PretrainedWeightsLoader.load_tensors(build_network(), tensors, ChronosBoltOfficialNames.mapping())
+        PretrainedWeightsLoader.load_tensors(build_network(), tensors, ChronosBoltNameMappingBuilder.build())
     del tensors["encoder.block.2.layer.0.layer_norm.weight"]
     tensors["shared.weight"] = torch.randn(1, 8)
     with pytest.raises(WeightsMismatchError, match="shape mismatch"):
-        PretrainedWeightsLoader.load_tensors(build_network(), tensors, ChronosBoltOfficialNames.mapping())
+        PretrainedWeightsLoader.load_tensors(build_network(), tensors, ChronosBoltNameMappingBuilder.build())
 
 
 def test_builder_loads_the_named_weights(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -242,7 +242,7 @@ def test_pretrained_sizes_pin_their_repository(size: ChronosBoltSize) -> None:
     expected = PretrainedWeights(repository=f"amazon/chronos-bolt-{size.value}", revision=size.revision)
     assert parameters.weights == expected
     assert len(size.revision) == 40
-    assert isinstance(parameters, ZeroShotForecastingModel)
+    assert isinstance(parameters, ZeroShotForecastNetworkBuilder)
     assert parameters.zero_shot_quantile_levels == (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
     small = ChronosBoltParameters.pretrained(ChronosBoltSize.SMALL)
     assert small.without_pretrained_weights() == ChronosBoltParameters()

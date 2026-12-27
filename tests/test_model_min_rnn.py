@@ -6,12 +6,12 @@ from torch import Tensor
 
 from time_series_dl.models import ForecastShape, SequenceShape, SummaryShape
 from time_series_dl.models.architectures.recurrent.min_rnn import (
-    LogSpaceScan,
+    LogSpaceRecurrenceScanner,
     MinimalRecurrentCell,
     MinimalRecurrentLayer,
     MinRNNParameters,
 )
-from time_series_dl.models.components.state_space import LinearRecurrence
+from time_series_dl.models.components.state_space import LinearRecurrenceScanner
 
 MODELS: list[MinRNNParameters] = [
     MinRNNParameters(cell=MinimalRecurrentCell.GRU, model_size=8, hidden_size=6, num_layers=2, feedforward_factor=2),
@@ -39,8 +39,8 @@ def test_log_space_scan_matches_linear_recurrence() -> None:
     _ = torch.manual_seed(0)
     coefficients: Tensor = torch.rand(2, 9, 3) + 0.05
     inputs: Tensor = torch.rand(2, 9, 3) + 0.05
-    scanned: Tensor = LogSpaceScan.scan(coefficients.log(), inputs.log())
-    assert torch.allclose(scanned, LinearRecurrence.scan(coefficients, inputs), atol=1e-5)
+    scanned: Tensor = LogSpaceRecurrenceScanner.scan(coefficients.log(), inputs.log())
+    assert torch.allclose(scanned, LinearRecurrenceScanner.scan(coefficients, inputs), atol=1e-5)
 
 
 @pytest.mark.parametrize("cell", list(MinimalRecurrentCell))
@@ -75,4 +75,4 @@ def test_parameters_reject_invalid_values() -> None:
     with pytest.raises(ValueError, match="dropout"):
         MinRNNParameters(dropout=1.0)
     with pytest.raises(ValueError, match="shapes"):
-        LogSpaceScan.scan(torch.zeros(1, 2), torch.zeros(1, 3))
+        LogSpaceRecurrenceScanner.scan(torch.zeros(1, 2), torch.zeros(1, 3))

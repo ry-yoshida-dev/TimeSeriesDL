@@ -9,4 +9,4 @@ and USAD, train with their own objective and score with their own criterion.
 
 | Component | Description |
 | --------- | ----------- |
-| [anomaly_scoring.py](./anomaly_scoring.py) | `NativeScoring`: builds the model's anomaly scoring network. |
+| [anomaly_scoring_step_builder.py](./anomaly_scoring_step_builder.py) | `NativeScoringStepBuilder`: builds the model's anomaly scoring network. |

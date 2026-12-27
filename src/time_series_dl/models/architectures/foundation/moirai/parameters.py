@@ -7,7 +7,7 @@ from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....interfaces import ForecastNetwork, ForecastShape
 from ....interfaces.generative_forecast_network import GenerativeForecastNetwork
 from .forecast_network import MoiraiForecastNetwork
-from .official_names import MoiraiOfficialNames
+from .name_mapping_builder import MoiraiNameMappingBuilder
 from .size import MoiraiSize
 
 _HEAD_SIZE: int = 64
@@ -226,7 +226,7 @@ class MoiraiParameters:
         """
         network: MoiraiForecastNetwork = MoiraiForecastNetwork(self, shape)
         if self.is_weights_loaded:
-            PretrainedWeightsLoader.load(network, self.weights, MoiraiOfficialNames.mapping())
+            PretrainedWeightsLoader.load(network, self.weights, MoiraiNameMappingBuilder.build())
         return network
 
     def build_forecast_network(self, shape: ForecastShape) -> ForecastNetwork:

@@ -15,7 +15,7 @@ from time_series_dl.models.architectures.continuous_time.mtan import (
     MTANParameters,
     MultiTimeAttention,
 )
-from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
+from time_series_dl.models.components.irregular_heads import EncodedIrregularNetworkBuilder
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
 
 MODELS: list[MTANParameters] = [
@@ -27,7 +27,7 @@ MODELS: list[MTANParameters] = [
         num_reference_points=4,
         latent_size=2,
         projection_size=4,
-        head=IrregularEncoderHead(hidden_sizes=(5,)),
+        head=EncodedIrregularNetworkBuilder(hidden_sizes=(5,)),
     ),
 ]
 

@@ -2,7 +2,7 @@ from .encoder import MOMENTEncoder
 from .encoding import MOMENTEncoding
 from .forecast_network import MOMENTForecastNetwork
 from .masked_reconstruction_network import MOMENTMaskedReconstructionNetwork
-from .official_names import MOMENTOfficialNames
+from .name_mapping_builder import MOMENTNameMappingBuilder
 from .parameters import MOMENTParameters
 from .patch_embedding import MOMENTPatchEmbedding
 from .reconstruction_head import MOMENTReconstructionHead
@@ -15,7 +15,7 @@ __all__ = [
     "MOMENTEncoding",
     "MOMENTForecastNetwork",
     "MOMENTMaskedReconstructionNetwork",
-    "MOMENTOfficialNames",
+    "MOMENTNameMappingBuilder",
     "MOMENTParameters",
     "MOMENTPatchEmbedding",
     "MOMENTReconstructionHead",

@@ -1,7 +1,7 @@
 from .butcher_tableau import ButcherTableau
-from .cubic_interpolation import CubicInterpolation
 from .cubic_interpolation_kind import CubicInterpolationKind
-from .cubic_interpolations import HermiteCubicInterpolation, NaturalCubicInterpolation
+from .cubic_interpolator import CubicInterpolator
+from .cubic_interpolators import HermiteCubicInterpolator, NaturalCubicInterpolator
 from .cubic_path import CubicPath
 from .interval_differences import IntervalDifferences
 from .ode_solver import ODESolver
@@ -10,12 +10,12 @@ from .vector_field import VectorField
 
 __all__ = [
     "ButcherTableau",
-    "CubicInterpolation",
     "CubicInterpolationKind",
+    "CubicInterpolator",
     "CubicPath",
-    "HermiteCubicInterpolation",
+    "HermiteCubicInterpolator",
     "IntervalDifferences",
-    "NaturalCubicInterpolation",
+    "NaturalCubicInterpolator",
     "ODESolver",
     "ODESolverKind",
     "VectorField",

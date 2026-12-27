@@ -5,19 +5,21 @@ from torch import Tensor
 
 from time_series_dl.models import ForecastShape
 from time_series_dl.models.interfaces.generative_forecast_network import GenerativeForecastNetwork
-from time_series_dl.models.interfaces.protocols.generative_forecasting import GenerativeForecastingModel
+from time_series_dl.models.interfaces.protocols.generative_forecast_network_builder import (
+    GenerativeForecastNetworkBuilder,
+)
 
 BATCH_SIZE: int = 3
 NUM_SAMPLES: int = 4
 
 
-def check_generative_forecast_network(model: GenerativeForecastingModel, shape: ForecastShape) -> None:
+def check_generative_forecast_network(model: GenerativeForecastNetworkBuilder, shape: ForecastShape) -> None:
     """
     Check the loss, the gradients, the sample shapes and the reproducibility of a generative forecast network.
 
     Parameters
     ----------
-    model : GenerativeForecastingModel
+    model : GenerativeForecastNetworkBuilder
         The model under test.
     shape : ForecastShape
         The dimensions to build the network with; ``num_parameters`` is the number of samples of ``forward``.
@@ -47,13 +49,13 @@ def check_generative_forecast_network(model: GenerativeForecastingModel, shape: 
     assert outputs.shape == (BATCH_SIZE, shape.horizon, shape.output_channels, shape.num_parameters)
 
 
-def check_loss_decreases(model: GenerativeForecastingModel, num_steps: int = 80) -> None:
+def check_loss_decreases(model: GenerativeForecastNetworkBuilder, num_steps: int = 80) -> None:
     """
     Check that the training loss of a generative forecast network decreases on windows of a noisy sine.
 
     Parameters
     ----------
-    model : GenerativeForecastingModel
+    model : GenerativeForecastNetworkBuilder
         The model under test.
     num_steps : int
         Number of optimizer steps.

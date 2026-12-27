@@ -12,7 +12,7 @@ from ....interfaces import (
 )
 from .forecast_network import ModernTCNForecastNetwork
 from .reconstruction_network import ModernTCNReconstructionNetwork
-from .stage import ModernTCNStage
+from .stage_settings import ModernTCNStageSettings
 from .summary_network import ModernTCNSummaryNetwork
 
 
@@ -26,7 +26,7 @@ class ModernTCNParameters:
 
     Attributes
     ----------
-    stages : tuple[ModernTCNStage, ...]
+    stages : tuple[ModernTCNStageSettings, ...]
         The stages, from the patch embedding to the output; each later stage first downsamples its input.
     patch_size : int
         Number of time steps per patch.
@@ -47,7 +47,7 @@ class ModernTCNParameters:
         If stages is empty, a size is not positive, patch_stride exceeds patch_size, or a dropout is not in [0, 1).
     """
 
-    stages: tuple[ModernTCNStage, ...] = (ModernTCNStage(),)
+    stages: tuple[ModernTCNStageSettings, ...] = (ModernTCNStageSettings(),)
     patch_size: int = 8
     patch_stride: int = 4
     downsample_ratio: int = 2
@@ -65,7 +65,7 @@ class ModernTCNParameters:
         ParameterValidator.require_real_numbers(dropout=self.dropout, head_dropout=self.head_dropout)
         ParameterValidator.require_instances(tuple, stages=self.stages)
         ParameterValidator.require_instances(
-            ModernTCNStage, **{f"stages[{index}]": item for index, item in enumerate(self.stages)}
+            ModernTCNStageSettings, **{f"stages[{index}]": item for index, item in enumerate(self.stages)}
         )
         if not self.stages:
             raise ValueError("stages must not be empty.")

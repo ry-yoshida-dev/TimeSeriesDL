@@ -12,7 +12,7 @@ from time_series_dl.models.components.t5 import (
     T5Encoder,
     T5FeedForwardKind,
     T5LayerNorm,
-    T5OfficialNames,
+    T5NameRuleBuilder,
     T5RelativePositionBias,
 )
 
@@ -108,8 +108,8 @@ def test_decoder_is_causal() -> None:
 def test_official_names_cover_both_stacks_exactly(kind: T5FeedForwardKind) -> None:
     encoder = T5Encoder(configuration(kind))
     decoder = T5Decoder(configuration(kind))
-    encoder_mapping = ParameterNameMapping(rules=T5OfficialNames.encoder_rules("encoder.", "stack."))
-    decoder_mapping = ParameterNameMapping(rules=T5OfficialNames.decoder_rules("decoder.", "stack."))
+    encoder_mapping = ParameterNameMapping(rules=T5NameRuleBuilder.build_encoder_rules("encoder.", "stack."))
+    decoder_mapping = ParameterNameMapping(rules=T5NameRuleBuilder.build_decoder_rules("decoder.", "stack."))
     encoder_names: list[str] = [
         encoder_mapping.rename(name) for name in published_stack_names("encoder.", 2, is_decoder=False, kind=kind)
     ]

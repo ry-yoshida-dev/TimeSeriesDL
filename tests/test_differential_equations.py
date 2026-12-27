@@ -10,8 +10,8 @@ from time_series_dl.models.components.differential_equations import (
     ButcherTableau,
     CubicInterpolationKind,
     CubicPath,
-    HermiteCubicInterpolation,
-    NaturalCubicInterpolation,
+    HermiteCubicInterpolator,
+    NaturalCubicInterpolator,
     ODESolverKind,
 )
 
@@ -90,7 +90,7 @@ def test_butcher_tableau_is_validated() -> None:
 
 
 def fit_natural(times: np.ndarray, values: np.ndarray, lengths: list[int]) -> CubicPath:
-    return NaturalCubicInterpolation().fit(
+    return NaturalCubicInterpolator().fit(
         torch.from_numpy(times), torch.from_numpy(values), torch.tensor(lengths, dtype=torch.int64)
     )
 
@@ -136,7 +136,7 @@ def test_hermite_path_is_continuously_differentiable_and_causal() -> None:
     rng = np.random.default_rng(3)
     times: Tensor = torch.from_numpy(np.sort(rng.uniform(0.0, 4.0, (1, 6)), axis=1))
     values: Tensor = torch.from_numpy(rng.normal(size=(1, 6, 2)))
-    path: CubicPath = HermiteCubicInterpolation().fit(times, values, torch.tensor([6]))
+    path: CubicPath = HermiteCubicInterpolator().fit(times, values, torch.tensor([6]))
     widths: Tensor = times[0, 1:] - times[0, :-1]
     for interval in range(4):
         end_slope: Tensor = path.derivative(interval, torch.ones(1, 1, dtype=torch.float64)) / widths[interval]
@@ -146,7 +146,7 @@ def test_hermite_path_is_continuously_differentiable_and_causal() -> None:
         assert torch.allclose(end_slope, start_slope, atol=1e-12)
     changed: Tensor = values.clone()
     changed[0, 5] += 10.0
-    changed_path: CubicPath = HermiteCubicInterpolation().fit(times, changed, torch.tensor([6]))
+    changed_path: CubicPath = HermiteCubicInterpolator().fit(times, changed, torch.tensor([6]))
     queries: Tensor = torch.linspace(float(times[0, 0]), float(times[0, 4]), 30, dtype=torch.float64).unsqueeze(0)
     assert torch.allclose(path.evaluate(queries), changed_path.evaluate(queries), atol=1e-12)
 

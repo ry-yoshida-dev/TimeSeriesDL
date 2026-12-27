@@ -1,9 +1,15 @@
-from ...data import CalendarFeature, CalendarFeatures, CovariateMismatchError, SeriesCovariates, WindowCovariates
+from ...data import (
+    CalendarFeature,
+    CalendarFeatureExtractor,
+    CovariateMismatchError,
+    SeriesCovariates,
+    WindowCovariates,
+)
 from ...models.components.covariates import CovariateAdapterParameters
 from .backtest import ForecastBacktest
 from .conformal import ConformalForecaster, ConformalSettings, ConformityScore
 from .forecaster import Forecaster
-from .instance_normalization import InstanceNormalization
+from .instance_statistics_calculator import InstanceStatisticsCalculator
 from .metrics import ForecastMetrics
 from .objective import ForecastObjective
 from .objective_config import ForecastObjectiveConfig
@@ -20,11 +26,11 @@ from .objectives import (
 from .prediction import ForecastPrediction
 from .sample_point_estimate import SamplePointEstimate
 from .settings import ForecasterSettings
-from .window import ForecastWindow
+from .window_settings import ForecastWindowSettings
 
 __all__ = [
     "CalendarFeature",
-    "CalendarFeatures",
+    "CalendarFeatureExtractor",
     "ConformalForecaster",
     "ConformalSettings",
     "ConformityScore",
@@ -36,11 +42,11 @@ __all__ = [
     "ForecastObjectiveConfig",
     "ForecastObjectiveMethod",
     "ForecastPrediction",
-    "ForecastWindow",
+    "ForecastWindowSettings",
     "Forecaster",
     "ForecasterSettings",
     "GaussianObjective",
-    "InstanceNormalization",
+    "InstanceStatisticsCalculator",
     "LaplaceObjective",
     "LowRankGaussianObjective",
     "PointObjective",

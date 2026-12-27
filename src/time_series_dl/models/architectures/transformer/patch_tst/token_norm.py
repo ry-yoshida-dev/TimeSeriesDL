@@ -2,7 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from .token_normalization import TokenNormalization
+from .token_normalization_kind import TokenNormalizationKind
 
 
 class PatchTSTTokenNorm(nn.Module):
@@ -11,13 +11,13 @@ class PatchTSTTokenNorm(nn.Module):
 
     Parameters
     ----------
-    normalization : TokenNormalization
+    normalization : TokenNormalizationKind
         The kind of normalization.
     model_size : int
         Size of each token vector.
     """
 
-    def __init__(self, normalization: TokenNormalization, model_size: int) -> None:
+    def __init__(self, normalization: TokenNormalizationKind, model_size: int) -> None:
         super().__init__()
         self.model_size: int = model_size
         self.norm: nn.BatchNorm1d | nn.LayerNorm = normalization.build(model_size)

@@ -8,7 +8,7 @@ from omegaconf import DictConfig, OmegaConf
 from time_series_dl.models import ModelArchitecture, ModelSettings, PretrainedEncoderParameters
 from time_series_dl.tasks.anomaly_detection import AnomalyDetectorSettings
 from time_series_dl.tasks.classification import ClassifierSettings
-from time_series_dl.tasks.forecasting import ConformalSettings, ForecasterSettings, ForecastWindow
+from time_series_dl.tasks.forecasting import ConformalSettings, ForecasterSettings, ForecastWindowSettings
 from time_series_dl.tasks.generation import GeneratorSettings
 from time_series_dl.tasks.imputation import ImputerSettings
 from time_series_dl.tasks.irregular.classification import IrregularClassifierSettings
@@ -68,7 +68,7 @@ TASK_DEFAULTS: dict[str, object] = {
     ),
     "classification": ClassifierSettings(model=ModelSettings(ModelArchitecture.INCEPTION_TIME)),
     "forecasting": ForecasterSettings(
-        model=ModelSettings(ModelArchitecture.PATCH_TST), window=ForecastWindow(input_length=336, horizon=96)
+        model=ModelSettings(ModelArchitecture.PATCH_TST), window=ForecastWindowSettings(input_length=336, horizon=96)
     ),
     "forecasting/conformal": ConformalSettings(),
     "generation": GeneratorSettings(model=ModelSettings(ModelArchitecture.TIME_GAN)),

@@ -21,7 +21,7 @@ The layers follow the official code. Differences:
 | Component | Description |
 | --------- | ----------- |
 | [parameters.py](./parameters.py) | `ModernTCNParameters`: stages, patching, downsampling, feed-forward ratio and dropout. |
-| [stage.py](./stage.py) | `ModernTCNStage`: number of blocks, kernel lengths and feature size of one stage. |
+| [stage_settings.py](./stage_settings.py) | `ModernTCNStageSettings`: number of blocks, kernel lengths and feature size of one stage. |
 | [large_kernel_convolution.py](./large_kernel_convolution.py) | `ModernTCNLargeKernelConvolution`: large plus small depthwise convolution. |
 | [block.py](./block.py) | `ModernTCNBlock`: DWConv, ConvFFN1 and ConvFFN2 with a residual connection. |
 | [encoder.py](./encoder.py) | `ModernTCNEncoder`: patch embedding, downsampling and stages. |

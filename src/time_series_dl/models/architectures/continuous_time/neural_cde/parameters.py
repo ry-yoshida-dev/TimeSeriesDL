@@ -3,10 +3,10 @@ from dataclasses import dataclass, field
 from parameter_validator import ParameterValidator
 
 from ....components.differential_equations import CubicInterpolationKind, ODESolverKind
-from ....components.irregular_heads import IrregularEncoderHead
+from ....components.irregular_heads import EncodedIrregularNetworkBuilder
 from ....interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ....interfaces.shapes.irregular_summary import IrregularSummaryShape
-from .irregular_sequence_encoder import NeuralCDESequenceEncoder
+from .irregular_sequence_encoder import NeuralCDEIrregularSequenceEncoder
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -31,7 +31,7 @@ class NeuralCDEParameters:
         Fixed-step solver.
     steps_per_interval : int
         Number of solver steps between consecutive observations.
-    head : IrregularEncoderHead
+    head : EncodedIrregularNetworkBuilder
         Output layers; a linear readout by default.
 
     Raises
@@ -46,7 +46,7 @@ class NeuralCDEParameters:
     interpolation: CubicInterpolationKind = CubicInterpolationKind.HERMITE
     solver: ODESolverKind = ODESolverKind.RUNGE_KUTTA
     steps_per_interval: int = 1
-    head: IrregularEncoderHead = field(default_factory=IrregularEncoderHead)
+    head: EncodedIrregularNetworkBuilder = field(default_factory=EncodedIrregularNetworkBuilder)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -57,7 +57,7 @@ class NeuralCDEParameters:
         )
         ParameterValidator.require_instances(CubicInterpolationKind, interpolation=self.interpolation)
         ParameterValidator.require_instances(ODESolverKind, solver=self.solver)
-        ParameterValidator.require_instances(IrregularEncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedIrregularNetworkBuilder, head=self.head)
         for name, value in (
             ("hidden_size", self.hidden_size),
             ("field_hidden_size", self.field_hidden_size),
@@ -67,7 +67,7 @@ class NeuralCDEParameters:
             if value <= 0:
                 raise ValueError(f"{name} must be positive, got {value}")
 
-    def build_irregular_encoder(self, input_channels: int) -> NeuralCDESequenceEncoder:
+    def build_irregular_encoder(self, input_channels: int) -> NeuralCDEIrregularSequenceEncoder:
         """
         Build the untrained encoder.
 
@@ -78,10 +78,10 @@ class NeuralCDEParameters:
 
         Returns
         -------
-        NeuralCDESequenceEncoder
+        NeuralCDEIrregularSequenceEncoder
             The encoder.
         """
-        return NeuralCDESequenceEncoder(
+        return NeuralCDEIrregularSequenceEncoder(
             input_channels,
             self.hidden_size,
             self.field_hidden_size,

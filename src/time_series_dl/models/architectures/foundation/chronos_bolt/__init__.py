@@ -1,6 +1,6 @@
 from .forecast_network import ChronosBoltForecastNetwork
 from .model import ChronosBoltModel
-from .official_names import ChronosBoltOfficialNames
+from .name_mapping_builder import ChronosBoltNameMappingBuilder
 from .parameters import ChronosBoltParameters
 from .residual_block import ChronosBoltResidualBlock
 from .size import ChronosBoltSize
@@ -8,7 +8,7 @@ from .size import ChronosBoltSize
 __all__ = [
     "ChronosBoltForecastNetwork",
     "ChronosBoltModel",
-    "ChronosBoltOfficialNames",
+    "ChronosBoltNameMappingBuilder",
     "ChronosBoltParameters",
     "ChronosBoltResidualBlock",
     "ChronosBoltSize",

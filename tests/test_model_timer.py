@@ -10,7 +10,7 @@ from time_series_dl.models import ForecastShape
 from time_series_dl.models.architectures.foundation.timer import (
     TimerDecoderLayer,
     TimerForecastNetwork,
-    TimerOfficialNames,
+    TimerNameMappingBuilder,
     TimerParameters,
     TimerRotaryEmbedding,
     TimerSize,
@@ -134,7 +134,7 @@ def test_official_names_load(tmp_path: Path) -> None:
     path: Path = tmp_path / "model.safetensors"
     SafetensorsFile.write(path, tensors)
     network: TimerForecastNetwork = build_network(input_length=8, horizon=4)
-    PretrainedWeightsLoader.load_file(network, path, TimerOfficialNames.mapping())
+    PretrainedWeightsLoader.load_file(network, path, TimerNameMappingBuilder.build())
     model = network.model
     torch.testing.assert_close(model.patch_embedding.weight, tensors["model.embed_layer.emb.weight"])
     torch.testing.assert_close(model.head.weight, tensors["lm_heads.0.weight"])
@@ -154,13 +154,13 @@ def test_official_names_are_strict() -> None:
     missing: dict[str, Tensor] = official_state_dict(MODEL)
     del missing["model.norm.bias"]
     with pytest.raises(WeightsMismatchError, match=r"missing: model\.final_norm\.bias"):
-        PretrainedWeightsLoader.load_tensors(network, missing, TimerOfficialNames.mapping())
+        PretrainedWeightsLoader.load_tensors(network, missing, TimerNameMappingBuilder.build())
     unexpected: dict[str, Tensor] = {**official_state_dict(MODEL), "lm_heads.1.weight": torch.randn(8, 16)}
     with pytest.raises(WeightsMismatchError, match="unexpected: lm_heads.1.weight"):
-        PretrainedWeightsLoader.load_tensors(network, unexpected, TimerOfficialNames.mapping())
+        PretrainedWeightsLoader.load_tensors(network, unexpected, TimerNameMappingBuilder.build())
     mismatched: dict[str, Tensor] = {**official_state_dict(MODEL), "lm_heads.0.weight": torch.randn(8, 16)}
     with pytest.raises(WeightsMismatchError, match="shape mismatch: model.head.weight"):
-        PretrainedWeightsLoader.load_tensors(network, mismatched, TimerOfficialNames.mapping())
+        PretrainedWeightsLoader.load_tensors(network, mismatched, TimerNameMappingBuilder.build())
 
 
 def test_pretrained_parameters() -> None:

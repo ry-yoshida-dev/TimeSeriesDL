@@ -33,7 +33,7 @@ published checkpoint, also at inference), and only one output head is supported 
 | [decoder_layer.py](./decoder_layer.py) | `TimerDecoderLayer`: post-normalized attention and feed-forward network. |
 | [model.py](./model.py) | `TimerModel`: patch embedding, decoder layers and the next-patch head. |
 | [forecast_network.py](./forecast_network.py) | `TimerForecastNetwork`: normalization and patch-by-patch generation of each target channel. |
-| [official_names.py](./official_names.py) | `TimerOfficialNames`: renamings of the published parameter names. |
+| [name_mapping_builder.py](./name_mapping_builder.py) | `TimerNameMappingBuilder`: renamings of the published parameter names. |
 
 ## Examples
 
@@ -42,11 +42,11 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 
 from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.foundation.timer import TimerParameters, TimerSize
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow
+from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindowSettings
 
 forecaster = ForecasterSettings(
     model=ModelSettings.from_parameters(TimerParameters.pretrained(TimerSize.BASE)),
-    window=ForecastWindow(input_length=672, horizon=96),
+    window=ForecastWindowSettings(input_length=672, horizon=96),
     scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,
 ).build()

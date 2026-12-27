@@ -8,7 +8,7 @@ from sklearn.exceptions import NotFittedError
 
 from time_series_dl.data import (
     CalendarFeature,
-    CalendarFeatures,
+    CalendarFeatureExtractor,
     ChannelScaler,
     CovariateCollection,
     CovariateDimensions,
@@ -176,7 +176,7 @@ def test_covariate_scaler_fits_training_statistics_and_categories() -> None:
 
 def test_calendar_features() -> None:
     timestamps = np.array(["2024-01-01T13:45", "2024-12-31T00:00"], dtype="datetime64[m]")
-    features = CalendarFeatures(is_minute_of_hour=True, is_month_of_year=True).compute(timestamps)
+    features = CalendarFeatureExtractor(is_minute_of_hour=True, is_month_of_year=True).compute(timestamps)
     assert features.shape == (2, len(CalendarFeature))
     assert np.all((features >= -0.5) & (features <= 0.5))
     hour, weekday, day_of_year = (
@@ -188,9 +188,11 @@ def test_calendar_features() -> None:
     assert features[1, day_of_year] == pytest.approx(0.5)  # 2024 is a leap year
     with pytest.raises(TypeError, match="datetime64"):
         # The type checker rejects numbers; the check guards untyped callers.
-        _ = CalendarFeatures().compute(cast(NDArray[np.datetime64], np.arange(3)))
+        _ = CalendarFeatureExtractor().compute(cast(NDArray[np.datetime64], np.arange(3)))
     with pytest.raises(ValueError, match="at least one"):
-        _ = CalendarFeatures(is_hour_of_day=False, is_day_of_week=False, is_day_of_month=False, is_day_of_year=False)
+        _ = CalendarFeatureExtractor(
+            is_hour_of_day=False, is_day_of_week=False, is_day_of_month=False, is_day_of_year=False
+        )
 
 
 @pytest.mark.parametrize("length", [5, 7])

@@ -40,7 +40,7 @@ tokens, batch normalization, distribution or multi-quantile heads.
 | [mixer_stack.py](./mixer_stack.py) | `TTMMixerStack`: the blocks of all levels. |
 | [model.py](./model.py) | `TTMModel`: standardization, patching, backbone, decoder and head of one channel. |
 | [forecast_network.py](./forecast_network.py) | `TTMForecastNetwork`: the model applied to each target channel. |
-| [official_names.py](./official_names.py) | `TTMOfficialNames`: renamings of the published parameter names. |
+| [name_mapping_builder.py](./name_mapping_builder.py) | `TTMNameMappingBuilder`: renamings of the published parameter names. |
 
 ## Examples
 
@@ -49,11 +49,11 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 
 from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.foundation.ttm import TTMParameters, TTMVariant
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow
+from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindowSettings
 
 forecaster = ForecasterSettings(
     model=ModelSettings.from_parameters(TTMParameters.pretrained(TTMVariant.CONTEXT_512_PREDICTION_96)),
-    window=ForecastWindow(input_length=512, horizon=96),
+    window=ForecastWindowSettings(input_length=512, horizon=96),
     scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,
 ).build()

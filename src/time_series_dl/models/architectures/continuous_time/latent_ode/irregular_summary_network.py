@@ -9,7 +9,7 @@ from .generative_model import LatentODEGenerativeModel
 from .latent_posterior import LatentPosterior
 
 
-class LatentODESummaryNetwork(IrregularSummaryNetwork):
+class LatentODEIrregularSummaryNetwork(IrregularSummaryNetwork):
     """
     Latent ODE classifier or regressor: output layers read the initial latent state, drawn from the posterior while
     training and its mean otherwise. Training adds the negative evidence lower bound of the observed values to the

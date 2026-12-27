@@ -7,7 +7,7 @@ from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import TTMForecastNetwork
 from .mixer_configuration import TTMMixerConfiguration
-from .official_names import TTMOfficialNames
+from .name_mapping_builder import TTMNameMappingBuilder
 from .variant import TTMVariant
 
 
@@ -290,5 +290,5 @@ class TTMParameters:
         """
         network: TTMForecastNetwork = TTMForecastNetwork(self, shape)
         if self.is_weights_loaded:
-            PretrainedWeightsLoader.load(network, self.weights, TTMOfficialNames.mapping(self))
+            PretrainedWeightsLoader.load(network, self.weights, TTMNameMappingBuilder.build(self))
         return network

@@ -16,7 +16,7 @@ from time_series_dl.models.architectures.foundation.moment import (
     MOMENTEncoder,
     MOMENTEncoding,
     MOMENTForecastNetwork,
-    MOMENTOfficialNames,
+    MOMENTNameMappingBuilder,
     MOMENTParameters,
     MOMENTReconstructionNetwork,
     MOMENTSize,
@@ -168,7 +168,7 @@ def test_official_names_load_into_the_reconstruction_network(tmp_path: Path) -> 
     SafetensorsFile.write(path, official)
     network = TINY.build_reconstruction_network(SEQUENCE)
     assert isinstance(network, MOMENTReconstructionNetwork)
-    PretrainedWeightsLoader.load_file(network, path, MOMENTOfficialNames.reconstruction_mapping())
+    PretrainedWeightsLoader.load_file(network, path, MOMENTNameMappingBuilder.build_reconstruction_mapping())
     transformer = network.encoder.transformer
     blocks: list[T5EncoderBlock] = [cast(T5EncoderBlock, block) for block in transformer.blocks]
     gate: nn.Linear | None = blocks[0].feed_forward.gate
@@ -200,21 +200,23 @@ def test_official_names_load_into_the_encoder_of_new_heads(tmp_path: Path) -> No
     shape = ForecastShape(input_length=32, input_channels=1, horizon=4, target_channels=(0,))
     forecast = TINY.build_forecast_network(shape)
     assert isinstance(forecast, MOMENTForecastNetwork)
-    PretrainedWeightsLoader.load_file(forecast.encoder, path, MOMENTOfficialNames.encoder_mapping())
+    PretrainedWeightsLoader.load_file(forecast.encoder, path, MOMENTNameMappingBuilder.build_encoder_mapping())
     assert torch.equal(
         forecast.encoder.patch_embedding.value_embedding.weight.detach(),
         official["patch_embedding.value_embedding.weight"],
     )
     summary = TINY.build_summary_network(SummaryShape(input_length=32, input_channels=1, output_size=2))
     assert isinstance(summary, MOMENTSummaryNetwork)
-    PretrainedWeightsLoader.load_file(summary.encoder, path, MOMENTOfficialNames.encoder_mapping())
+    PretrainedWeightsLoader.load_file(summary.encoder, path, MOMENTNameMappingBuilder.build_encoder_mapping())
     with pytest.raises(WeightsMismatchError, match=r"unexpected: .*head\.linear\.weight"):
-        PretrainedWeightsLoader.load_file(forecast.encoder, path, MOMENTOfficialNames.reconstruction_mapping())
+        PretrainedWeightsLoader.load_file(
+            forecast.encoder, path, MOMENTNameMappingBuilder.build_reconstruction_mapping()
+        )
 
 
 def test_mismatched_official_weights_raise() -> None:
     network = TINY.build_reconstruction_network(SEQUENCE)
-    mapping = MOMENTOfficialNames.reconstruction_mapping()
+    mapping = MOMENTNameMappingBuilder.build_reconstruction_mapping()
     official: dict[str, Tensor] = official_state_dict(TINY)
     missing: dict[str, Tensor] = {name: tensor for name, tensor in official.items() if name != "head.linear.bias"}
     with pytest.raises(WeightsMismatchError, match="missing: head.linear.bias"):

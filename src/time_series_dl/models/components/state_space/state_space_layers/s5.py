@@ -6,7 +6,7 @@ from torch import Tensor, nn
 
 from ..discretization import Discretization
 from ..gated_linear_output import GatedLinearOutput
-from ..linear_recurrence import LinearRecurrence
+from ..linear_recurrence_scanner import LinearRecurrenceScanner
 from ..normal_plus_low_rank import NormalPlusLowRank
 from ..state_space_layer import StateSpaceLayer
 
@@ -87,6 +87,6 @@ class S5StateSpaceLayer(StateSpaceLayer):
         eigenvalues: Tensor = torch.complex(-torch.exp(self.log_negative_real), self.imaginary)
         decay, input_scale = self.discretization.discretize_diagonal(eigenvalues, torch.exp(self.log_step))
         inputs: Tensor = torch.einsum("ph,blh->blp", torch.view_as_complex(self.input_matrix), values.to(decay.dtype))
-        states: Tensor = LinearRecurrence.scan(decay, inputs * input_scale)
+        states: Tensor = LinearRecurrenceScanner.scan(decay, inputs * input_scale)
         outputs: Tensor = 2.0 * torch.einsum("hp,blp->blh", torch.view_as_complex(self.output_matrix), states).real
         return self.output(outputs + values * self.skip)

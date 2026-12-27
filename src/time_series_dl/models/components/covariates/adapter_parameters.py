@@ -2,7 +2,7 @@ from dataclasses import dataclass, replace
 
 from parameter_validator import ParameterValidator
 
-from ...interfaces import CovariateForecastNetwork, CovariateForecastShape, ForecastingModel, ForecastShape
+from ...interfaces import CovariateForecastNetwork, CovariateForecastShape, ForecastNetworkBuilder, ForecastShape
 from .adapter_network import CovariateAdapterNetwork
 
 
@@ -35,13 +35,13 @@ class CovariateAdapterParameters:
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError(f"dropout must be in [0, 1), got {self.dropout}")
 
-    def build_network(self, model: ForecastingModel, shape: CovariateForecastShape) -> CovariateForecastNetwork:
+    def build_network(self, model: ForecastNetworkBuilder, shape: CovariateForecastShape) -> CovariateForecastNetwork:
         """
         Build an untrained adapter around a network of the model.
 
         Parameters
         ----------
-        model : ForecastingModel
+        model : ForecastNetworkBuilder
             The model whose forecast network is wrapped.
         shape : CovariateForecastShape
             The dimensions of the forecast and of the covariates.

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
@@ -30,7 +30,7 @@ class TCNParameters:
         Length of the convolution kernels.
     dropout : float
         Dropout probability after each convolution.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries use the last step by default.
 
     Raises
@@ -42,12 +42,12 @@ class TCNParameters:
     channel_sizes: tuple[int, ...] = (64, 64, 64, 64)
     kernel_size: int = 3
     dropout: float = 0.1
-    head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
+    head: EncodedNetworkBuilder = field(default_factory=lambda: EncodedNetworkBuilder(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(kernel_size=self.kernel_size)
         ParameterValidator.require_real_numbers(dropout=self.dropout)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         ParameterValidator.require_instances(tuple, channel_sizes=self.channel_sizes)
         ParameterValidator.require_integers(
             **{f"channel_sizes[{index}]": item for index, item in enumerate(self.channel_sizes)}

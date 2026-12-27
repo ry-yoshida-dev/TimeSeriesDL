@@ -8,7 +8,7 @@ from irregular_datasets import make_timing_records
 from time_series_dl import Device, TrainingSettings
 from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.continuous_time import LatentODEParameters, ODERNNParameters
-from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
+from time_series_dl.models.components.irregular_heads import EncodedIrregularNetworkBuilder
 from time_series_dl.tasks.irregular.regression import IrregularRegressorSettings, IrregularSequenceRegressor
 
 
@@ -21,7 +21,9 @@ def test_regressor_learns_the_time_of_the_step() -> None:
     )
     regressor = IrregularRegressorSettings(
         model=ModelSettings.from_parameters(
-            ODERNNParameters(hidden_size=16, ode_hidden_sizes=(16,), head=IrregularEncoderHead(hidden_sizes=(16,)))
+            ODERNNParameters(
+                hidden_size=16, ode_hidden_sizes=(16,), head=EncodedIrregularNetworkBuilder(hidden_sizes=(16,))
+            )
         ),
         training=TrainingSettings(max_epochs=30, learning_rate=1e-2, device=Device.CPU, early_stopping_patience=None),
     ).build()

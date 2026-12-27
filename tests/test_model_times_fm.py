@@ -11,13 +11,13 @@ from time_series_dl.models.architectures.foundation.times_fm import (
     TimesFMForecastNetwork,
     TimesFMFrequency,
     TimesFMModel,
-    TimesFMOfficialNames,
+    TimesFMNameMappingBuilder,
     TimesFMParameters,
     TimesFMRelease,
 )
 from time_series_dl.models.components.pretrained import PretrainedWeightsLoader, SafetensorsFile, WeightsMismatchError
 from time_series_dl.models.interfaces import ForecastShape
-from time_series_dl.models.interfaces.protocols.zero_shot_forecasting import ZeroShotForecastingModel
+from time_series_dl.models.interfaces.protocols.zero_shot_forecast_network_builder import ZeroShotForecastNetworkBuilder
 
 TINY: TimesFMParameters = TimesFMParameters(
     model_size=8,
@@ -122,7 +122,7 @@ def test_published_names_load_exactly(tmp_path: Path) -> None:
     path: Path = tmp_path / "model.safetensors"
     SafetensorsFile.write(path, tensors)
     network: TimesFMForecastNetwork = build_network(horizon=4)
-    PretrainedWeightsLoader.load_file(network, path, TimesFMOfficialNames.mapping())
+    PretrainedWeightsLoader.load_file(network, path, TimesFMNameMappingBuilder.build())
     model: TimesFMModel = network.model
     first: TimesFMDecoderLayer = decoder_layer(model, 0)
     second: TimesFMDecoderLayer = decoder_layer(model, 1)
@@ -149,7 +149,7 @@ def test_published_names_must_fit(tmp_path: Path) -> None:
         path: Path = tmp_path / f"{field}.safetensors"
         SafetensorsFile.write(path, tensors)
         with pytest.raises(WeightsMismatchError) as error:
-            PretrainedWeightsLoader.load_file(build_network(horizon=4), path, TimesFMOfficialNames.mapping())
+            PretrainedWeightsLoader.load_file(build_network(horizon=4), path, TimesFMNameMappingBuilder.build())
         assert getattr(error.value, field)
 
 
@@ -218,7 +218,7 @@ def test_point_forecast_is_the_mean_head_and_quantiles_follow() -> None:
 
 def test_pretrained_release() -> None:
     parameters: TimesFMParameters = TimesFMParameters.pretrained(TimesFMRelease.V2_0_500M, TimesFMFrequency.LOW)
-    assert isinstance(parameters, ZeroShotForecastingModel)
+    assert isinstance(parameters, ZeroShotForecastNetworkBuilder)
     assert parameters.is_pretrained
     assert parameters.is_weights_loaded
     assert parameters.weights.repository == "google/timesfm-2.0-500m-pytorch"

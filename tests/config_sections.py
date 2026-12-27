@@ -10,15 +10,15 @@ from deep_learning_loss import (
     PointLossMethod,
 )
 
-from time_series_dl.models.components.masked_modeling import Masking, MaskingConfig, MaskingMethod
+from time_series_dl.models.components.masked_modeling import MaskingConfig, MaskingMethod, MaskSampler
 from time_series_dl.persistence import EncodedValue, SettingsCodec
 from time_series_dl.tasks.anomaly_detection import (
-    AnomalyScoring,
     AnomalyScoringConfig,
     AnomalyScoringMethod,
-    ForecastErrorScoring,
-    NativeScoring,
-    ReconstructionErrorScoring,
+    AnomalyScoringStepBuilder,
+    ForecastErrorScoringStepBuilder,
+    NativeScoringStepBuilder,
+    ReconstructionErrorScoringStepBuilder,
 )
 from time_series_dl.tasks.forecasting import ForecastObjective, ForecastObjectiveConfig, ForecastObjectiveMethod
 
@@ -48,15 +48,15 @@ def scaling_config(scaling: ScalingParameters) -> ScalingMethodConfig:
     return ScalingMethodConfig(scaling.method, fields_of(scaling))
 
 
-def masking_config(masking: Masking) -> MaskingConfig:
-    method = next(method for method in MaskingMethod if method.masking_type is type(masking))
-    return MaskingConfig(method, fields_of(masking))
+def masking_config(mask_sampler: MaskSampler) -> MaskingConfig:
+    method = next(method for method in MaskingMethod if method.mask_sampler_type is type(mask_sampler))
+    return MaskingConfig(method, fields_of(mask_sampler))
 
 
-def scoring_config(scoring: AnomalyScoring) -> AnomalyScoringConfig:
-    methods: dict[type[AnomalyScoring], AnomalyScoringMethod] = {
-        NativeScoring: AnomalyScoringMethod.NATIVE,
-        ReconstructionErrorScoring: AnomalyScoringMethod.RECONSTRUCTION_ERROR,
-        ForecastErrorScoring: AnomalyScoringMethod.FORECAST_ERROR,
+def scoring_config(step_builder: AnomalyScoringStepBuilder) -> AnomalyScoringConfig:
+    methods: dict[type[AnomalyScoringStepBuilder], AnomalyScoringMethod] = {
+        NativeScoringStepBuilder: AnomalyScoringMethod.NATIVE,
+        ReconstructionErrorScoringStepBuilder: AnomalyScoringMethod.RECONSTRUCTION_ERROR,
+        ForecastErrorScoringStepBuilder: AnomalyScoringMethod.FORECAST_ERROR,
     }
-    return AnomalyScoringConfig(methods[type(scoring)], fields_of(scoring))
+    return AnomalyScoringConfig(methods[type(step_builder)], fields_of(step_builder))

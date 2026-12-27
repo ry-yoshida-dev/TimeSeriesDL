@@ -5,7 +5,7 @@ import torch
 from torch import Tensor, nn
 
 from ..gated_linear_output import GatedLinearOutput
-from ..linear_recurrence import LinearRecurrence
+from ..linear_recurrence_scanner import LinearRecurrenceScanner
 from ..state_space_layer import StateSpaceLayer
 
 
@@ -60,6 +60,6 @@ class LRUStateSpaceLayer(StateSpaceLayer):
         decay: Tensor = torch.exp(torch.complex(-torch.exp(self.log_rate), torch.exp(self.log_phase)))
         input_matrix: Tensor = torch.view_as_complex(self.input_matrix) * torch.exp(self.log_input_norm)[:, None]
         inputs: Tensor = torch.einsum("nh,blh->bln", input_matrix, values.to(decay.dtype))
-        states: Tensor = LinearRecurrence.scan(decay, inputs)
+        states: Tensor = LinearRecurrenceScanner.scan(decay, inputs)
         outputs: Tensor = torch.einsum("hn,bln->blh", torch.view_as_complex(self.output_matrix), states).real
         return self.output(outputs + values * self.skip)

@@ -3,7 +3,7 @@ import torch
 from network_checks import check_forecast_network, check_reconstruction_network, check_summary_network
 from torch import Tensor
 
-from time_series_dl.models import EncoderHead, ForecastShape, SequenceShape, SummaryShape, TemporalPooling
+from time_series_dl.models import EncodedNetworkBuilder, ForecastShape, SequenceShape, SummaryShape, TemporalPooling
 from time_series_dl.models.architectures.convolutional.fcn import FCNParameters
 
 FORECAST_SHAPES: list[ForecastShape] = [
@@ -23,7 +23,7 @@ FORECAST_SHAPES: list[ForecastShape] = [
 MODELS: list[FCNParameters] = [
     FCNParameters(channel_sizes=(8, 16, 8)),
     FCNParameters(
-        channel_sizes=(4, 6), kernel_sizes=(4, 2), head=EncoderHead(pooling=TemporalPooling.MAX, dropout=0.1)
+        channel_sizes=(4, 6), kernel_sizes=(4, 2), head=EncodedNetworkBuilder(pooling=TemporalPooling.MAX, dropout=0.1)
     ),
 ]
 

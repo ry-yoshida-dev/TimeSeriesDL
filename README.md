@@ -67,12 +67,12 @@ from time_series_dl.tasks.forecasting import (
     ForecasterSettings,
     ForecastObjectiveConfig,
     ForecastObjectiveMethod,
-    ForecastWindow,
+    ForecastWindowSettings,
 )
 
 forecaster = ForecasterSettings(
     model=ModelSettings(ModelArchitecture.PATCH_TST),
-    window=ForecastWindow(input_length=96, horizon=24),
+    window=ForecastWindowSettings(input_length=96, horizon=24),
     objective=ForecastObjectiveConfig(ForecastObjectiveMethod.QUANTILE, {"quantiles": [0.1, 0.5, 0.9]}),
     target_channels=(0,),
     training=TrainingSettings(max_epochs=50),
@@ -107,11 +107,16 @@ Transformer read them natively, and every other forecasting model through a gene
 import numpy as np
 
 from time_series_dl.models import ModelArchitecture, ModelSettings
-from time_series_dl.tasks.forecasting import CalendarFeatures, ForecasterSettings, ForecastWindow, SeriesCovariates
+from time_series_dl.tasks.forecasting import (
+    CalendarFeatureExtractor,
+    ForecasterSettings,
+    ForecastWindowSettings,
+    SeriesCovariates,
+)
 
-known = np.concatenate([CalendarFeatures().compute(timestamps), promotions], axis=1)  # (length + 24, 5)
+known = np.concatenate([CalendarFeatureExtractor().compute(timestamps), promotions], axis=1)  # (length + 24, 5)
 forecaster = ForecasterSettings(
-    model=ModelSettings(ModelArchitecture.TIDE), window=ForecastWindow(input_length=96, horizon=24)
+    model=ModelSettings(ModelArchitecture.TIDE), window=ForecastWindowSettings(input_length=96, horizon=24)
 ).build()
 forecaster.fit(sales, covariates=SeriesCovariates(known=known[:-24], static_categories=np.array([store_id])))
 prediction = forecaster.forecast(sales, SeriesCovariates(known=known, static_categories=np.array([store_id])))
@@ -127,12 +132,12 @@ from time_series_dl.tasks.forecasting import (
     ForecasterSettings,
     ForecastObjectiveConfig,
     ForecastObjectiveMethod,
-    ForecastWindow,
+    ForecastWindowSettings,
 )
 
 forecaster = ForecasterSettings(
     model=ModelSettings(ModelArchitecture.CSDI),
-    window=ForecastWindow(input_length=96, horizon=24),
+    window=ForecastWindowSettings(input_length=96, horizon=24),
     objective=ForecastObjectiveConfig(ForecastObjectiveMethod.SAMPLE),
 ).build()
 forecaster.fit(train_series)
@@ -154,13 +159,13 @@ from time_series_dl.tasks.forecasting import (
     ForecasterSettings,
     ForecastObjectiveConfig,
     ForecastObjectiveMethod,
-    ForecastWindow,
+    ForecastWindowSettings,
 )
 
 model = ChronosBoltParameters.pretrained(ChronosBoltSize.SMALL)
 forecaster = ForecasterSettings(
     model=ModelSettings.from_parameters(model),
-    window=ForecastWindow(input_length=512, horizon=64),
+    window=ForecastWindowSettings(input_length=512, horizon=64),
     objective=ForecastObjectiveConfig(ForecastObjectiveMethod.QUANTILE, {"quantiles": list(model.quantile_levels)}),
     scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,

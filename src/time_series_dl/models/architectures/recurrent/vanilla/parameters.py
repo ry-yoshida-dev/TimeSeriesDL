@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
@@ -34,7 +34,7 @@ class RNNParameters:
     is_bidirectional : bool
         Whether each layer also reads the sequence backward; not causal, so the last step of a summary sees only one
         step of the backward direction.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries use the last hidden state by default.
 
     Raises
@@ -48,14 +48,14 @@ class RNNParameters:
     num_layers: int = 2
     dropout: float = 0.1
     is_bidirectional: bool = False
-    head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
+    head: EncodedNetworkBuilder = field(default_factory=lambda: EncodedNetworkBuilder(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
         ParameterValidator.require_booleans(is_bidirectional=self.is_bidirectional)
         ParameterValidator.require_integers(hidden_size=self.hidden_size, num_layers=self.num_layers)
         ParameterValidator.require_real_numbers(dropout=self.dropout)
         ParameterValidator.require_instances(RecurrentCell, cell=self.cell)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         if self.hidden_size <= 0:
             raise ValueError(f"hidden_size must be positive, got {self.hidden_size}")
         if self.num_layers <= 0:

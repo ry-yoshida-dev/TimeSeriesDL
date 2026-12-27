@@ -14,7 +14,7 @@ from ....interfaces import (
 from .forecast_network import PatchTSTForecastNetwork
 from .reconstruction_network import PatchTSTReconstructionNetwork
 from .summary_network import PatchTSTSummaryNetwork
-from .token_normalization import TokenNormalization
+from .token_normalization_kind import TokenNormalizationKind
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -45,7 +45,7 @@ class PatchTSTParameters:
         Dropout probability before the output layer.
     activation : Activation
         Activation of the feed-forward networks.
-    normalization : TokenNormalization
+    normalization : TokenNormalizationKind
         Normalization of the tokens inside the encoder.
 
     Raises
@@ -63,7 +63,7 @@ class PatchTSTParameters:
     dropout: float = 0.2
     head_dropout: float = 0.0
     activation: Activation = Activation.GELU
-    normalization: TokenNormalization = TokenNormalization.BATCH
+    normalization: TokenNormalizationKind = TokenNormalizationKind.BATCH
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -76,7 +76,7 @@ class PatchTSTParameters:
         )
         ParameterValidator.require_real_numbers(dropout=self.dropout, head_dropout=self.head_dropout)
         ParameterValidator.require_instances(Activation, activation=self.activation)
-        ParameterValidator.require_instances(TokenNormalization, normalization=self.normalization)
+        ParameterValidator.require_instances(TokenNormalizationKind, normalization=self.normalization)
         for name, value in (
             ("patch_length", self.patch_length),
             ("stride", self.stride),

@@ -5,19 +5,19 @@ from torch import Tensor
 
 from time_series_dl.models import SequenceShape
 from time_series_dl.models.interfaces.anomaly_scoring_network import AnomalyScoringNetwork
-from time_series_dl.models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
+from time_series_dl.models.interfaces.protocols.anomaly_scoring_network_builder import AnomalyScoringNetworkBuilder
 
 BATCH_SIZE: int = 3
 
 
-def check_anomaly_scoring_network(model: AnomalyScoringModel, shape: SequenceShape) -> AnomalyScoringNetwork:
+def check_anomaly_scoring_network(model: AnomalyScoringNetworkBuilder, shape: SequenceShape) -> AnomalyScoringNetwork:
     """
     Check the scores and the loss of an anomaly scoring network, and that every parameter receives a gradient in the
     first and a later epoch.
 
     Parameters
     ----------
-    model : AnomalyScoringModel
+    model : AnomalyScoringNetworkBuilder
         The model under test.
     shape : SequenceShape
         The dimensions to build the network with.

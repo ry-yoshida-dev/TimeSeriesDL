@@ -7,8 +7,15 @@ from forecast_shape_cases import FORECAST_SHAPE_CASES
 from network_checks import check_forecast_network, check_reconstruction_network, check_summary_network
 from torch import Tensor
 
-from time_series_dl.models import Activation, EncoderHead, ForecastShape, SequenceShape, SummaryShape, TemporalPooling
-from time_series_dl.models.architectures.transformer.patch_tst import TokenNormalization
+from time_series_dl.models import (
+    Activation,
+    EncodedNetworkBuilder,
+    ForecastShape,
+    SequenceShape,
+    SummaryShape,
+    TemporalPooling,
+)
+from time_series_dl.models.architectures.transformer.patch_tst import TokenNormalizationKind
 from time_series_dl.models.architectures.transformer.tst import TSTEncoderLayer, TSTParameters, TSTSequenceEncoder
 
 MODELS: list[TSTParameters] = [
@@ -19,8 +26,8 @@ MODELS: list[TSTParameters] = [
         num_layers=1,
         feedforward_size=8,
         activation=Activation.RELU,
-        normalization=TokenNormalization.LAYER,
-        head=EncoderHead(pooling=TemporalPooling.MEAN),
+        normalization=TokenNormalizationKind.LAYER,
+        head=EncodedNetworkBuilder(pooling=TemporalPooling.MEAN),
     ),
 ]
 
@@ -53,8 +60,8 @@ def test_encoder_matches_reference_computation() -> None:
     assert encoder.output_size == 8
 
 
-@pytest.mark.parametrize("normalization", list(TokenNormalization))
-def test_layer_normalizes_over_the_configured_dimensions(normalization: TokenNormalization) -> None:
+@pytest.mark.parametrize("normalization", list(TokenNormalizationKind))
+def test_layer_normalizes_over_the_configured_dimensions(normalization: TokenNormalizationKind) -> None:
     _ = torch.manual_seed(0)
     parameters: TSTParameters = TSTParameters(
         model_size=8, num_heads=2, feedforward_size=16, dropout=0.0, normalization=normalization
@@ -62,15 +69,15 @@ def test_layer_normalizes_over_the_configured_dimensions(normalization: TokenNor
     layer: TSTEncoderLayer = TSTEncoderLayer(parameters).train()
     outputs: Tensor = layer(torch.randn(4, 10, 8) * 3.0 + 1.0)
     match normalization:
-        case TokenNormalization.BATCH:
+        case TokenNormalizationKind.BATCH:
             assert torch.allclose(outputs.mean(dim=(0, 1)), torch.zeros(8), atol=1e-5)
             assert torch.allclose(outputs.var(dim=(0, 1), unbiased=False), torch.ones(8), atol=1e-3)
-        case TokenNormalization.LAYER:
+        case TokenNormalizationKind.LAYER:
             assert torch.allclose(outputs.mean(dim=-1), torch.zeros(4, 10), atol=1e-5)
 
 
 def test_default_head_flattens_every_step() -> None:
-    assert TSTParameters().head == EncoderHead(pooling=TemporalPooling.FLATTEN, dropout=0.1)
+    assert TSTParameters().head == EncodedNetworkBuilder(pooling=TemporalPooling.FLATTEN, dropout=0.1)
 
 
 def test_parameters_reject_invalid_values() -> None:

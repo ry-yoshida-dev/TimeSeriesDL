@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -41,7 +41,7 @@ class ConvTranParameters:
         Absolute position encoding of the attention inputs.
     relative_position_encoding : RelativePositionEncoding
         Relative position encoding inside the attention.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers of every task.
 
     Raises
@@ -57,7 +57,7 @@ class ConvTranParameters:
     dropout: float = 0.01
     absolute_position_encoding: AbsolutePositionEncoding = AbsolutePositionEncoding.TAPE
     relative_position_encoding: RelativePositionEncoding = RelativePositionEncoding.ERPE
-    head: EncoderHead = field(default_factory=EncoderHead)
+    head: EncodedNetworkBuilder = field(default_factory=EncodedNetworkBuilder)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -73,7 +73,7 @@ class ConvTranParameters:
         ParameterValidator.require_instances(
             RelativePositionEncoding, relative_position_encoding=self.relative_position_encoding
         )
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),

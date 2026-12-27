@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -28,7 +28,7 @@ class ResNetParameters:
         Number of filters of each residual block.
     kernel_sizes : tuple[int, ...]
         Kernel length of the successive convolutions inside every block; even lengths are allowed.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries average over time by default.
 
     Raises
@@ -39,10 +39,10 @@ class ResNetParameters:
 
     channel_sizes: tuple[int, ...] = (64, 128, 128)
     kernel_sizes: tuple[int, ...] = (8, 5, 3)
-    head: EncoderHead = field(default_factory=EncoderHead)
+    head: EncodedNetworkBuilder = field(default_factory=EncodedNetworkBuilder)
 
     def __post_init__(self) -> None:
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         ParameterValidator.require_instances(tuple, channel_sizes=self.channel_sizes)
         ParameterValidator.require_integers(
             **{f"channel_sizes[{index}]": item for index, item in enumerate(self.channel_sizes)}

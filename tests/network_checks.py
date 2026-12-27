@@ -4,24 +4,24 @@ import torch
 from torch import Tensor
 
 from time_series_dl.models import (
-    ForecastingModel,
+    ForecastNetworkBuilder,
     ForecastShape,
-    ReconstructionModel,
+    ReconstructionNetworkBuilder,
     SequenceShape,
-    SummaryModel,
+    SummaryNetworkBuilder,
     SummaryShape,
 )
 
 BATCH_SIZE: int = 3
 
 
-def check_forecast_network(model: ForecastingModel, shape: ForecastShape) -> None:
+def check_forecast_network(model: ForecastNetworkBuilder, shape: ForecastShape) -> None:
     """
     Check the output shape of a forecast network and that every parameter receives a gradient.
 
     Parameters
     ----------
-    model : ForecastingModel
+    model : ForecastNetworkBuilder
         The model under test.
     shape : ForecastShape
         The dimensions to build the network with.
@@ -43,13 +43,13 @@ def check_forecast_network(model: ForecastingModel, shape: ForecastShape) -> Non
     assert bool(torch.isfinite(inferred).all())
 
 
-def check_reconstruction_network(model: ReconstructionModel, shape: SequenceShape) -> None:
+def check_reconstruction_network(model: ReconstructionNetworkBuilder, shape: SequenceShape) -> None:
     """
     Check the output shape of a reconstruction network and that every parameter receives a gradient.
 
     Parameters
     ----------
-    model : ReconstructionModel
+    model : ReconstructionNetworkBuilder
         The model under test.
     shape : SequenceShape
         The dimensions to build the network with.
@@ -65,13 +65,13 @@ def check_reconstruction_network(model: ReconstructionModel, shape: SequenceShap
     assert not missing, f"parameters without gradient: {missing}"
 
 
-def check_summary_network(model: SummaryModel, shape: SummaryShape) -> None:
+def check_summary_network(model: SummaryNetworkBuilder, shape: SummaryShape) -> None:
     """
     Check the output shape of a summary network and that every parameter receives a gradient.
 
     Parameters
     ----------
-    model : SummaryModel
+    model : SummaryNetworkBuilder
         The model under test.
     shape : SummaryShape
         The dimensions to build the network with.

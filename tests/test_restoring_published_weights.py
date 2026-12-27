@@ -21,7 +21,11 @@ from time_series_dl.models.architectures.continuous_time import MTANParameters
 from time_series_dl.models.architectures.foundation.moment import MOMENTParameters
 from time_series_dl.models.components.pretrained import HubClient, PretrainedWeights, SafetensorsFile
 from time_series_dl.persistence import restorable_model
-from time_series_dl.tasks.anomaly_detection import AnomalyDetector, AnomalyDetectorSettings, ReconstructionErrorScoring
+from time_series_dl.tasks.anomaly_detection import (
+    AnomalyDetector,
+    AnomalyDetectorSettings,
+    ReconstructionErrorScoringStepBuilder,
+)
 from time_series_dl.tasks.classification import ClassifierSettings, SequenceClassifier
 from time_series_dl.tasks.imputation import Imputer, ImputerSettings
 from time_series_dl.tasks.irregular.classification import IrregularClassifierSettings, IrregularSequenceClassifier
@@ -115,7 +119,7 @@ def test_anomaly_detector(offline: Offline, sine_series: np.ndarray, tmp_path: P
         model=ModelSettings.from_parameters(PRETRAINED_MOMENT),
         window_length=24,
         training_stride=8,
-        scoring=scoring_config(ReconstructionErrorScoring()),
+        scoring=scoring_config(ReconstructionErrorScoringStepBuilder()),
         training=TRAINING,
     ).build()
     _ = detector.fit(sine_series)

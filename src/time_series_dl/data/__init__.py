@@ -1,7 +1,7 @@
 from .channel_scaler import ChannelScaler
 from .covariates import (
     CalendarFeature,
-    CalendarFeatures,
+    CalendarFeatureExtractor,
     CovariateCollection,
     CovariateDimensions,
     CovariateMismatchError,
@@ -22,7 +22,7 @@ from .sliding_windows import SlidingWindows
 
 __all__ = [
     "CalendarFeature",
-    "CalendarFeatures",
+    "CalendarFeatureExtractor",
     "ChannelScaler",
     "CovariateCollection",
     "CovariateDimensions",

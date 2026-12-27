@@ -1,5 +1,5 @@
-from .last_observation import LastObservation
+from .last_observation_carrier import LastObservationCarrier
 from .temporal_decay import TemporalDecay
-from .time_gap import TimeGap
+from .time_gap_calculator import TimeGapCalculator
 
-__all__ = ["LastObservation", "TemporalDecay", "TimeGap"]
+__all__ = ["LastObservationCarrier", "TemporalDecay", "TimeGapCalculator"]

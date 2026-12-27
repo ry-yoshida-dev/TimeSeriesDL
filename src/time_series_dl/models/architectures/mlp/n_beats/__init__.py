@@ -3,7 +3,7 @@ from .block_kind import NBEATSBlockKind
 from .doubly_residual_stacking import DoublyResidualStacking
 from .forecast_network import NBEATSForecastNetwork
 from .parameters import NBEATSParameters
-from .stack import NBEATSStack
+from .stack_settings import NBEATSStackSettings
 
 __all__ = [
     "BasisExpansionBlock",
@@ -11,5 +11,5 @@ __all__ = [
     "NBEATSBlockKind",
     "NBEATSForecastNetwork",
     "NBEATSParameters",
-    "NBEATSStack",
+    "NBEATSStackSettings",
 ]

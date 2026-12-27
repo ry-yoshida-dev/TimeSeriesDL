@@ -12,14 +12,14 @@ from sklearn.exceptions import NotFittedError
 
 from time_series_dl import Device, TrainingSettings
 from time_series_dl.models import (
-    ForecastingModel,
-    GenerativeForecastingModel,
+    ForecastNetworkBuilder,
+    GenerativeForecastNetworkBuilder,
     MLPParameters,
     ModelArchitecture,
     ModelSettings,
     NBEATSBlockKind,
     NBEATSParameters,
-    NBEATSStack,
+    NBEATSStackSettings,
     RNNParameters,
     TCNParameters,
 )
@@ -30,7 +30,7 @@ from time_series_dl.tasks.forecasting import (
     Forecaster,
     ForecasterSettings,
     ForecastObjective,
-    ForecastWindow,
+    ForecastWindowSettings,
     PointObjective,
     QuantileObjective,
     SampleObjective,
@@ -42,7 +42,7 @@ from time_series_dl.tasks.regression import RegressorSettings, SequenceRegressor
 def test_forecaster_round_trip(tmp_path: Path, fast_training: TrainingSettings, sine_series: np.ndarray) -> None:
     forecaster = ForecasterSettings(
         model=ModelSettings.from_parameters(TCNParameters(channel_sizes=(8, 8))),
-        window=ForecastWindow(input_length=24, horizon=6, stride=2),
+        window=ForecastWindowSettings(input_length=24, horizon=6, stride=2),
         objective=objective_config(QuantileObjective((0.1, 0.5, 0.9))),
         target_channels=(2, 0),
         scaling=scaling_config(RobustScalingParameters(lower_percentile=10.0, upper_percentile=90.0)),
@@ -70,7 +70,7 @@ FORECASTING_ARCHITECTURES: list[ModelArchitecture] = [
     architecture
     for architecture in ModelArchitecture
     if architecture not in (ModelArchitecture.PRETRAINED_ENCODER, ModelArchitecture.CYCLE_NET)
-    and issubclass(architecture.parameters_type, ForecastingModel)
+    and issubclass(architecture.parameters_type, ForecastNetworkBuilder)
 ]
 
 
@@ -93,18 +93,18 @@ INPUT_LENGTHS: dict[ModelArchitecture, int] = {ModelArchitecture.TIMER: 96}
 def test_forecaster_round_trip_of_every_model(
     tmp_path: Path, fast_training: TrainingSettings, sine_series: np.ndarray, architecture: ModelArchitecture
 ) -> None:
-    model: ForecastingModel = ModelSettings(
+    model: ForecastNetworkBuilder = ModelSettings(
         architecture=architecture, parameters=SMALL_FOUNDATION_MODELS.get(architecture, {})
-    ).build_forecasting_model()
+    ).build_forecast_network_builder()
     # Generative models draw sample paths; their draws are seeded by the training settings, so they repeat.
     objective: ForecastObjective = (
         SampleObjective(num_samples=4)
-        if isinstance(model, GenerativeForecastingModel)
+        if isinstance(model, GenerativeForecastNetworkBuilder)
         else PointObjective(loss=point_loss_config(HuberLoss(delta=0.5)))
     )
     forecaster = ForecasterSettings(
         model=ModelSettings.from_parameters(model),
-        window=ForecastWindow(input_length=INPUT_LENGTHS.get(architecture, 48), horizon=8, stride=8),
+        window=ForecastWindowSettings(input_length=INPUT_LENGTHS.get(architecture, 48), horizon=8, stride=8),
         objective=objective_config(objective),
         training=replace(fast_training, max_epochs=1),
     ).build()
@@ -243,7 +243,7 @@ def test_load_rejects_checkpoint_of_another_task(
 
 def test_load_rejects_pickled_objects(tmp_path: Path) -> None:
     path = tmp_path / "pickled.pt"
-    torch.save({"format_version": 1, "task": "imputation", "settings": ForecastWindow(4, 2)}, path)
+    torch.save({"format_version": 1, "task": "imputation", "settings": ForecastWindowSettings(4, 2)}, path)
     with pytest.raises(pickle.UnpicklingError):
         _ = Imputer.load(path)
 
@@ -260,12 +260,12 @@ def test_settings_codec_keeps_nested_configs() -> None:
         model=ModelSettings.from_parameters(
             NBEATSParameters(
                 stacks=(
-                    NBEATSStack(kind=NBEATSBlockKind.TREND, num_blocks=2),
-                    NBEATSStack(kind=NBEATSBlockKind.GENERIC),
+                    NBEATSStackSettings(kind=NBEATSBlockKind.TREND, num_blocks=2),
+                    NBEATSStackSettings(kind=NBEATSBlockKind.GENERIC),
                 )
             )
         ),
-        window=ForecastWindow(input_length=12, horizon=3),
+        window=ForecastWindowSettings(input_length=12, horizon=3),
         objective=objective_config(PointObjective(loss=point_loss_config(HuberLoss(delta=0.3)))),
         target_channels=(1,),
         training=TrainingSettings(early_stopping_patience=None, device=Device.CPU),
@@ -284,6 +284,6 @@ def test_settings_codec_rejects_unknown_fields_and_values() -> None:
     assert SettingsCodec.encode(Unsupported(1)) == {"value": 1}
     forged: EncodedValue = {"input_length": 4, "horizon": 2, "unknown": 1}
     with pytest.raises(ValueError, match="unknown"):
-        _ = SettingsCodec.decode(ForecastWindow, forged)
+        _ = SettingsCodec.decode(ForecastWindowSettings, forged)
     with pytest.raises(ValueError, match="expected a mapping"):
-        _ = SettingsCodec.decode(ForecastWindow, [4, 2])
+        _ = SettingsCodec.decode(ForecastWindowSettings, [4, 2])

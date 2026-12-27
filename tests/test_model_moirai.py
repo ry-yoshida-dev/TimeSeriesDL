@@ -12,7 +12,7 @@ from time_series_dl.models.architectures.foundation.moirai import (
     MoiraiForecastNetwork,
     MoiraiMixture,
     MoiraiModel,
-    MoiraiOfficialNames,
+    MoiraiNameMappingBuilder,
     MoiraiParameters,
     MoiraiRotaryEmbedding,
     MoiraiSize,
@@ -25,8 +25,10 @@ from time_series_dl.models.components.pretrained import (
 )
 from time_series_dl.models.interfaces import ForecastShape
 from time_series_dl.models.interfaces.generative_forecast_network import GenerativeForecastNetwork
-from time_series_dl.models.interfaces.protocols.generative_forecasting import GenerativeForecastingModel
-from time_series_dl.models.interfaces.protocols.zero_shot_forecasting import ZeroShotForecastingModel
+from time_series_dl.models.interfaces.protocols.generative_forecast_network_builder import (
+    GenerativeForecastNetworkBuilder,
+)
+from time_series_dl.models.interfaces.protocols.zero_shot_forecast_network_builder import ZeroShotForecastNetworkBuilder
 
 TINY: MoiraiParameters = MoiraiParameters(model_size=64, num_layers=2, patch_sizes=(4, 8), patch_size=4)
 SHAPE: ForecastShape = ForecastShape(
@@ -228,7 +230,7 @@ def test_published_names_load_into_the_network(tmp_path: Path) -> None:
     published: dict[str, Tensor] = official_state_dict(TINY)
     path: Path = tmp_path / "model.safetensors"
     SafetensorsFile.write(path, published)
-    PretrainedWeightsLoader.load_file(network, path, MoiraiOfficialNames.mapping())
+    PretrainedWeightsLoader.load_file(network, path, MoiraiNameMappingBuilder.build())
     layer = network.model.encoder.layers[1]
     assert isinstance(layer, MoiraiEncoderLayer)
     torch.testing.assert_close(network.model.input_projection.weight, published["in_proj.weight"])
@@ -255,7 +257,7 @@ def test_published_weights_must_fit_exactly(tmp_path: Path) -> None:
     reshaped: dict[str, Tensor] = {**published, "mask_encoding.weight": torch.zeros(1, 32)}
     for weights in (missing, unexpected, reshaped):
         with pytest.raises(WeightsMismatchError):
-            PretrainedWeightsLoader.load_tensors(network, weights, MoiraiOfficialNames.mapping())
+            PretrainedWeightsLoader.load_tensors(network, weights, MoiraiNameMappingBuilder.build())
 
 
 def test_parameters_follow_the_published_architecture() -> None:
@@ -269,8 +271,8 @@ def test_parameters_follow_the_published_architecture() -> None:
     assert small.is_pretrained
     assert not small.without_pretrained_weights().is_pretrained
     assert small.without_pretrained_weights() == MoiraiParameters()
-    assert isinstance(small, ZeroShotForecastingModel)
-    assert isinstance(small, GenerativeForecastingModel)
+    assert isinstance(small, ZeroShotForecastNetworkBuilder)
+    assert isinstance(small, GenerativeForecastNetworkBuilder)
     assert small.zero_shot_quantile_levels == ()
     assert isinstance(TINY.build_forecast_network(SHAPE), GenerativeForecastNetwork)
 

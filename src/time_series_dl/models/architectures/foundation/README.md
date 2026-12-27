@@ -35,13 +35,13 @@ from time_series_dl.tasks.forecasting import (
     ForecasterSettings,
     ForecastObjectiveConfig,
     ForecastObjectiveMethod,
-    ForecastWindow,
+    ForecastWindowSettings,
 )
 
 model = ChronosBoltParameters.pretrained(ChronosBoltSize.SMALL)
 forecaster = ForecasterSettings(
     model=ModelSettings.from_parameters(model),
-    window=ForecastWindow(input_length=512, horizon=64),
+    window=ForecastWindowSettings(input_length=512, horizon=64),
     objective=ForecastObjectiveConfig(ForecastObjectiveMethod.QUANTILE, {"quantiles": list(model.quantile_levels)}),
     scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,

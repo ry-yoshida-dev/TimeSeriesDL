@@ -5,7 +5,7 @@ from typing import override
 
 from dataclass_initializer import DataclassInitializer
 
-from .masking import Masking
+from .mask_sampler import MaskSampler
 from .masking_method import MaskingMethod
 
 
@@ -16,14 +16,14 @@ class MaskingConfig:
 
     Builds from a section such as ``{method: patch, parameters: {ratio: 0.4}}`` through DataclassInitializer or
     DictConfigHandler. The parameters are validated on construction, and two configs are equal when they build equal
-    maskings.
+    mask samplers.
 
     Attributes
     ----------
     method : MaskingMethod
         The masking, written by value.
     parameters : dict[str, object | None]
-        Fields of the masking class; missing fields take their defaults.
+        Fields of the mask sampler class; missing fields take their defaults.
     """
 
     method: MaskingMethod = MaskingMethod.GEOMETRIC
@@ -42,13 +42,13 @@ class MaskingConfig:
     def __hash__(self) -> int:
         return hash(self.build())
 
-    def build(self) -> Masking:
+    def build(self) -> MaskSampler:
         """
-        Build the masking.
+        Build the mask sampler.
 
         Returns
         -------
-        Masking
-            The masking, such as ``GeometricMasking``.
+        MaskSampler
+            The mask sampler, such as ``GeometricMaskSampler``.
         """
-        return DataclassInitializer.build(self.method.masking_type, self.parameters)
+        return DataclassInitializer.build(self.method.mask_sampler_type, self.parameters)

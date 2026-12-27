@@ -6,7 +6,7 @@ from parameter_validator import ParameterValidator
 from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import TimerForecastNetwork
-from .official_names import TimerOfficialNames
+from .name_mapping_builder import TimerNameMappingBuilder
 from .size import TimerSize
 
 
@@ -187,5 +187,5 @@ class TimerParameters:
         """
         network: TimerForecastNetwork = TimerForecastNetwork(self, shape)
         if self.is_weights_loaded:
-            PretrainedWeightsLoader.load(network, self.weights, TimerOfficialNames.mapping())
+            PretrainedWeightsLoader.load(network, self.weights, TimerNameMappingBuilder.build())
         return network

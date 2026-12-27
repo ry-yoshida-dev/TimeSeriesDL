@@ -21,4 +21,4 @@ sepsis experiment with observational intensity.
 | --------- | ----------- |
 | [parameters.py](./parameters.py) | `NeuralCDEParameters`: sizes, interpolation, solver and head. |
 | [vector_field.py](./vector_field.py) | `NeuralCDEVectorField`: hidden state to the matrix that multiplies the path's derivative. |
-| [irregular_sequence_encoder.py](./irregular_sequence_encoder.py) | `NeuralCDESequenceEncoder`: the control path and the solved equation. |
+| [irregular_sequence_encoder.py](./irregular_sequence_encoder.py) | `NeuralCDEIrregularSequenceEncoder`: the control path and the solved equation. |

@@ -12,11 +12,11 @@ from torch import Tensor
 from torch.utils.data import TensorDataset
 
 from ...data import ChannelScaler, SequenceArray
-from ...models import ReconstructionModel, SequenceShape
+from ...models import ReconstructionNetworkBuilder, SequenceShape
 from ...models.interfaces.masked_reconstruction_network import MaskedReconstructionNetwork
-from ...models.interfaces.protocols.masked_reconstruction import MaskedReconstructionModel
+from ...models.interfaces.protocols.masked_reconstruction_network_builder import MaskedReconstructionNetworkBuilder
 from ...persistence import Checkpoint, SettingsCodec, TaskKind, restorable_model
-from ...runtime import BatchedInference, Device
+from ...runtime import BatchedInferenceRunner, Device
 from ...training import Trainer, TrainingHistory
 from .masked_reconstruction_step import MaskedReconstructionStep
 from .metrics import ImputationMetrics
@@ -267,12 +267,12 @@ class Imputer:
 
     def _build_step(self, is_restoring: bool = False) -> MaskedReconstructionStep:
         shape: SequenceShape = SequenceShape(length=self._length, channels=self._channels)
-        model: ReconstructionModel | MaskedReconstructionModel = (
+        model: ReconstructionNetworkBuilder | MaskedReconstructionNetworkBuilder = (
             restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
         )
         network: MaskedReconstructionNetwork = (
             model.build_masked_reconstruction_network(shape)
-            if isinstance(model, MaskedReconstructionModel)
+            if isinstance(model, MaskedReconstructionNetworkBuilder)
             else ZeroFilledNetwork(model.build_reconstruction_network(shape))
         )
         return MaskedReconstructionStep(
@@ -284,7 +284,7 @@ class Imputer:
         sequences.require_shape(self._length, self._channels)
         scaled: FloatArray = self._scaler.transform(sequences.values)
         is_observed: BoolArray = ~np.isnan(scaled)
-        outputs: Tensor = BatchedInference(self._trainer.device, self.settings.training.batch_size).run(
+        outputs: Tensor = BatchedInferenceRunner(self._trainer.device, self.settings.training.batch_size).run(
             step.reconstruct,
             TensorDataset(torch.from_numpy(np.nan_to_num(scaled, nan=0.0)), torch.from_numpy(is_observed)),
         )

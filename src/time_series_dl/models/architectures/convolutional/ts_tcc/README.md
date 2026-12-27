@@ -21,7 +21,7 @@ head normalizes the contexts of both views in one batch-normalization pass, so a
 | Component | Description |
 | --------- | ----------- |
 | [parameters.py](./parameters.py) | `TSTCCParameters`: encoder, context Transformer, loss weights, augmentations and head. |
-| [augmentation.py](./augmentation.py) | `TSTCCAugmentation`: weak scaling and strong permutation-and-jitter augmentations. |
+| [augmenter.py](./augmenter.py) | `TSTCCAugmenter`: weak scaling and strong permutation-and-jitter augmentations. |
 | [sequence_encoder.py](./sequence_encoder.py) | `TSTCCSequenceEncoder`: convolution, batch normalization, ReLU and pooling blocks. |
 | [temporal_contrasting.py](./temporal_contrasting.py) | `TSTCCTemporalContrasting`: context Transformer and cross-view prediction loss. |
 | [pretraining_network.py](./pretraining_network.py) | `TSTCCPretrainingNetwork`: augmentations, both contrasting losses and the projection head. |

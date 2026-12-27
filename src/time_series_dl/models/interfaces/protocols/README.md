@@ -9,17 +9,17 @@ task exactly when it has the builder, so the type checker rejects unsupported co
 
 | Component | Description |
 | --------- | ----------- |
-| [forecasting.py](./forecasting.py) | `ForecastingModel`: builds a `ForecastNetwork`. |
-| [covariate_forecasting.py](./covariate_forecasting.py) | `CovariateForecastingModel`: also builds a `CovariateForecastNetwork` that reads covariates natively. |
-| [reconstruction.py](./reconstruction.py) | `ReconstructionModel`: builds a `ReconstructionNetwork`. |
-| [masked_reconstruction.py](./masked_reconstruction.py) | `MaskedReconstructionModel`: builds a `MaskedReconstructionNetwork`, for imputation. |
-| [pretraining.py](./pretraining.py) | `PretrainingModel`: builds a `PretrainingNetwork`, for representation learning. |
-| [encoding.py](./encoding.py) | `EncodingModel`: builds a `SequenceEncoder` that pretraining methods wrap. |
-| [anomaly_scoring.py](./anomaly_scoring.py) | `AnomalyScoringModel`: builds an `AnomalyScoringNetwork`, for anomaly detection. |
-| [irregular_summary.py](./irregular_summary.py) | `IrregularSummaryModel`: builds an `IrregularSummaryNetwork`. |
-| [irregular_interpolation.py](./irregular_interpolation.py) | `IrregularInterpolationModel`: builds an `IrregularInterpolationNetwork`. |
-| [generative_forecasting.py](./generative_forecasting.py) | `GenerativeForecastingModel`: builds a `GenerativeForecastNetwork`. |
-| [published_weights.py](./published_weights.py) | `PublishedWeightsModel`: names published pretrained weights and can drop them before a checkpoint is restored. |
-| [zero_shot_forecasting.py](./zero_shot_forecasting.py) | `ZeroShotForecastingModel`: forecasts with its published weights without training. |
-| [sequence_generation.py](./sequence_generation.py) | `SequenceGenerationModel`: builds a `SequenceGenerationNetwork`, for generation. |
-| [summary.py](./summary.py) | `SummaryModel`: builds a `SummaryNetwork`. |
+| [forecast_network_builder.py](./forecast_network_builder.py) | `ForecastNetworkBuilder`: builds a `ForecastNetwork`. |
+| [covariate_forecast_network_builder.py](./covariate_forecast_network_builder.py) | `CovariateForecastNetworkBuilder`: also builds a `CovariateForecastNetwork` that reads covariates natively. |
+| [reconstruction_network_builder.py](./reconstruction_network_builder.py) | `ReconstructionNetworkBuilder`: builds a `ReconstructionNetwork`. |
+| [masked_reconstruction_network_builder.py](./masked_reconstruction_network_builder.py) | `MaskedReconstructionNetworkBuilder`: builds a `MaskedReconstructionNetwork`, for imputation. |
+| [pretraining_network_builder.py](./pretraining_network_builder.py) | `PretrainingNetworkBuilder`: builds a `PretrainingNetwork`, for representation learning. |
+| [sequence_encoder_builder.py](./sequence_encoder_builder.py) | `SequenceEncoderBuilder`: builds a `SequenceEncoder` that pretraining methods wrap. |
+| [anomaly_scoring_network_builder.py](./anomaly_scoring_network_builder.py) | `AnomalyScoringNetworkBuilder`: builds an `AnomalyScoringNetwork`, for anomaly detection. |
+| [irregular_summary_network_builder.py](./irregular_summary_network_builder.py) | `IrregularSummaryNetworkBuilder`: builds an `IrregularSummaryNetwork`. |
+| [irregular_interpolation_network_builder.py](./irregular_interpolation_network_builder.py) | `IrregularInterpolationNetworkBuilder`: builds an `IrregularInterpolationNetwork`. |
+| [generative_forecast_network_builder.py](./generative_forecast_network_builder.py) | `GenerativeForecastNetworkBuilder`: builds a `GenerativeForecastNetwork`. |
+| [published_weights_parameters.py](./published_weights_parameters.py) | `PublishedWeightsParameters`: names published pretrained weights and can drop them before a checkpoint is restored. |
+| [zero_shot_forecast_network_builder.py](./zero_shot_forecast_network_builder.py) | `ZeroShotForecastNetworkBuilder`: forecasts with its published weights without training. |
+| [sequence_generation_network_builder.py](./sequence_generation_network_builder.py) | `SequenceGenerationNetworkBuilder`: builds a `SequenceGenerationNetwork`, for generation. |
+| [summary_network_builder.py](./summary_network_builder.py) | `SummaryNetworkBuilder`: builds a `SummaryNetwork`. |

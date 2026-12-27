@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING
 from data_scaler import ScalingMethod, ScalingMethodConfig
 from parameter_validator import ParameterValidator
 
-from ...models import ForecastingModel, ModelSettings
+from ...models import ForecastNetworkBuilder, ModelSettings
 from ...models.components.covariates import CovariateAdapterParameters
-from ...models.interfaces.protocols.generative_forecasting import GenerativeForecastingModel
+from ...models.interfaces.protocols.generative_forecast_network_builder import GenerativeForecastNetworkBuilder
 from ...training import TrainingSettings
 from .objective_config import ForecastObjectiveConfig
 from .objective_method import ForecastObjectiveMethod
-from .window import ForecastWindow
+from .window_settings import ForecastWindowSettings
 
 if TYPE_CHECKING:
     from .forecaster import Forecaster
@@ -28,7 +28,7 @@ class ForecasterSettings:
     model : ModelSettings
         Network architecture and its parameters, such as ``patch_tst``. Generative models (TimeGrad, CSDI)
         need a ``SampleObjective`` and read no covariates.
-    window : ForecastWindow
+    window : ForecastWindowSettings
         Lengths of the past window and of the horizon.
     objective : ForecastObjectiveConfig
         Point, quantile, distributional (Gaussian, Student's t, Laplace, low-rank multivariate Gaussian) or sample
@@ -58,7 +58,7 @@ class ForecasterSettings:
     """
 
     model: ModelSettings
-    window: ForecastWindow
+    window: ForecastWindowSettings
     objective: ForecastObjectiveConfig = field(default_factory=ForecastObjectiveConfig)
     training: TrainingSettings = field(default_factory=TrainingSettings)
     target_channels: tuple[int, ...] = ()
@@ -70,7 +70,7 @@ class ForecasterSettings:
     def __post_init__(self) -> None:
         ParameterValidator.require_booleans(is_instance_normalized=self.is_instance_normalized)
         ParameterValidator.require_instances(ModelSettings, model=self.model)
-        ParameterValidator.require_instances(ForecastWindow, window=self.window)
+        ParameterValidator.require_instances(ForecastWindowSettings, window=self.window)
         ParameterValidator.require_instances(ForecastObjectiveConfig, objective=self.objective)
         ParameterValidator.require_instances(TrainingSettings, training=self.training)
         ParameterValidator.require_instances(
@@ -81,11 +81,11 @@ class ForecasterSettings:
         ParameterValidator.require_integers(
             **{f"target_channels[{index}]": item for index, item in enumerate(self.target_channels)}
         )
-        model: ForecastingModel = self.build_model()
+        model: ForecastNetworkBuilder = self.build_model()
         if len(set(self.target_channels)) != len(self.target_channels):
             raise ValueError(f"target_channels must not repeat, got {self.target_channels}")
         if (
-            isinstance(model, GenerativeForecastingModel)
+            isinstance(model, GenerativeForecastNetworkBuilder)
             and self.objective.method is not ForecastObjectiveMethod.SAMPLE
         ):
             raise ValueError(
@@ -93,13 +93,13 @@ class ForecasterSettings:
                 + f"got {self.objective.method.value}"
             )
 
-    def build_model(self) -> ForecastingModel:
+    def build_model(self) -> ForecastNetworkBuilder:
         """
         Build the parameters of the model.
 
         Returns
         -------
-        ForecastingModel
+        ForecastNetworkBuilder
             The parameters.
 
         Raises
@@ -107,7 +107,7 @@ class ForecasterSettings:
         ValueError
             If the architecture does not support this task.
         """
-        return self.model.build_forecasting_model()
+        return self.model.build_forecast_network_builder()
 
     def build(self) -> Forecaster:
         """

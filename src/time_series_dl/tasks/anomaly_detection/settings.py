@@ -7,11 +7,11 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 from deep_learning_loss import PointLossConfig
 from parameter_validator import ParameterValidator
 
-from ...models import ForecastingModel, ModelSettings, ReconstructionModel
-from ...models.interfaces.protocols.anomaly_scoring import AnomalyScoringModel
+from ...models import ForecastNetworkBuilder, ModelSettings, ReconstructionNetworkBuilder
+from ...models.interfaces.protocols.anomaly_scoring_network_builder import AnomalyScoringNetworkBuilder
 from ...training import TrainingSettings
 from .scoring_config import AnomalyScoringConfig
-from .scoring_methods import AnomalyScoring
+from .scoring_methods import AnomalyScoringStepBuilder
 
 if TYPE_CHECKING:
     from .detector import AnomalyDetector
@@ -75,18 +75,18 @@ class AnomalyDetectorSettings:
             raise ValueError(f"training_stride must be positive, got {self.training_stride}")
         if not 0.0 < self.threshold_quantile <= 1.0:
             raise ValueError(f"threshold_quantile must be in (0, 1], got {self.threshold_quantile}")
-        model: ReconstructionModel | ForecastingModel | AnomalyScoringModel = self.build_model()
-        scoring: AnomalyScoring = self.scoring.build(model)
-        if not scoring.is_supported(model):
-            raise TypeError(f"{self.model.architecture.value} does not support {type(scoring).__name__}.")
+        model: ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder = self.build_model()
+        step_builder: AnomalyScoringStepBuilder = self.scoring.build(model)
+        if not step_builder.is_supported(model):
+            raise TypeError(f"{self.model.architecture.value} does not support {type(step_builder).__name__}.")
 
-    def build_model(self) -> ReconstructionModel | ForecastingModel | AnomalyScoringModel:
+    def build_model(self) -> ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder:
         """
         Build the parameters of the model.
 
         Returns
         -------
-        ReconstructionModel | ForecastingModel | AnomalyScoringModel
+        ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder
             The parameters.
 
         Raises
@@ -94,16 +94,16 @@ class AnomalyDetectorSettings:
         ValueError
             If the architecture supports no anomaly scoring.
         """
-        return self.model.build_anomaly_detection_model()
+        return self.model.build_anomaly_detection_network_builder()
 
-    def build_scoring(self) -> AnomalyScoring:
+    def build_scoring_step_builder(self) -> AnomalyScoringStepBuilder:
         """
-        Build the scoring method in use.
+        Build the step builder of the scoring method in use.
 
         Returns
         -------
-        AnomalyScoring
-            The configured scoring, or the one automatic scoring chooses for the model.
+        AnomalyScoringStepBuilder
+            The builder of the configured method, or the one automatic scoring chooses for the model.
         """
         return self.scoring.build(self.build_model())
 

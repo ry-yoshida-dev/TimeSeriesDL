@@ -16,12 +16,12 @@ from time_series_dl.models.architectures.continuous_time import (
     NeuralCDEParameters,
     ODERNNParameters,
 )
-from time_series_dl.models.components.irregular_heads import IrregularEncoderHead
-from time_series_dl.models.interfaces.protocols.irregular_summary import IrregularSummaryModel
+from time_series_dl.models.components.irregular_heads import EncodedIrregularNetworkBuilder
+from time_series_dl.models.interfaces.protocols.irregular_summary_network_builder import IrregularSummaryNetworkBuilder
 from time_series_dl.tasks.irregular.classification import IrregularClassifierSettings, IrregularSequenceClassifier
 
-SMALL_HEAD: IrregularEncoderHead = IrregularEncoderHead(hidden_sizes=(16,))
-LEARNING_MODELS: list[IrregularSummaryModel] = [
+SMALL_HEAD: EncodedIrregularNetworkBuilder = EncodedIrregularNetworkBuilder(hidden_sizes=(16,))
+LEARNING_MODELS: list[IrregularSummaryNetworkBuilder] = [
     MTANParameters(hidden_size=16, time_embedding_size=8, num_reference_points=16, head=SMALL_HEAD),
     ODERNNParameters(hidden_size=16, ode_hidden_sizes=(16,), head=SMALL_HEAD),
     LatentODEParameters(
@@ -37,7 +37,7 @@ LEARNING_MODELS: list[IrregularSummaryModel] = [
 
 
 @pytest.mark.parametrize("model", LEARNING_MODELS, ids=lambda model: type(model).__name__)
-def test_classifier_learns_when_the_step_happens(model: IrregularSummaryModel) -> None:
+def test_classifier_learns_when_the_step_happens(model: IrregularSummaryNetworkBuilder) -> None:
     X, y = make_timing_records(200, seed=0)
     X_test, y_test = make_timing_records(100, seed=1)
     classifier = IrregularClassifierSettings(

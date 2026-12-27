@@ -6,7 +6,7 @@ from torch import Tensor
 
 from .....models import ForecastNetwork, ForecastShape
 from .....models.interfaces.anomaly_scoring_network import AnomalyScoringNetwork
-from ....forecasting import InstanceNormalization, PointObjective
+from ....forecasting import InstanceStatisticsCalculator, PointObjective
 from ....forecasting.forecast_step import ForecastStep
 
 
@@ -45,7 +45,7 @@ class ForecastErrorScoringNetwork(AnomalyScoringNetwork):
             network=network,
             objective=PointObjective(loss=loss),
             target_channels=shape.target_channels,
-            normalization=InstanceNormalization() if is_instance_normalized else None,
+            statistics_calculator=InstanceStatisticsCalculator() if is_instance_normalized else None,
         )
 
     @override

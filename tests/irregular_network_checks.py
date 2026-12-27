@@ -6,8 +6,10 @@ from torch import Tensor
 from time_series_dl.models.interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
 from time_series_dl.models.interfaces.irregular_summary_network import IrregularSummaryNetwork
 from time_series_dl.models.interfaces.irregular_tensors import IrregularTensors
-from time_series_dl.models.interfaces.protocols.irregular_interpolation import IrregularInterpolationModel
-from time_series_dl.models.interfaces.protocols.irregular_summary import IrregularSummaryModel
+from time_series_dl.models.interfaces.protocols.irregular_interpolation_network_builder import (
+    IrregularInterpolationNetworkBuilder,
+)
+from time_series_dl.models.interfaces.protocols.irregular_summary_network_builder import IrregularSummaryNetworkBuilder
 from time_series_dl.models.interfaces.shapes.irregular_sequence import IrregularSequenceShape
 from time_series_dl.models.interfaces.shapes.irregular_summary import IrregularSummaryShape
 
@@ -97,13 +99,15 @@ def take(sequences: IrregularTensors, index: int) -> IrregularTensors:
     ).trimmed()
 
 
-def check_irregular_summary_network(model: IrregularSummaryModel, output_size: int = 2) -> IrregularSummaryNetwork:
+def check_irregular_summary_network(
+    model: IrregularSummaryNetworkBuilder, output_size: int = 2
+) -> IrregularSummaryNetwork:
     """
     Check output shapes, gradients of every parameter, and invariance to padding.
 
     Parameters
     ----------
-    model : IrregularSummaryModel
+    model : IrregularSummaryNetworkBuilder
         The model under test.
     output_size : int
         Size of the outputs.
@@ -135,13 +139,13 @@ def check_irregular_summary_network(model: IrregularSummaryModel, output_size: i
     return network
 
 
-def check_irregular_interpolation_network(model: IrregularInterpolationModel) -> IrregularInterpolationNetwork:
+def check_irregular_interpolation_network(model: IrregularInterpolationNetworkBuilder) -> IrregularInterpolationNetwork:
     """
     Check output shapes, gradients of every parameter, and invariance to padding of the context and the queries.
 
     Parameters
     ----------
-    model : IrregularInterpolationModel
+    model : IrregularInterpolationNetworkBuilder
         The model under test.
 
     Returns

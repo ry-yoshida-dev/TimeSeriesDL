@@ -7,7 +7,7 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 from deep_learning_loss import PointLossConfig
 from parameter_validator import ParameterValidator
 
-from ...models import ModelSettings, SummaryModel
+from ...models import ModelSettings, SummaryNetworkBuilder
 from ...training import TrainingSettings
 
 if TYPE_CHECKING:
@@ -48,13 +48,13 @@ class RegressorSettings:
         )
         _ = self.build_model()
 
-    def build_model(self) -> SummaryModel:
+    def build_model(self) -> SummaryNetworkBuilder:
         """
         Build the parameters of the model.
 
         Returns
         -------
-        SummaryModel
+        SummaryNetworkBuilder
             The parameters.
 
         Raises
@@ -62,7 +62,7 @@ class RegressorSettings:
         ValueError
             If the architecture does not support this task.
         """
-        return self.model.build_summary_model()
+        return self.model.build_summary_network_builder()
 
     def build(self) -> SequenceRegressor:
         """

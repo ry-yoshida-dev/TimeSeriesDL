@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
@@ -28,7 +28,7 @@ class XLSTMParameters:
         Size of the embedding and of the features of the blocks (128 in the official example configuration).
     stack : XLSTMStackParameters
         The blocks, including which of them are sLSTM blocks.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries use the last step by default, since the blocks are causal.
 
     Raises
@@ -39,12 +39,12 @@ class XLSTMParameters:
 
     model_size: int = 128
     stack: XLSTMStackParameters = field(default_factory=XLSTMStackParameters)
-    head: EncoderHead = field(default_factory=lambda: EncoderHead(pooling=TemporalPooling.LAST))
+    head: EncodedNetworkBuilder = field(default_factory=lambda: EncodedNetworkBuilder(pooling=TemporalPooling.LAST))
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(model_size=self.model_size)
         ParameterValidator.require_instances(XLSTMStackParameters, stack=self.stack)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         if self.model_size <= 0:
             raise ValueError(f"model_size must be positive, got {self.model_size}")
         self.stack.check_size(self.model_size)

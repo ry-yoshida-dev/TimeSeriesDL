@@ -19,4 +19,4 @@ the union of the batch's times.
 | --------- | ----------- |
 | [parameters.py](./parameters.py) | `ODERNNParameters`: sizes, solver and head. |
 | [recurrence.py](./recurrence.py) | `ODERNNRecurrence`: the ODE-RNN, read forward or backward. |
-| [irregular_sequence_encoder.py](./irregular_sequence_encoder.py) | `ODERNNSequenceEncoder`: the forward ODE-RNN as an irregular sequence encoder. |
+| [irregular_sequence_encoder.py](./irregular_sequence_encoder.py) | `ODERNNIrregularSequenceEncoder`: the forward ODE-RNN as an irregular sequence encoder. |

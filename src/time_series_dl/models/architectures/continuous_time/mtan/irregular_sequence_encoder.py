@@ -9,7 +9,7 @@ from .multi_time_attention import MultiTimeAttention
 from .time_embedding import LearnedTimeEmbedding
 
 
-class MTANSequenceEncoder(IrregularSequenceEncoder):
+class MTANIrregularSequenceEncoder(IrregularSequenceEncoder):
     """
     mTAND encoder of the classifier (mTAND-Enc): multi-time attention re-represents the observed values and masks at
     fixed reference times in [0, 1], and a GRU reads the reference times; its last state is the feature vector.

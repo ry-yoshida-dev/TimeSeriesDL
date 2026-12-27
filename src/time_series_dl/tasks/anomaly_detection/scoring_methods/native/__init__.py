@@ -1,3 +1,3 @@
-from .anomaly_scoring import NativeScoring
+from .anomaly_scoring_step_builder import NativeScoringStepBuilder
 
-__all__ = ["NativeScoring"]
+__all__ = ["NativeScoringStepBuilder"]

@@ -2,7 +2,7 @@ from typing import cast
 
 from torch import Tensor, nn
 
-from .attention_mask import T5AttentionMask
+from .attention_bias_builder import T5AttentionBiasBuilder
 from .configuration import T5Configuration
 from .decoder_block import T5DecoderBlock
 from .decoder_layer_cache import T5DecoderLayerCache
@@ -54,10 +54,10 @@ class T5Decoder(nn.Module):
             The decoder states with shape (batch, length, model_size).
         """
         length: int = embeddings.shape[1]
-        self_bias: Tensor = self.position_bias(length, length) + T5AttentionMask.causal(
+        self_bias: Tensor = self.position_bias(length, length) + T5AttentionBiasBuilder.causal(
             length, embeddings.dtype, embeddings.device
         )
-        cross_bias: Tensor = T5AttentionMask.from_padding(is_encoder_observed, embeddings.dtype)
+        cross_bias: Tensor = T5AttentionBiasBuilder.from_padding(is_encoder_observed, embeddings.dtype)
         hidden: Tensor = self.dropout(embeddings)
         for block in self.blocks:
             hidden = block(hidden, self_bias, encoder_states, cross_bias)
@@ -112,9 +112,10 @@ class T5Decoder(nn.Module):
         new_length: int = embeddings.shape[1]
         length: int = caches[0].self_key.shape[2] + new_length
         self_bias: Tensor = (
-            self.position_bias(length, length) + T5AttentionMask.causal(length, embeddings.dtype, embeddings.device)
+            self.position_bias(length, length)
+            + T5AttentionBiasBuilder.causal(length, embeddings.dtype, embeddings.device)
         )[:, :, -new_length:]
-        cross_bias: Tensor = T5AttentionMask.from_padding(is_encoder_observed, embeddings.dtype)
+        cross_bias: Tensor = T5AttentionBiasBuilder.from_padding(is_encoder_observed, embeddings.dtype)
         hidden: Tensor = self.dropout(embeddings)
         for block, cache in zip(self.blocks, caches, strict=True):
             assert isinstance(block, T5DecoderBlock)

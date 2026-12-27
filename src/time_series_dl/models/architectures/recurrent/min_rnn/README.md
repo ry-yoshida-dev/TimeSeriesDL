@@ -18,5 +18,5 @@ so the block layout and defaults are a small pre-normalized residual stack.
 | [parameters.py](./parameters.py) | `MinRNNParameters`: cell, sizes, layers, dropout and head. |
 | [minimal_recurrent_cell.py](./minimal_recurrent_cell.py) | `MinimalRecurrentCell`: minGRU or minLSTM. |
 | [minimal_recurrent_layer.py](./minimal_recurrent_layer.py) | `MinimalRecurrentLayer`: one layer, in parallel or sequential form. |
-| [log_space_scan.py](./log_space_scan.py) | `LogSpaceScan`: parallel scan of a positive linear recurrence in log space. |
+| [log_space_recurrence_scanner.py](./log_space_recurrence_scanner.py) | `LogSpaceRecurrenceScanner`: parallel scan of a positive linear recurrence in log space. |
 | [sequence_encoder.py](./sequence_encoder.py) | `MinRNNSequenceEncoder`: embedding and residual blocks. |

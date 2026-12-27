@@ -7,8 +7,8 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 from deep_learning_loss import PointLossConfig
 from parameter_validator import ParameterValidator
 
-from ...models import ModelSettings, ReconstructionModel
-from ...models.interfaces.protocols.masked_reconstruction import MaskedReconstructionModel
+from ...models import ModelSettings, ReconstructionNetworkBuilder
+from ...models.interfaces.protocols.masked_reconstruction_network_builder import MaskedReconstructionNetworkBuilder
 from ...training import TrainingSettings
 
 if TYPE_CHECKING:
@@ -62,13 +62,13 @@ class ImputerSettings:
         if not 0.0 < self.mask_ratio < 1.0:
             raise ValueError(f"mask_ratio must be in (0, 1), got {self.mask_ratio}")
 
-    def build_model(self) -> ReconstructionModel | MaskedReconstructionModel:
+    def build_model(self) -> ReconstructionNetworkBuilder | MaskedReconstructionNetworkBuilder:
         """
         Build the parameters of the model.
 
         Returns
         -------
-        ReconstructionModel | MaskedReconstructionModel
+        ReconstructionNetworkBuilder | MaskedReconstructionNetworkBuilder
             The parameters.
 
         Raises
@@ -76,7 +76,7 @@ class ImputerSettings:
         ValueError
             If the architecture does not support this task.
         """
-        return self.model.build_imputation_model()
+        return self.model.build_imputation_network_builder()
 
     def build(self) -> Imputer:
         """

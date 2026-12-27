@@ -7,7 +7,7 @@ from time_series_dl import Device, TrainingSettings
 from time_series_dl.data import CovariateMismatchError, SeriesCovariates, WindowCovariates
 from time_series_dl.models import (
     DeepARParameters,
-    ForecastingModel,
+    ForecastNetworkBuilder,
     MLPParameters,
     ModelSettings,
     TemporalFusionTransformerParameters,
@@ -15,9 +15,9 @@ from time_series_dl.models import (
 )
 from time_series_dl.models.architectures.mlp.tide import TiDECovariateForecastNetwork
 from time_series_dl.models.components.covariates import CovariateAdapterNetwork
-from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindow, QuantileObjective
+from time_series_dl.tasks.forecasting import ForecasterSettings, ForecastWindowSettings, QuantileObjective
 
-WINDOW: ForecastWindow = ForecastWindow(input_length=24, horizon=6)
+WINDOW: ForecastWindowSettings = ForecastWindowSettings(input_length=24, horizon=6)
 
 
 def make_promotion_series(length: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
@@ -39,7 +39,7 @@ def make_promotion_series(length: int, seed: int) -> tuple[np.ndarray, np.ndarra
     ],
     ids=["adapter", "tide", "deep_ar", "temporal_fusion_transformer"],
 )
-def test_known_future_covariate_carries_the_unpredictable_signal(model: ForecastingModel) -> None:
+def test_known_future_covariate_carries_the_unpredictable_signal(model: ForecastNetworkBuilder) -> None:
     series, promotion = make_promotion_series(600, seed=0)
     training = TrainingSettings(
         max_epochs=15, batch_size=32, learning_rate=3e-3, device=Device.CPU, early_stopping_patience=None, random_seed=0
@@ -78,7 +78,7 @@ def test_evaluate_aligns_covariates_with_the_windows(fast_training: TrainingSett
     series, promotion = make_promotion_series(150, seed=2)
     forecaster = ForecasterSettings(
         model=ModelSettings.from_parameters(MLPParameters(hidden_sizes=(8,))),
-        window=ForecastWindow(input_length=24, horizon=6, stride=5),
+        window=ForecastWindowSettings(input_length=24, horizon=6, stride=5),
         training=fast_training,
     ).build()
     _ = forecaster.fit(series[:100], covariates=SeriesCovariates(known=promotion[:100]))

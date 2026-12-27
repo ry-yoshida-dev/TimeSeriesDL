@@ -24,7 +24,7 @@ from .modern_tcn import (
     ModernTCNLargeKernelConvolution,
     ModernTCNParameters,
     ModernTCNReconstructionNetwork,
-    ModernTCNStage,
+    ModernTCNStageSettings,
     ModernTCNSummaryNetwork,
 )
 from .multi_rocket import MultiRocketKernelTransform, MultiRocketParameters
@@ -49,7 +49,7 @@ from .ts2vec import (
     TS2VecSequenceEncoder,
 )
 from .ts_tcc import (
-    TSTCCAugmentation,
+    TSTCCAugmenter,
     TSTCCParameters,
     TSTCCPretrainingNetwork,
     TSTCCSequenceEncoder,
@@ -84,7 +84,7 @@ __all__ = [
     "ModernTCNLargeKernelConvolution",
     "ModernTCNParameters",
     "ModernTCNReconstructionNetwork",
-    "ModernTCNStage",
+    "ModernTCNStageSettings",
     "ModernTCNSummaryNetwork",
     "MultiRocketKernelTransform",
     "MultiRocketParameters",
@@ -100,7 +100,7 @@ __all__ = [
     "TS2VecParameters",
     "TS2VecPretrainingNetwork",
     "TS2VecSequenceEncoder",
-    "TSTCCAugmentation",
+    "TSTCCAugmenter",
     "TSTCCParameters",
     "TSTCCPretrainingNetwork",
     "TSTCCSequenceEncoder",

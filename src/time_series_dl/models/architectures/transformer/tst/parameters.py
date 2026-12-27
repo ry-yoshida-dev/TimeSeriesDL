@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from parameter_validator import ParameterValidator
 
 from ....components.feedforward import Activation
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.temporal import TemporalPooling
 from ....interfaces import (
     ForecastNetwork,
@@ -13,12 +13,12 @@ from ....interfaces import (
     SummaryNetwork,
     SummaryShape,
 )
-from ..patch_tst import TokenNormalization
+from ..patch_tst import TokenNormalizationKind
 from .sequence_encoder import TSTSequenceEncoder
 
 
-def _build_default_head() -> EncoderHead:
-    return EncoderHead(pooling=TemporalPooling.FLATTEN, dropout=0.1)
+def _build_default_head() -> EncodedNetworkBuilder:
+    return EncodedNetworkBuilder(pooling=TemporalPooling.FLATTEN, dropout=0.1)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -45,9 +45,9 @@ class TSTParameters:
         Dropout probability of the position encoding, the attention weights and the sublayer outputs.
     activation : Activation
         Activation of the feed-forward networks and of the encoder output.
-    normalization : TokenNormalization
+    normalization : TokenNormalizationKind
         Normalization of the tokens inside the encoder.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers of every task.
 
     Raises
@@ -62,8 +62,8 @@ class TSTParameters:
     feedforward_size: int = 256
     dropout: float = 0.1
     activation: Activation = Activation.GELU
-    normalization: TokenNormalization = TokenNormalization.BATCH
-    head: EncoderHead = field(default_factory=_build_default_head)
+    normalization: TokenNormalizationKind = TokenNormalizationKind.BATCH
+    head: EncodedNetworkBuilder = field(default_factory=_build_default_head)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -74,8 +74,8 @@ class TSTParameters:
         )
         ParameterValidator.require_real_numbers(dropout=self.dropout)
         ParameterValidator.require_instances(Activation, activation=self.activation)
-        ParameterValidator.require_instances(TokenNormalization, normalization=self.normalization)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(TokenNormalizationKind, normalization=self.normalization)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),

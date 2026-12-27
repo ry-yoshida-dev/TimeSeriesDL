@@ -2,13 +2,13 @@ import pytest
 import torch
 from torch import Tensor
 
-from time_series_dl.models.components.missing_values import LastObservation, TemporalDecay, TimeGap
+from time_series_dl.models.components.missing_values import LastObservationCarrier, TemporalDecay, TimeGapCalculator
 
 
 def test_time_gap_follows_the_recursion_of_the_papers() -> None:
     _ = torch.manual_seed(0)
     is_observed: Tensor = torch.rand(4, 15, 3) < 0.5
-    gaps: Tensor = TimeGap.compute(is_observed)
+    gaps: Tensor = TimeGapCalculator.compute(is_observed)
     expected: Tensor = torch.zeros(4, 15, 3)
     for step in range(1, 15):
         # delta_t = s_t - s_{t-1} + (1 - m_{t-1}) * delta_{t-1} with unit spacing, and delta_1 = 0.
@@ -18,13 +18,13 @@ def test_time_gap_follows_the_recursion_of_the_papers() -> None:
 
 def test_time_gap_example() -> None:
     is_observed: Tensor = torch.tensor([True, False, False, True, True, False]).view(1, 6, 1)
-    assert TimeGap.compute(is_observed).flatten().tolist() == [0.0, 1.0, 2.0, 3.0, 1.0, 1.0]
+    assert TimeGapCalculator.compute(is_observed).flatten().tolist() == [0.0, 1.0, 2.0, 3.0, 1.0, 1.0]
 
 
 def test_last_observation_is_carried_forward() -> None:
     values: Tensor = torch.tensor([[5.0, 1.0], [0.0, 2.0], [7.0, 0.0], [0.0, 0.0]]).unsqueeze(0)
     is_observed: Tensor = torch.tensor([[False, True], [False, True], [True, False], [False, False]]).unsqueeze(0)
-    carried: Tensor = LastObservation.carry_forward(values, is_observed, torch.tensor([-1.0, -2.0]))
+    carried: Tensor = LastObservationCarrier.carry_forward(values, is_observed, torch.tensor([-1.0, -2.0]))
     assert carried[0].tolist() == [[-1.0, 1.0], [-1.0, 2.0], [7.0, 2.0], [7.0, 2.0]]
 
 
@@ -47,6 +47,8 @@ def test_components_validate() -> None:
     with pytest.raises(ValueError, match="positive"):
         _ = TemporalDecay(0, 3, is_diagonal=False)
     with pytest.raises(ValueError, match="is_observed"):
-        _ = TimeGap.compute(torch.ones(3, 2, dtype=torch.bool))
+        _ = TimeGapCalculator.compute(torch.ones(3, 2, dtype=torch.bool))
     with pytest.raises(ValueError, match="initial"):
-        _ = LastObservation.carry_forward(torch.zeros(1, 2, 3), torch.ones(1, 2, 3, dtype=torch.bool), torch.zeros(2))
+        _ = LastObservationCarrier.carry_forward(
+            torch.zeros(1, 2, 3), torch.ones(1, 2, 3, dtype=torch.bool), torch.zeros(2)
+        )

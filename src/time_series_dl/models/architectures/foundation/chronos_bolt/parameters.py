@@ -7,7 +7,7 @@ from ....components.pretrained import PretrainedWeights, PretrainedWeightsLoader
 from ....components.t5 import T5Configuration, T5FeedForwardKind
 from ....interfaces import ForecastNetwork, ForecastShape
 from .forecast_network import ChronosBoltForecastNetwork
-from .official_names import ChronosBoltOfficialNames
+from .name_mapping_builder import ChronosBoltNameMappingBuilder
 from .size import ChronosBoltSize
 
 
@@ -268,7 +268,7 @@ class ChronosBoltParameters:
         """
         network: ChronosBoltForecastNetwork = ChronosBoltForecastNetwork(self, shape)
         if self.is_weights_loaded:
-            PretrainedWeightsLoader.load(network, self.weights, ChronosBoltOfficialNames.mapping())
+            PretrainedWeightsLoader.load(network, self.weights, ChronosBoltNameMappingBuilder.build())
         return network
 
     def _stack_configuration(self, num_layers: int) -> T5Configuration:

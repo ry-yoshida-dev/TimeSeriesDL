@@ -16,10 +16,10 @@ from ....array_types import LabelArray
 from ....data.irregular import IrregularScaler, IrregularSequenceCollection
 from ....models.interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ....models.interfaces.irregular_tensors import IrregularTensors
-from ....models.interfaces.protocols.irregular_summary import IrregularSummaryModel
+from ....models.interfaces.protocols.irregular_summary_network_builder import IrregularSummaryNetworkBuilder
 from ....models.interfaces.shapes.irregular_summary import IrregularSummaryShape
 from ....persistence import Checkpoint, EncodedValue, SettingsCodec, TaskKind, restorable_model
-from ....runtime import BatchedInference, Device
+from ....runtime import BatchedInferenceRunner, Device
 from ....training import Trainer, TrainingHistory
 from .classification_step import IrregularClassificationStep
 from .settings import IrregularClassifierSettings
@@ -200,7 +200,7 @@ class IrregularSequenceClassifier:
         """
         network: IrregularSummaryNetwork = self.network
         X.require_channels(self._channels)
-        logits: Tensor = BatchedInference(self._trainer.device, self.settings.training.batch_size).run(
+        logits: Tensor = BatchedInferenceRunner(self._trainer.device, self.settings.training.batch_size).run(
             lambda batch: network(IrregularTensors.from_batch(batch).trimmed()),
             TensorDataset(*self._scaler.transform(X.pad()).to_tensors()),
         )
@@ -345,7 +345,7 @@ class IrregularSequenceClassifier:
         return classifier
 
     def _build_network(self, num_classes: int, is_restoring: bool = False) -> IrregularSummaryNetwork:
-        model: IrregularSummaryModel = (
+        model: IrregularSummaryNetworkBuilder = (
             restorable_model(self.settings.build_model()) if is_restoring else self.settings.build_model()
         )
         return model.build_irregular_summary_network(

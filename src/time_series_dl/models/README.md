@@ -33,7 +33,7 @@ can describe it; the YAML presets of every model are in [config/](../config/READ
 
 Implementations follow the papers, with details taken from Time-Series-Library, neuralforecast and the authors' code;
 each model's README states where it differs. Forecasts accept known-future, static numeric and static categorical covariates: TiDE, Temporal Fusion
-Transformer and DeepAR read them as in their papers (`CovariateForecastingModel`), and every other model through
+Transformer and DeepAR read them as in their papers (`CovariateForecastNetworkBuilder`), and every other model through
 the generic covariate adapter in [components/covariates/](./components/covariates/README.md).
 
 ## Components

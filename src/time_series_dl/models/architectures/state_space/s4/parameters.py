@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from parameter_validator import ParameterValidator
 from torch import nn
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.state_space import ConvolutionalStateSpaceLayer, DPLRSSMKernel, StateSpaceLayer
 from ....interfaces import (
     ForecastNetwork,
@@ -38,7 +38,7 @@ class S4Parameters:
         Dropout probability of the layers' output stage and of each block's output.
     is_bidirectional : bool
         Whether each block also reads the sequence backward; not causal, but every step sees the whole sequence.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries average over time by default.
 
     Raises
@@ -54,7 +54,7 @@ class S4Parameters:
     num_layers: int = 4
     dropout: float = 0.1
     is_bidirectional: bool = False
-    head: EncoderHead = field(default_factory=EncoderHead)
+    head: EncodedNetworkBuilder = field(default_factory=EncodedNetworkBuilder)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_booleans(is_bidirectional=self.is_bidirectional)
@@ -62,7 +62,7 @@ class S4Parameters:
             model_size=self.model_size, state_size=self.state_size, num_layers=self.num_layers
         )
         ParameterValidator.require_real_numbers(min_step=self.min_step, max_step=self.max_step, dropout=self.dropout)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("state_size", self.state_size),

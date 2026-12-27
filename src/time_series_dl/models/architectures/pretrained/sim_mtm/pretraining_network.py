@@ -4,7 +4,7 @@ import torch
 import torch.nn.functional as functional
 from torch import Tensor, nn
 
-from ....components.masked_modeling import Masking, SequenceDecoder
+from ....components.masked_modeling import MaskSampler, SequenceDecoder
 from ....components.temporal import TemporalPooling
 from ....interfaces import SequenceEncoder, SequenceShape
 from ....interfaces.pretraining_network import PretrainingNetwork
@@ -24,7 +24,7 @@ class SimMTMPretrainingNetwork(PretrainingNetwork):
         The encoder to pretrain.
     shape : SequenceShape
         The dimensions of the unlabeled sequences.
-    masking : Masking
+    mask_sampler : MaskSampler
         The random masks of the masked versions.
     num_masked : int
         Number of masked versions of each sequence.
@@ -44,7 +44,7 @@ class SimMTMPretrainingNetwork(PretrainingNetwork):
         self,
         encoder: SequenceEncoder,
         shape: SequenceShape,
-        masking: Masking,
+        mask_sampler: MaskSampler,
         num_masked: int,
         temperature: float,
         projection_size: int,
@@ -53,7 +53,7 @@ class SimMTMPretrainingNetwork(PretrainingNetwork):
     ) -> None:
         super().__init__()
         self.sequence_encoder: SequenceEncoder = encoder
-        self.masking: Masking = masking
+        self.mask_sampler: MaskSampler = mask_sampler
         self.num_masked: int = num_masked
         self.temperature: float = temperature
         self.feature_pooling: TemporalPooling = pooling
@@ -86,7 +86,7 @@ class SimMTMPretrainingNetwork(PretrainingNetwork):
     @override
     def forward(self, values: Tensor) -> Tensor:
         batch: int = values.shape[0]
-        is_hidden: Tensor = self.masking.sample(
+        is_hidden: Tensor = self.mask_sampler.sample(
             batch * self.num_masked, values.shape[1], values.shape[2], values.device
         )
         masked: Tensor = values.repeat(self.num_masked, 1, 1).masked_fill(is_hidden, 0.0)

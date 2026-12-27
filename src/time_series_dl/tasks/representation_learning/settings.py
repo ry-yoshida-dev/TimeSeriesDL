@@ -7,7 +7,7 @@ from data_scaler import ScalingMethod, ScalingMethodConfig
 from parameter_validator import ParameterValidator
 
 from ...models import ModelSettings
-from ...models.interfaces.protocols.pretraining import PretrainingModel
+from ...models.interfaces.protocols.pretraining_network_builder import PretrainingNetworkBuilder
 from ...training import TrainingSettings
 
 if TYPE_CHECKING:
@@ -39,13 +39,13 @@ class RepresentationLearnerSettings:
         ParameterValidator.require_instances(ScalingMethodConfig, scaling=self.scaling)
         _ = self.build_model()
 
-    def build_model(self) -> PretrainingModel:
+    def build_model(self) -> PretrainingNetworkBuilder:
         """
         Build the parameters of the model.
 
         Returns
         -------
-        PretrainingModel
+        PretrainingNetworkBuilder
             The parameters.
 
         Raises
@@ -53,7 +53,7 @@ class RepresentationLearnerSettings:
         ValueError
             If the architecture does not support this task.
         """
-        return self.model.build_pretraining_model()
+        return self.model.build_pretraining_network_builder()
 
     def build(self) -> RepresentationLearner:
         """

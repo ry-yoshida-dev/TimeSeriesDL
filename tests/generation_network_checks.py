@@ -6,14 +6,16 @@ import torch
 from torch import Tensor, nn
 
 from time_series_dl.models import SequenceShape
-from time_series_dl.models.interfaces.protocols.sequence_generation import SequenceGenerationModel
+from time_series_dl.models.interfaces.protocols.sequence_generation_network_builder import (
+    SequenceGenerationNetworkBuilder,
+)
 from time_series_dl.models.interfaces.sequence_generation_network import SequenceGenerationNetwork
 
 BATCH_SIZE: int = 3
 
 
 def check_sequence_generation_network(
-    model: SequenceGenerationModel, shape: SequenceShape, epochs: Sequence[int] = (0,)
+    model: SequenceGenerationNetworkBuilder, shape: SequenceShape, epochs: Sequence[int] = (0,)
 ) -> SequenceGenerationNetwork:
     """
     Check the loss of a sequence generation network in the given epochs, that every parameter receives a gradient
@@ -21,7 +23,7 @@ def check_sequence_generation_network(
 
     Parameters
     ----------
-    model : SequenceGenerationModel
+    model : SequenceGenerationNetworkBuilder
         The model under test.
     shape : SequenceShape
         The dimensions to build the network with.

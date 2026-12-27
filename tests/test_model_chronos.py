@@ -9,7 +9,7 @@ from torch import Tensor
 
 from time_series_dl.models.architectures.foundation.chronos import (
     ChronosForecastNetwork,
-    ChronosOfficialNames,
+    ChronosNameMappingBuilder,
     ChronosParameters,
     ChronosSize,
     ChronosTokenizer,
@@ -21,8 +21,10 @@ from time_series_dl.models.components.pretrained import (
     WeightsMismatchError,
 )
 from time_series_dl.models.interfaces import ForecastShape
-from time_series_dl.models.interfaces.protocols.generative_forecasting import GenerativeForecastingModel
-from time_series_dl.models.interfaces.protocols.zero_shot_forecasting import ZeroShotForecastingModel
+from time_series_dl.models.interfaces.protocols.generative_forecast_network_builder import (
+    GenerativeForecastNetworkBuilder,
+)
+from time_series_dl.models.interfaces.protocols.zero_shot_forecast_network_builder import ZeroShotForecastNetworkBuilder
 
 TINY: ChronosParameters = ChronosParameters(
     model_size=16,
@@ -184,7 +186,7 @@ def test_official_names_load(tmp_path: Path) -> None:
     path: Path = tmp_path / "model.safetensors"
     SafetensorsFile.write(path, tensors)
     network = build()
-    PretrainedWeightsLoader.load_file(network, path, ChronosOfficialNames.mapping())
+    PretrainedWeightsLoader.load_file(network, path, ChronosNameMappingBuilder.build())
     state: dict[str, Tensor] = network.state_dict()
     pairs: dict[str, str] = {
         "model.token_embedding.weight": "shared.weight",
@@ -213,7 +215,7 @@ def test_mismatched_official_weights_raise(change: str) -> None:
         case _:
             tensors["shared.weight"] = torch.ones(65, 16)
     with pytest.raises(WeightsMismatchError):
-        PretrainedWeightsLoader.load_tensors(build(), tensors, ChronosOfficialNames.mapping())
+        PretrainedWeightsLoader.load_tensors(build(), tensors, ChronosNameMappingBuilder.build())
 
 
 def test_pretrained_parameters() -> None:
@@ -225,8 +227,8 @@ def test_pretrained_parameters() -> None:
     assert not parameters.without_pretrained_weights().is_pretrained
     assert parameters.without_pretrained_weights().model_size == 256
     assert ChronosParameters.pretrained(ChronosSize.SMALL).without_pretrained_weights() == ChronosParameters()
-    assert isinstance(parameters, GenerativeForecastingModel)
-    assert isinstance(parameters, ZeroShotForecastingModel)
+    assert isinstance(parameters, GenerativeForecastNetworkBuilder)
+    assert isinstance(parameters, ZeroShotForecastNetworkBuilder)
     assert parameters.zero_shot_quantile_levels == ()
 
 

@@ -5,11 +5,11 @@ import torch
 from covariate_network_checks import COVARIATE_SHAPE_CASES, check_covariate_forecast_network, make_covariates
 from torch import Tensor
 
-from time_series_dl.models import DLinearParameters, ForecastingModel, ForecastShape, MLPParameters, RNNParameters
+from time_series_dl.models import DLinearParameters, ForecastNetworkBuilder, ForecastShape, MLPParameters, RNNParameters
 from time_series_dl.models.components.covariates import CovariateAdapterNetwork, CovariateAdapterParameters
 from time_series_dl.models.interfaces import CovariateForecastShape, CovariateTensors
 
-MODELS: list[ForecastingModel] = [
+MODELS: list[ForecastNetworkBuilder] = [
     MLPParameters(hidden_sizes=(8,)),
     DLinearParameters(kernel_size=3),
     RNNParameters(hidden_size=8, num_layers=1),
@@ -25,7 +25,7 @@ SHAPE: CovariateForecastShape = CovariateForecastShape(
 
 @pytest.mark.parametrize("shape", COVARIATE_SHAPE_CASES)
 @pytest.mark.parametrize("model", MODELS)
-def test_adapter_network(model: ForecastingModel, shape: CovariateForecastShape) -> None:
+def test_adapter_network(model: ForecastNetworkBuilder, shape: CovariateForecastShape) -> None:
     adapter = CovariateAdapterParameters(hidden_size=8, dropout=0.1)
     check_covariate_forecast_network(partial(adapter.build_network, model), shape)
 

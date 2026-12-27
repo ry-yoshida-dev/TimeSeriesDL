@@ -7,7 +7,7 @@ import numpy as np
 from array_type import FloatArray
 from numpy.typing import NDArray
 
-from .array_validation import CovariateArrayValidation
+from .array_validator import CovariateArrayValidator
 from .dimensions import CovariateDimensions
 from .mismatch_error import CovariateMismatchError
 
@@ -45,15 +45,15 @@ class WindowCovariates:
             raise ValueError("at least one of known, static and static_categories is required.")
         counts: set[int] = set()
         if self.known is not None:
-            known: FloatArray = CovariateArrayValidation.require_real(self.known, "known", 3)
+            known: FloatArray = CovariateArrayValidator.require_real(self.known, "known", 3)
             object.__setattr__(self, "known", known)
             counts.add(known.shape[0])
         if self.static is not None:
-            static: FloatArray = CovariateArrayValidation.require_real(self.static, "static", 2)
+            static: FloatArray = CovariateArrayValidator.require_real(self.static, "static", 2)
             object.__setattr__(self, "static", static)
             counts.add(static.shape[0])
         if self.static_categories is not None:
-            codes: NDArray[np.int64] = CovariateArrayValidation.require_codes(
+            codes: NDArray[np.int64] = CovariateArrayValidator.require_codes(
                 self.static_categories, "static_categories", 2
             )
             object.__setattr__(self, "static_categories", codes)

@@ -6,7 +6,7 @@ from array_type import FloatArray
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from ....runtime import BatchedInference
+from ....runtime import BatchedInferenceRunner
 from ....training import Trainer, TrainingSettings
 from .next_step_prediction_step import NextStepPredictionStep
 from .recurrent_scorer import RecurrentScorer
@@ -59,7 +59,7 @@ class PredictiveScore:
         network: RecurrentScorer = RecurrentScorer(num_inputs, max(channels // 2, 1), 1)
         _ = trainer.fit(network, NextStepPredictionStep(network), self._build_dataset(synthetic, num_inputs))
         test_data: TensorDataset = self._build_dataset(real, num_inputs)
-        predictions: Tensor = BatchedInference(trainer.device, self.training.batch_size).run(
+        predictions: Tensor = BatchedInferenceRunner(trainer.device, self.training.batch_size).run(
             lambda batch: network(batch[0]), TensorDataset(test_data.tensors[0])
         )
         return float((predictions - test_data.tensors[1]).abs().double().mean())

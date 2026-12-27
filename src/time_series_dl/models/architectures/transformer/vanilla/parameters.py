@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from parameter_validator import ParameterValidator
 
 from ....components.feedforward import Activation
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -39,7 +39,7 @@ class TransformerParameters:
     is_pre_norm : bool
         Whether layer normalization precedes each sublayer (with a final normalization) instead of following its
         residual connection as in the original Transformer.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers.
 
     Raises
@@ -55,7 +55,7 @@ class TransformerParameters:
     dropout: float = 0.1
     activation: Activation = Activation.GELU
     is_pre_norm: bool = False
-    head: EncoderHead = field(default_factory=EncoderHead)
+    head: EncodedNetworkBuilder = field(default_factory=EncodedNetworkBuilder)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_booleans(is_pre_norm=self.is_pre_norm)
@@ -67,7 +67,7 @@ class TransformerParameters:
         )
         ParameterValidator.require_real_numbers(dropout=self.dropout)
         ParameterValidator.require_instances(Activation, activation=self.activation)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),

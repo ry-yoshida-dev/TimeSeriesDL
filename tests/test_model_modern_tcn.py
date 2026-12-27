@@ -9,16 +9,16 @@ from time_series_dl.models.architectures.convolutional.modern_tcn import (
     ModernTCNBlock,
     ModernTCNEncoder,
     ModernTCNParameters,
-    ModernTCNStage,
+    ModernTCNStageSettings,
 )
 
 MODELS: list[ModernTCNParameters] = [
-    ModernTCNParameters(stages=(ModernTCNStage(large_kernel_size=7, small_kernel_size=3, model_size=4),)),
+    ModernTCNParameters(stages=(ModernTCNStageSettings(large_kernel_size=7, small_kernel_size=3, model_size=4),)),
     ModernTCNParameters(
         stages=(
-            ModernTCNStage(num_blocks=2, large_kernel_size=5, small_kernel_size=3, model_size=4),
-            ModernTCNStage(large_kernel_size=3, small_kernel_size=1, model_size=6),
-            ModernTCNStage(large_kernel_size=3, small_kernel_size=3, model_size=2),
+            ModernTCNStageSettings(num_blocks=2, large_kernel_size=5, small_kernel_size=3, model_size=4),
+            ModernTCNStageSettings(large_kernel_size=3, small_kernel_size=1, model_size=6),
+            ModernTCNStageSettings(large_kernel_size=3, small_kernel_size=3, model_size=2),
         ),
         patch_size=4,
         patch_stride=4,
@@ -49,8 +49,8 @@ def test_summary_network(model: ModernTCNParameters) -> None:
 
 @pytest.mark.parametrize(("length", "expected"), [(96, (24, 12, 6)), (3, (1, 1, 1)), (10, (2, 1, 1)), (36, (9, 5, 3))])
 def test_encoder_patch_counts(length: int, expected: tuple[int, int, int]) -> None:
-    stages: tuple[ModernTCNStage, ...] = tuple(
-        ModernTCNStage(large_kernel_size=3, small_kernel_size=1, model_size=2) for _ in range(3)
+    stages: tuple[ModernTCNStageSettings, ...] = tuple(
+        ModernTCNStageSettings(large_kernel_size=3, small_kernel_size=1, model_size=2) for _ in range(3)
     )
     parameters: ModernTCNParameters = ModernTCNParameters(stages=stages)
     for count in range(1, 4):
@@ -63,7 +63,7 @@ def test_encoder_patch_counts(length: int, expected: tuple[int, int, int]) -> No
 def test_feedforward_networks_mix_features_within_and_variables_across() -> None:
     _ = torch.manual_seed(0)
     block: ModernTCNBlock = ModernTCNBlock(
-        ModernTCNStage(large_kernel_size=3, small_kernel_size=1, model_size=4), 3, 2, 0.0
+        ModernTCNStageSettings(large_kernel_size=3, small_kernel_size=1, model_size=4), 3, 2, 0.0
     ).eval()
     assert block.variable_feedforward[0].groups == 3
     assert block.feature_feedforward[0].groups == 4
@@ -77,7 +77,7 @@ def test_feedforward_networks_mix_features_within_and_variables_across() -> None
 def test_default_matches_the_official_script() -> None:
     parameters: ModernTCNParameters = ModernTCNParameters()
     assert parameters.stages == (
-        ModernTCNStage(num_blocks=1, large_kernel_size=51, small_kernel_size=5, model_size=64),
+        ModernTCNStageSettings(num_blocks=1, large_kernel_size=51, small_kernel_size=5, model_size=64),
     )
     assert (parameters.patch_size, parameters.patch_stride, parameters.feedforward_ratio) == (8, 4, 8)
 
@@ -90,8 +90,8 @@ def test_parameters_reject_invalid_values() -> None:
     with pytest.raises(ValueError, match="dropout"):
         ModernTCNParameters(dropout=1.0)
     with pytest.raises(ValueError, match="odd"):
-        ModernTCNStage(large_kernel_size=4)
+        ModernTCNStageSettings(large_kernel_size=4)
     with pytest.raises(ValueError, match="small_kernel_size"):
-        ModernTCNStage(large_kernel_size=3, small_kernel_size=5)
+        ModernTCNStageSettings(large_kernel_size=3, small_kernel_size=5)
     with pytest.raises(ValueError, match="num_blocks"):
-        ModernTCNStage(num_blocks=0)
+        ModernTCNStageSettings(num_blocks=0)

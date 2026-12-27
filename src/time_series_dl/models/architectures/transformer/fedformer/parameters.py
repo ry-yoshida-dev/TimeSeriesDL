@@ -7,7 +7,7 @@ from ....components.attention.attention_mechanisms.fourier import FourierAttenti
 from ....components.attention.attention_mechanisms.fourier_cross import FourierCrossAttentionMechanism
 from ....components.attention.fourier_mode_selection import FourierModeSelection
 from ....components.feedforward import Activation
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -53,7 +53,7 @@ class FEDformerParameters:
         Activation of the feed-forward networks.
     label_length : int
         Number of last past steps that start the decoder input; at most the input length.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers of reconstructions and summaries.
 
     Raises
@@ -74,7 +74,7 @@ class FEDformerParameters:
     dropout: float = 0.05
     activation: Activation = Activation.GELU
     label_length: int = 48
-    head: EncoderHead = field(default_factory=EncoderHead)
+    head: EncodedNetworkBuilder = field(default_factory=EncodedNetworkBuilder)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -90,7 +90,7 @@ class FEDformerParameters:
         ParameterValidator.require_real_numbers(dropout=self.dropout)
         ParameterValidator.require_instances(FourierModeSelection, mode_selection=self.mode_selection)
         ParameterValidator.require_instances(Activation, activation=self.activation)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         for name, value in (
             ("model_size", self.model_size),
             ("num_heads", self.num_heads),

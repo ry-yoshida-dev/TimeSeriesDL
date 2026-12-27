@@ -5,7 +5,7 @@ from .fft_convolution import FFTConvolution
 from .gated_linear_output import GatedLinearOutput
 from .hippo_measure import HiPPOMeasure
 from .hippo_memory import HiPPOMemory
-from .linear_recurrence import LinearRecurrence
+from .linear_recurrence_scanner import LinearRecurrenceScanner
 from .normal_plus_low_rank import NormalPlusLowRank
 from .ssm_kernel import SSMKernel
 from .ssm_kernels import DiagonalSSMKernel, DPLRSSMKernel
@@ -30,7 +30,7 @@ __all__ = [
     "HiPPOMeasure",
     "HiPPOMemory",
     "LRUStateSpaceLayer",
-    "LinearRecurrence",
+    "LinearRecurrenceScanner",
     "Mamba2StateSpaceLayer",
     "MambaStateSpaceLayer",
     "NormalPlusLowRank",

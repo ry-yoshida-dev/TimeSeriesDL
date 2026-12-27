@@ -3,15 +3,15 @@ from network_checks import check_forecast_network, check_reconstruction_network,
 
 from time_series_dl.models import (
     DLinearParameters,
-    ForecastingModel,
+    ForecastNetworkBuilder,
     ForecastShape,
     MLPParameters,
     NLinearParameters,
-    ReconstructionModel,
+    ReconstructionNetworkBuilder,
     RecurrentCell,
     RNNParameters,
     SequenceShape,
-    SummaryModel,
+    SummaryNetworkBuilder,
     SummaryShape,
     TCNParameters,
 )
@@ -30,7 +30,7 @@ FORECAST_SHAPES: list[ForecastShape] = [
     ForecastShape(input_length=16, input_channels=1, horizon=1, target_channels=(0,), num_parameters=2),
 ]
 
-ALL_TASK_MODELS: list[ForecastingModel] = [
+ALL_TASK_MODELS: list[ForecastNetworkBuilder] = [
     MLPParameters(hidden_sizes=(16,)),
     RNNParameters(hidden_size=8),
     RNNParameters(cell=RecurrentCell.GRU, hidden_size=8, is_bidirectional=True),
@@ -43,17 +43,17 @@ ALL_TASK_MODELS: list[ForecastingModel] = [
 
 @pytest.mark.parametrize("shape", FORECAST_SHAPES)
 @pytest.mark.parametrize("model", [*ALL_TASK_MODELS, NLinearParameters(), NLinearParameters(is_individual=True)])
-def test_forecast_network(model: ForecastingModel, shape: ForecastShape) -> None:
+def test_forecast_network(model: ForecastNetworkBuilder, shape: ForecastShape) -> None:
     check_forecast_network(model, shape)
 
 
 @pytest.mark.parametrize("model", ALL_TASK_MODELS)
-def test_reconstruction_network(model: ReconstructionModel) -> None:
+def test_reconstruction_network(model: ReconstructionNetworkBuilder) -> None:
     check_reconstruction_network(model, SequenceShape(length=20, channels=3))
 
 
 @pytest.mark.parametrize("model", ALL_TASK_MODELS)
-def test_summary_network(model: SummaryModel) -> None:
+def test_summary_network(model: SummaryNetworkBuilder) -> None:
     check_summary_network(model, SummaryShape(input_length=20, input_channels=3, output_size=4))
 
 

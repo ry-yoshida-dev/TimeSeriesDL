@@ -1,6 +1,6 @@
 """Model parameters for rebuilding a network whose weights a checkpoint restores."""
 
-from ..models.interfaces.protocols.published_weights import PublishedWeightsModel
+from ..models.interfaces.protocols.published_weights_parameters import PublishedWeightsParameters
 
 
 def restorable_model[ModelT](model: ModelT) -> ModelT:
@@ -20,6 +20,6 @@ def restorable_model[ModelT](model: ModelT) -> ModelT:
     ModelT
         The same architecture, building randomly initialized networks.
     """
-    if isinstance(model, PublishedWeightsModel):
+    if isinstance(model, PublishedWeightsParameters):
         return model.without_pretrained_weights()
     return model

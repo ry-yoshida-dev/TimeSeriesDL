@@ -40,7 +40,7 @@ mixture parameters and log densities agree to 7e-6, the patch-size validation lo
 | --------- | ----------- |
 | [parameters.py](./parameters.py) | `MoiraiParameters`: sizes, patch sizes, scaling and published weights. |
 | [size.py](./size.py) | `MoiraiSize`: the published checkpoints and their pinned revisions. |
-| [official_names.py](./official_names.py) | `MoiraiOfficialNames`: translation of the published parameter names. |
+| [name_mapping_builder.py](./name_mapping_builder.py) | `MoiraiNameMappingBuilder`: translation of the published parameter names. |
 | [forecast_network.py](./forecast_network.py) | `MoiraiForecastNetwork`: channels as variates, sampling, loss and patch size selection. |
 | [model.py](./model.py) | `MoiraiModel`: standardization, patching, token sequence and encoder. |
 | [forecast_distribution.py](./forecast_distribution.py) | `MoiraiForecastDistribution`: sampling and likelihood of the horizon. |
@@ -65,12 +65,12 @@ from time_series_dl.tasks.forecasting import (
     ForecasterSettings,
     ForecastObjectiveConfig,
     ForecastObjectiveMethod,
-    ForecastWindow,
+    ForecastWindowSettings,
 )
 
 forecaster = ForecasterSettings(
     model=ModelSettings.from_parameters(MoiraiParameters.pretrained(MoiraiSize.SMALL, patch_size=32)),
-    window=ForecastWindow(input_length=512, horizon=48),
+    window=ForecastWindowSettings(input_length=512, horizon=48),
     objective=ForecastObjectiveConfig(ForecastObjectiveMethod.SAMPLE, {"num_samples": 100}),
     scaling=ScalingMethodConfig(ScalingMethod.NONE),
     is_instance_normalized=False,

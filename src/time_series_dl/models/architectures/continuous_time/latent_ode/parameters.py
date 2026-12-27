@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from parameter_validator import ParameterValidator
 
 from ....components.differential_equations import ODESolverKind
-from ....components.irregular_heads import IrregularEncoderHead
+from ....components.irregular_heads import EncodedIrregularNetworkBuilder
 from ....interfaces.irregular_interpolation_network import IrregularInterpolationNetwork
 from ....interfaces.irregular_summary_network import IrregularSummaryNetwork
 from ....interfaces.shapes.irregular_sequence import IrregularSequenceShape
@@ -11,7 +11,7 @@ from ....interfaces.shapes.irregular_summary import IrregularSummaryShape
 from ..ode_rnn import ODERNNRecurrence
 from .generative_model import LatentODEGenerativeModel
 from .irregular_interpolation_network import LatentODEInterpolationNetwork
-from .irregular_summary_network import LatentODESummaryNetwork
+from .irregular_summary_network import LatentODEIrregularSummaryNetwork
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -44,7 +44,7 @@ class LatentODEParameters:
         Weight of the Kullback-Leibler divergence in the evidence lower bound.
     output_loss_weight : float
         Weight of the classification or regression loss relative to the evidence lower bound.
-    head : IrregularEncoderHead
+    head : EncodedIrregularNetworkBuilder
         Output layers of the summary network.
 
     Raises
@@ -64,7 +64,9 @@ class LatentODEParameters:
     observation_std: float = 0.01
     kl_weight: float = 1.0
     output_loss_weight: float = 100.0
-    head: IrregularEncoderHead = field(default_factory=lambda: IrregularEncoderHead(hidden_sizes=(300, 300)))
+    head: EncodedIrregularNetworkBuilder = field(
+        default_factory=lambda: EncodedIrregularNetworkBuilder(hidden_sizes=(300, 300))
+    )
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -78,7 +80,7 @@ class LatentODEParameters:
         ParameterValidator.require_instances(
             ODESolverKind, recognition_solver=self.recognition_solver, dynamics_solver=self.dynamics_solver
         )
-        ParameterValidator.require_instances(IrregularEncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedIrregularNetworkBuilder, head=self.head)
         ParameterValidator.require_instances(tuple, recognition_hidden_sizes=self.recognition_hidden_sizes)
         ParameterValidator.require_integers(
             **{f"recognition_hidden_sizes[{index}]": item for index, item in enumerate(self.recognition_hidden_sizes)}
@@ -153,7 +155,7 @@ class LatentODEParameters:
         IrregularSummaryNetwork
             The network.
         """
-        return LatentODESummaryNetwork(
+        return LatentODEIrregularSummaryNetwork(
             self.build_generative_model(shape.input_channels),
             self.head.build_output_layers(self.latent_size, shape.output_size),
             self.output_loss_weight,

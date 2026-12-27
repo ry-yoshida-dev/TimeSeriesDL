@@ -3,17 +3,17 @@ from dataclasses import dataclass, field
 from deep_learning_loss import NTXentLoss
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....components.temporal import TemporalPooling
 from ....interfaces import ForecastNetwork, ForecastShape, SequenceShape, SummaryNetwork, SummaryShape
-from .augmentation import TSTCCAugmentation
+from .augmenter import TSTCCAugmenter
 from .pretraining_network import TSTCCPretrainingNetwork
 from .sequence_encoder import TSTCCSequenceEncoder
 from .temporal_contrasting import TSTCCTemporalContrasting
 
 
-def _build_default_head() -> EncoderHead:
-    return EncoderHead(pooling=TemporalPooling.FLATTEN)
+def _build_default_head() -> EncodedNetworkBuilder:
+    return EncodedNetworkBuilder(pooling=TemporalPooling.FLATTEN)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -53,9 +53,9 @@ class TSTCCParameters:
         Weight of the temporal contrasting losses (lambda 1 of the paper).
     contextual_weight : float
         Weight of the contextual contrasting loss (lambda 2 of the paper).
-    augmentation : TSTCCAugmentation
+    augmentation : TSTCCAugmenter
         The weak and strong augmentations.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers of forecasting, classification and regression.
 
     Raises
@@ -78,8 +78,8 @@ class TSTCCParameters:
     temperature: float = 0.2
     temporal_weight: float = 1.0
     contextual_weight: float = 0.7
-    augmentation: TSTCCAugmentation = field(default_factory=TSTCCAugmentation)
-    head: EncoderHead = field(default_factory=_build_default_head)
+    augmentation: TSTCCAugmenter = field(default_factory=TSTCCAugmenter)
+    head: EncodedNetworkBuilder = field(default_factory=_build_default_head)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(
@@ -98,8 +98,8 @@ class TSTCCParameters:
             temporal_weight=self.temporal_weight,
             contextual_weight=self.contextual_weight,
         )
-        ParameterValidator.require_instances(TSTCCAugmentation, augmentation=self.augmentation)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(TSTCCAugmenter, augmentation=self.augmentation)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         ParameterValidator.require_instances(tuple, channel_sizes=self.channel_sizes)
         ParameterValidator.require_integers(
             **{f"channel_sizes[{index}]": item for index, item in enumerate(self.channel_sizes)}

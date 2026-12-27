@@ -11,7 +11,7 @@ target channel is forecast from its own history, with the doubly residual stacki
 | Component | Description |
 | --------- | ----------- |
 | [parameters.py](./parameters.py) | `NHITSParameters`: stacks, pooling and interpolation. |
-| [stack.py](./stack.py) | `NHITSStack`: pooling kernel, downsampling factor, blocks, layers and width of one stack. |
+| [stack_settings.py](./stack_settings.py) | `NHITSStackSettings`: pooling kernel, downsampling factor, blocks, layers and width of one stack. |
 | [pooling.py](./pooling.py) | `NHITSPooling`: max or average pooling of the input. |
 | [interpolation.py](./interpolation.py) | `NHITSInterpolation`: linear or nearest interpolation of the forecast. |
 | [forecast_network.py](./forecast_network.py) | `NHITSForecastNetwork`: forecasts the target channels. |

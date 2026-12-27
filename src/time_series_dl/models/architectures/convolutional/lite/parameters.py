@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from ....components.heads import EncoderHead
+from ....components.heads import EncodedNetworkBuilder
 from ....interfaces import (
     ForecastNetwork,
     ForecastShape,
@@ -38,7 +38,7 @@ class LITEParameters:
         Whether the separable convolutions have dilations 2 and 4.
     is_multiplexed : bool
         Whether the first module has three branches of halving lengths instead of one.
-    head : EncoderHead
+    head : EncodedNetworkBuilder
         Output layers; summaries average over time by default, the global average pooling of the paper.
 
     Raises
@@ -52,14 +52,14 @@ class LITEParameters:
     is_custom_filtered: bool = True
     is_dilated: bool = True
     is_multiplexed: bool = True
-    head: EncoderHead = field(default_factory=EncoderHead)
+    head: EncodedNetworkBuilder = field(default_factory=EncodedNetworkBuilder)
 
     def __post_init__(self) -> None:
         ParameterValidator.require_booleans(
             is_custom_filtered=self.is_custom_filtered, is_dilated=self.is_dilated, is_multiplexed=self.is_multiplexed
         )
         ParameterValidator.require_integers(num_filters=self.num_filters, kernel_size=self.kernel_size)
-        ParameterValidator.require_instances(EncoderHead, head=self.head)
+        ParameterValidator.require_instances(EncodedNetworkBuilder, head=self.head)
         if self.num_filters <= 0:
             raise ValueError(f"num_filters must be positive, got {self.num_filters}")
         if self.kernel_size < _MIN_KERNEL_SIZE:

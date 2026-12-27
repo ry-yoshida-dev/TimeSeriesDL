@@ -3,7 +3,7 @@ from typing import cast
 import torch
 from torch import Tensor, nn
 
-from ....components.missing_values import TemporalDecay, TimeGap
+from ....components.missing_values import TemporalDecay, TimeGapCalculator
 from .feature_regression import BRITSFeatureRegression
 
 
@@ -59,7 +59,7 @@ class BRITSRecurrentImputation(nn.Module):
             the steps.
         """
         mask: Tensor = is_observed.to(values.dtype)
-        gaps: Tensor = TimeGap.compute(is_observed)
+        gaps: Tensor = TimeGapCalculator.compute(is_observed)
         hidden_decays: Tensor = self.hidden_decay(gaps)
         combining_weights: Tensor = torch.sigmoid(self.combination(torch.cat([self.input_decay(gaps), mask], dim=2)))
         hidden: Tensor = values.new_zeros(values.shape[0], self.hidden_size)

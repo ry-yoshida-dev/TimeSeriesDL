@@ -2,7 +2,7 @@ from typing import override
 
 from torch import Tensor
 
-from ....components.masked_modeling import Masking, SequenceDecoder
+from ....components.masked_modeling import MaskSampler, SequenceDecoder
 from ....components.temporal import TemporalPooling
 from ....interfaces import SequenceEncoder, SequenceShape
 from ....interfaces.pretraining_network import PretrainingNetwork
@@ -20,18 +20,18 @@ class MaskedReconstructionPretrainingNetwork(PretrainingNetwork):
         The encoder to pretrain.
     shape : SequenceShape
         The dimensions of the unlabeled sequences.
-    masking : Masking
+    mask_sampler : MaskSampler
         The random masks of hidden values.
     pooling : TemporalPooling
         Reduction of the features to the instance-level representation.
     """
 
     def __init__(
-        self, encoder: SequenceEncoder, shape: SequenceShape, masking: Masking, pooling: TemporalPooling
+        self, encoder: SequenceEncoder, shape: SequenceShape, mask_sampler: MaskSampler, pooling: TemporalPooling
     ) -> None:
         super().__init__()
         self.sequence_encoder: SequenceEncoder = encoder
-        self.masking: Masking = masking
+        self.mask_sampler: MaskSampler = mask_sampler
         self.feature_pooling: TemporalPooling = pooling
         self.decoder: SequenceDecoder = SequenceDecoder(
             encoder.output_length, encoder.output_size, shape.length, shape.channels
@@ -49,7 +49,7 @@ class MaskedReconstructionPretrainingNetwork(PretrainingNetwork):
 
     @override
     def forward(self, values: Tensor) -> Tensor:
-        is_hidden: Tensor = self.masking.sample(values.shape[0], values.shape[1], values.shape[2], values.device)
+        is_hidden: Tensor = self.mask_sampler.sample(values.shape[0], values.shape[1], values.shape[2], values.device)
         return self.compute_loss(values, is_hidden)
 
     def compute_loss(self, values: Tensor, is_hidden: Tensor) -> Tensor:

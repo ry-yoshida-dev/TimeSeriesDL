@@ -8,7 +8,9 @@ from time_series_dl import Device, TrainingSettings
 from time_series_dl.models import ModelSettings
 from time_series_dl.models.architectures.recurrent.time_gan import TimeGANParameters, TimeGANPhaseSchedule
 from time_series_dl.models.architectures.transformer.diffusion_ts import CosineNoiseSchedule, DiffusionTSParameters
-from time_series_dl.models.interfaces.protocols.sequence_generation import SequenceGenerationModel
+from time_series_dl.models.interfaces.protocols.sequence_generation_network_builder import (
+    SequenceGenerationNetworkBuilder,
+)
 from time_series_dl.tasks.generation import (
     AutocorrelationDistance,
     DiscriminativeScore,
@@ -50,7 +52,9 @@ def fast_evaluation() -> GenerationEvaluationSettings:
     return GenerationEvaluationSettings(discriminator_training=post_hoc, predictor_training=post_hoc, num_quantiles=20)
 
 
-def build(model: SequenceGenerationModel, max_epochs: int = 3, learning_rate: float = 1e-3) -> SequenceGenerator:
+def build(
+    model: SequenceGenerationNetworkBuilder, max_epochs: int = 3, learning_rate: float = 1e-3
+) -> SequenceGenerator:
     return GeneratorSettings(
         model=ModelSettings.from_parameters(model),
         training=TrainingSettings(
@@ -67,7 +71,7 @@ def build(model: SequenceGenerationModel, max_epochs: int = 3, learning_rate: fl
 
 
 @pytest.mark.parametrize("model", [diffusion_ts(), time_gan()])
-def test_fit_generate_save_and_load(model: SequenceGenerationModel, tmp_path: Path) -> None:
+def test_fit_generate_save_and_load(model: SequenceGenerationNetworkBuilder, tmp_path: Path) -> None:
     generator = build(model)
     real = make_sines(64, seed=0)
     history = generator.fit(real, validation=make_sines(16, seed=1))

@@ -88,7 +88,7 @@ class SimMTMParameters:
             The network.
         """
         return SimMTMPretrainingNetwork(
-            self.encoder.build_encoding_model().build_encoder(shape.length, shape.channels),
+            self.encoder.build_sequence_encoder_builder().build_encoder(shape.length, shape.channels),
             shape,
             self.masking.build(),
             self.num_masked,

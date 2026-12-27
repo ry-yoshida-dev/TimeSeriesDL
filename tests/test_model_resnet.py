@@ -3,7 +3,7 @@ import torch
 from network_checks import check_forecast_network, check_reconstruction_network, check_summary_network
 from torch import Tensor, nn
 
-from time_series_dl.models import EncoderHead, ForecastShape, SequenceShape, SummaryShape, TemporalPooling
+from time_series_dl.models import EncodedNetworkBuilder, ForecastShape, SequenceShape, SummaryShape, TemporalPooling
 from time_series_dl.models.architectures.convolutional.resnet import ResNetParameters, ResNetResidualBlock
 
 FORECAST_SHAPES: list[ForecastShape] = [
@@ -22,7 +22,7 @@ FORECAST_SHAPES: list[ForecastShape] = [
 
 MODELS: list[ResNetParameters] = [
     ResNetParameters(channel_sizes=(8, 16, 16)),
-    ResNetParameters(channel_sizes=(6,), kernel_sizes=(4, 2), head=EncoderHead(pooling=TemporalPooling.LAST)),
+    ResNetParameters(channel_sizes=(6,), kernel_sizes=(4, 2), head=EncodedNetworkBuilder(pooling=TemporalPooling.LAST)),
 ]
 
 

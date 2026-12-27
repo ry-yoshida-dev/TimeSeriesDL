@@ -7,16 +7,16 @@ from dataclass_initializer import DataclassInitializer
 from parameter_validator import ParameterValidator
 
 from ..interfaces import (
-    AnomalyScoringModel,
-    EncodingModel,
-    ForecastingModel,
-    IrregularInterpolationModel,
-    IrregularSummaryModel,
-    MaskedReconstructionModel,
-    PretrainingModel,
-    ReconstructionModel,
-    SequenceGenerationModel,
-    SummaryModel,
+    AnomalyScoringNetworkBuilder,
+    ForecastNetworkBuilder,
+    IrregularInterpolationNetworkBuilder,
+    IrregularSummaryNetworkBuilder,
+    MaskedReconstructionNetworkBuilder,
+    PretrainingNetworkBuilder,
+    ReconstructionNetworkBuilder,
+    SequenceEncoderBuilder,
+    SequenceGenerationNetworkBuilder,
+    SummaryNetworkBuilder,
 )
 from .architecture import ModelArchitecture, ModelParameters
 
@@ -73,7 +73,7 @@ class ModelSettings:
         ----------
         parameters : object
             The parameters of an architecture, such as ``PatchTSTParameters(patch_length=24)``; typed as any object so
-            that values typed by a task protocol, such as ``ForecastingModel``, are accepted.
+            that values typed by a task protocol, such as ``ForecastNetworkBuilder``, are accepted.
 
         Returns
         -------
@@ -106,13 +106,13 @@ class ModelSettings:
         """
         return DataclassInitializer.build(self.architecture.parameters_type, self.parameters)
 
-    def build_encoding_model(self) -> EncodingModel:
+    def build_sequence_encoder_builder(self) -> SequenceEncoderBuilder:
         """
         Build the parameters of a model whose encoder a pretraining method trains.
 
         Returns
         -------
-        EncodingModel
+        SequenceEncoderBuilder
             The parameters.
 
         Raises
@@ -121,17 +121,17 @@ class ModelSettings:
             If ``architecture`` builds no encoder.
         """
         parameters: ModelParameters = self.build()
-        if not isinstance(parameters, EncodingModel):
+        if not isinstance(parameters, SequenceEncoderBuilder):
             raise ValueError(f"{self.architecture} builds no encoder.")
         return parameters
 
-    def build_forecasting_model(self) -> ForecastingModel:
+    def build_forecast_network_builder(self) -> ForecastNetworkBuilder:
         """
         Build the parameters for ``ForecasterSettings``.
 
         Returns
         -------
-        ForecastingModel
+        ForecastNetworkBuilder
             The parameters.
 
         Raises
@@ -140,17 +140,17 @@ class ModelSettings:
             If ``architecture`` does not support forecasting.
         """
         parameters: ModelParameters = self.build()
-        if not isinstance(parameters, ForecastingModel):
+        if not isinstance(parameters, ForecastNetworkBuilder):
             raise ValueError(f"{self.architecture} does not support forecasting.")
         return parameters
 
-    def build_summary_model(self) -> SummaryModel:
+    def build_summary_network_builder(self) -> SummaryNetworkBuilder:
         """
         Build the parameters for ``ClassifierSettings`` or ``RegressorSettings``.
 
         Returns
         -------
-        SummaryModel
+        SummaryNetworkBuilder
             The parameters.
 
         Raises
@@ -159,17 +159,17 @@ class ModelSettings:
             If ``architecture`` does not support classification and regression.
         """
         parameters: ModelParameters = self.build()
-        if not isinstance(parameters, SummaryModel):
+        if not isinstance(parameters, SummaryNetworkBuilder):
             raise ValueError(f"{self.architecture} does not support classification or regression.")
         return parameters
 
-    def build_reconstruction_model(self) -> ReconstructionModel:
+    def build_reconstruction_network_builder(self) -> ReconstructionNetworkBuilder:
         """
         Build the parameters of a reconstruction model, for ``AnomalyDetectorSettings`` or ``ImputerSettings``.
 
         Returns
         -------
-        ReconstructionModel
+        ReconstructionNetworkBuilder
             The parameters.
 
         Raises
@@ -178,17 +178,17 @@ class ModelSettings:
             If ``architecture`` does not support imputation and anomaly detection.
         """
         parameters: ModelParameters = self.build()
-        if not isinstance(parameters, ReconstructionModel):
+        if not isinstance(parameters, ReconstructionNetworkBuilder):
             raise ValueError(f"{self.architecture} does not support imputation or anomaly detection.")
         return parameters
 
-    def build_imputation_model(self) -> ReconstructionModel | MaskedReconstructionModel:
+    def build_imputation_network_builder(self) -> ReconstructionNetworkBuilder | MaskedReconstructionNetworkBuilder:
         """
         Build the parameters for ``ImputerSettings``, preferring a mask-aware network when the model has one.
 
         Returns
         -------
-        ReconstructionModel | MaskedReconstructionModel
+        ReconstructionNetworkBuilder | MaskedReconstructionNetworkBuilder
             The parameters.
 
         Raises
@@ -197,19 +197,19 @@ class ModelSettings:
             If ``architecture`` does not support imputation.
         """
         parameters: ModelParameters = self.build()
-        if isinstance(parameters, MaskedReconstructionModel):
+        if isinstance(parameters, MaskedReconstructionNetworkBuilder):
             return parameters
-        if isinstance(parameters, ReconstructionModel):
+        if isinstance(parameters, ReconstructionNetworkBuilder):
             return parameters
         raise ValueError(f"{self.architecture} does not support imputation.")
 
-    def build_pretraining_model(self) -> PretrainingModel:
+    def build_pretraining_network_builder(self) -> PretrainingNetworkBuilder:
         """
         Build the parameters for ``RepresentationLearnerSettings``.
 
         Returns
         -------
-        PretrainingModel
+        PretrainingNetworkBuilder
             The parameters.
 
         Raises
@@ -218,17 +218,19 @@ class ModelSettings:
             If ``architecture`` has no self-supervised pretraining method.
         """
         parameters: ModelParameters = self.build()
-        if not isinstance(parameters, PretrainingModel):
+        if not isinstance(parameters, PretrainingNetworkBuilder):
             raise ValueError(f"{self.architecture} does not support self-supervised pretraining.")
         return parameters
 
-    def build_anomaly_detection_model(self) -> ReconstructionModel | ForecastingModel | AnomalyScoringModel:
+    def build_anomaly_detection_network_builder(
+        self,
+    ) -> ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder:
         """
         Build the parameters for ``AnomalyDetectorSettings``, preferring the model's own anomaly score.
 
         Returns
         -------
-        ReconstructionModel | ForecastingModel | AnomalyScoringModel
+        ReconstructionNetworkBuilder | ForecastNetworkBuilder | AnomalyScoringNetworkBuilder
             The parameters; the detector scores by the model's own score, the reconstruction error or the forecast
             error, in that order of preference.
 
@@ -238,21 +240,21 @@ class ModelSettings:
             If ``architecture`` supports no anomaly scoring.
         """
         parameters: ModelParameters = self.build()
-        if isinstance(parameters, AnomalyScoringModel):
+        if isinstance(parameters, AnomalyScoringNetworkBuilder):
             return parameters
-        if isinstance(parameters, ReconstructionModel):
+        if isinstance(parameters, ReconstructionNetworkBuilder):
             return parameters
-        if isinstance(parameters, ForecastingModel):
+        if isinstance(parameters, ForecastNetworkBuilder):
             return parameters
         raise ValueError(f"{self.architecture} does not support anomaly detection.")
 
-    def build_irregular_summary_model(self) -> IrregularSummaryModel:
+    def build_irregular_summary_network_builder(self) -> IrregularSummaryNetworkBuilder:
         """
         Build the parameters for ``IrregularClassifierSettings`` or ``IrregularRegressorSettings``.
 
         Returns
         -------
-        IrregularSummaryModel
+        IrregularSummaryNetworkBuilder
             The parameters.
 
         Raises
@@ -261,17 +263,17 @@ class ModelSettings:
             If ``architecture`` does not classify or regress irregularly sampled sequences.
         """
         parameters: ModelParameters = self.build()
-        if not isinstance(parameters, IrregularSummaryModel):
+        if not isinstance(parameters, IrregularSummaryNetworkBuilder):
             raise ValueError(f"{self.architecture} does not support irregular classification or regression.")
         return parameters
 
-    def build_irregular_interpolation_model(self) -> IrregularInterpolationModel:
+    def build_irregular_interpolation_network_builder(self) -> IrregularInterpolationNetworkBuilder:
         """
         Build the parameters for ``IrregularInterpolatorSettings``.
 
         Returns
         -------
-        IrregularInterpolationModel
+        IrregularInterpolationNetworkBuilder
             The parameters.
 
         Raises
@@ -280,17 +282,17 @@ class ModelSettings:
             If ``architecture`` does not interpolate irregularly sampled sequences.
         """
         parameters: ModelParameters = self.build()
-        if not isinstance(parameters, IrregularInterpolationModel):
+        if not isinstance(parameters, IrregularInterpolationNetworkBuilder):
             raise ValueError(f"{self.architecture} does not support irregular interpolation.")
         return parameters
 
-    def build_sequence_generation_model(self) -> SequenceGenerationModel:
+    def build_sequence_generation_network_builder(self) -> SequenceGenerationNetworkBuilder:
         """
         Build the parameters for ``GeneratorSettings``.
 
         Returns
         -------
-        SequenceGenerationModel
+        SequenceGenerationNetworkBuilder
             The parameters.
 
         Raises
@@ -299,6 +301,6 @@ class ModelSettings:
             If ``architecture`` does not generate sequences.
         """
         parameters: ModelParameters = self.build()
-        if not isinstance(parameters, SequenceGenerationModel):
+        if not isinstance(parameters, SequenceGenerationNetworkBuilder):
             raise ValueError(f"{self.architecture} does not support generation.")
         return parameters

@@ -3,7 +3,7 @@ from typing import cast
 from torch import Tensor, nn
 
 from .large_kernel_convolution import ModernTCNLargeKernelConvolution
-from .stage import ModernTCNStage
+from .stage_settings import ModernTCNStageSettings
 
 
 class ModernTCNBlock(nn.Module):
@@ -14,7 +14,7 @@ class ModernTCNBlock(nn.Module):
 
     Parameters
     ----------
-    stage : ModernTCNStage
+    stage : ModernTCNStageSettings
         The sizes of the stage the block belongs to.
     num_variables : int
         Number of variables (input channels).
@@ -24,7 +24,9 @@ class ModernTCNBlock(nn.Module):
         Dropout probability inside the feed-forward networks.
     """
 
-    def __init__(self, stage: ModernTCNStage, num_variables: int, feedforward_ratio: int, dropout: float) -> None:
+    def __init__(
+        self, stage: ModernTCNStageSettings, num_variables: int, feedforward_ratio: int, dropout: float
+    ) -> None:
         super().__init__()
         model_size: int = stage.model_size
         channels: int = num_variables * model_size

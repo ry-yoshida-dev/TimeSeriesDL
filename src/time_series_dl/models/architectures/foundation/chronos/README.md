@@ -31,4 +31,4 @@ layer tied to the token embedding.
 | [tokenizer.py](./tokenizer.py) | `ChronosTokenizer`: mean scaling and uniform quantization into tokens, and back. |
 | [model.py](./model.py) | `ChronosModel`: encoder-decoder over tokens, token cross-entropy and sampling of future paths. |
 | [forecast_network.py](./forecast_network.py) | `ChronosForecastNetwork`: each target channel as a univariate series, sampled or trained. |
-| [official_names.py](./official_names.py) | `ChronosOfficialNames`: the published `transformers` parameter names. |
+| [name_mapping_builder.py](./name_mapping_builder.py) | `ChronosNameMappingBuilder`: the published `transformers` parameter names. |

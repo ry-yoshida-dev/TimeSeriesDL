@@ -10,7 +10,7 @@ from time_series_dl.tasks.forecasting import (
     ConformityScore,
     Forecaster,
     ForecasterSettings,
-    ForecastWindow,
+    ForecastWindowSettings,
     QuantileObjective,
 )
 from time_series_dl.tasks.forecasting.objective import ForecastObjective
@@ -27,7 +27,7 @@ def _noisy_sine(length: int, noise: float, seed: int) -> np.ndarray:
 def _fit(objective: ForecastObjective) -> Forecaster:
     forecaster = ForecasterSettings(
         model=ModelSettings.from_parameters(DLinearParameters(kernel_size=5)),
-        window=ForecastWindow(input_length=24, horizon=HORIZON),
+        window=ForecastWindowSettings(input_length=24, horizon=HORIZON),
         objective=objective_config(objective),
         training=TrainingSettings(max_epochs=5, batch_size=64, device=Device.CPU, early_stopping_patience=None),
     ).build()

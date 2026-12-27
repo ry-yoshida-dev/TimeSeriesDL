@@ -6,7 +6,7 @@ from .mixer_configuration import TTMMixerConfiguration
 from .mixer_layer import TTMMixerLayer
 from .mixer_stack import TTMMixerStack
 from .model import TTMModel
-from .official_names import TTMOfficialNames
+from .name_mapping_builder import TTMNameMappingBuilder
 from .parameters import TTMParameters
 from .patch_mixer import TTMPatchMixer
 from .perceptron import TTMPerceptron
@@ -21,7 +21,7 @@ __all__ = [
     "TTMMixerLayer",
     "TTMMixerStack",
     "TTMModel",
-    "TTMOfficialNames",
+    "TTMNameMappingBuilder",
     "TTMParameters",
     "TTMPatchMixer",
     "TTMPerceptron",
