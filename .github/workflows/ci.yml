@@ -31,7 +31,7 @@ jobs:
           --with numpy==2.2.*
           --with scikit-learn==1.8.*
           --with scipy==1.15.*
-          --with torch==2.8.*
+          --with torch==2.9.*
           --with huggingface-hub==2.4.*
           --with safetensors==0.8.*
           --with pytest

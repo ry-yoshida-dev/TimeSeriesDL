@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T22:57:46.406137Z"
+exclude-newer = "2026-12-20T08:34:09.677248Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -1384,7 +1384,7 @@ requires-dist = [
     { name = "safetensors", marker = "extra == 'pretrained'", specifier = ">=0.8" },
     { name = "scikit-learn", specifier = ">=1.8" },
     { name = "scipy", specifier = ">=1.15" },
-    { name = "torch", specifier = ">=2.8" },
+    { name = "torch", specifier = ">=2.9" },
 ]
 provides-extras = ["pretrained"]
 
