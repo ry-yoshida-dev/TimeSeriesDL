@@ -74,6 +74,17 @@ FORECASTING_ARCHITECTURES: list[ModelArchitecture] = [
 ]
 
 
+# The defaults are the published sizes, up to 500 million weights, whose training exhausts the memory of a CI runner.
+SMALL_FOUNDATION_MODELS: dict[ModelArchitecture, dict[str, object | None]] = {
+    architecture: {"model_size": 32, "num_heads": 2, "feedforward_size": 64, **sizes}
+    for architecture, sizes in (
+        (ModelArchitecture.CHRONOS_BOLT, {"key_value_size": 16, "num_encoder_layers": 2, "num_decoder_layers": 2}),
+        (ModelArchitecture.CHRONOS, {"key_value_size": 16, "num_encoder_layers": 2, "num_decoder_layers": 2}),
+        (ModelArchitecture.TIMES_FM, {"head_size": 16, "num_layers": 2}),
+        (ModelArchitecture.MOMENT, {"key_value_size": 16, "num_layers": 2}),
+        (ModelArchitecture.TIMER, {"num_layers": 2}),
+    )
+}
 # Timer reads whole patches of 96 steps.
 INPUT_LENGTHS: dict[ModelArchitecture, int] = {ModelArchitecture.TIMER: 96}
 
@@ -82,7 +93,9 @@ INPUT_LENGTHS: dict[ModelArchitecture, int] = {ModelArchitecture.TIMER: 96}
 def test_forecaster_round_trip_of_every_model(
     tmp_path: Path, fast_training: TrainingSettings, sine_series: np.ndarray, architecture: ModelArchitecture
 ) -> None:
-    model: ForecastingModel = ModelSettings(architecture=architecture).build_forecasting_model()
+    model: ForecastingModel = ModelSettings(
+        architecture=architecture, parameters=SMALL_FOUNDATION_MODELS.get(architecture, {})
+    ).build_forecasting_model()
     # Generative models draw sample paths; their draws are seeded by the training settings, so they repeat.
     objective: ForecastObjective = (
         SampleObjective(num_samples=4)
