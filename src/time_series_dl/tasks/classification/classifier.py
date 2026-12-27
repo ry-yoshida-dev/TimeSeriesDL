@@ -7,7 +7,7 @@ from typing import Final, Self, cast
 import numpy as np
 import torch
 from array_type import FloatArray, IndexArray
-from classreg.tasks.classification import ClassScoreKind, ClassScores, MetricValues
+from classreg.tasks.classification import ClassificationMetricValues, ClassScoreKind, ClassScores
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
@@ -228,7 +228,7 @@ class SequenceClassifier:
         scores: ClassScores = self.predict_proba(X)
         return self.classes[np.argmax(scores.values, axis=1)]
 
-    def evaluate(self, X: FloatArray, y: LabelArray) -> MetricValues:
+    def evaluate(self, X: FloatArray, y: LabelArray) -> ClassificationMetricValues:
         """
         Measure the fitted classifier on labeled sequences.
 
@@ -241,7 +241,7 @@ class SequenceClassifier:
 
         Returns
         -------
-        MetricValues
+        ClassificationMetricValues
             The ``classreg`` classification metrics.
 
         Raises
@@ -254,7 +254,7 @@ class SequenceClassifier:
         scores: ClassScores = self.predict_proba(X)
         labels: LabelArray = self._validate_labels(y, scores.values.shape[0])
         predicted: LabelArray = self.classes[np.argmax(scores.values, axis=1)]
-        return MetricValues.compute(y_true=labels, y_pred=predicted, scores=scores)
+        return ClassificationMetricValues.compute(y_true=labels, y_pred=predicted, scores=scores)
 
     def save(self, path: Path) -> None:
         """

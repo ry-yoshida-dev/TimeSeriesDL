@@ -7,7 +7,7 @@ from typing import Self
 import numpy as np
 import torch
 from array_type import FloatArray
-from classreg.tasks.regression import MetricValues
+from classreg.tasks.regression import RegressionMetricValues
 from sklearn.exceptions import NotFittedError
 from torch import Tensor
 from torch.utils.data import TensorDataset
@@ -188,7 +188,7 @@ class IrregularSequenceRegressor:
         predictions: FloatArray = self._target_scaler.inverse_transform(outputs.double().numpy())
         return predictions if self._is_target_vector else predictions[:, 0]
 
-    def evaluate(self, X: IrregularSequenceCollection, y: FloatArray) -> tuple[MetricValues, ...]:
+    def evaluate(self, X: IrregularSequenceCollection, y: FloatArray) -> tuple[RegressionMetricValues, ...]:
         """
         Measure the fitted regressor on sequences with known targets.
 
@@ -201,7 +201,7 @@ class IrregularSequenceRegressor:
 
         Returns
         -------
-        tuple[MetricValues, ...]
+        tuple[RegressionMetricValues, ...]
             The ``classreg`` regression metrics of each output.
 
         Raises
@@ -216,7 +216,7 @@ class IrregularSequenceRegressor:
         if targets.shape[1] != self._num_outputs:
             raise ValueError(f"y must have {self._num_outputs} outputs, got {targets.shape[1]}")
         return tuple(
-            MetricValues.compute(y_true=targets[:, output], y_pred=predictions[:, output])
+            RegressionMetricValues.compute(y_true=targets[:, output], y_pred=predictions[:, output])
             for output in range(self._num_outputs)
         )
 

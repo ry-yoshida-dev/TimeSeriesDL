@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-20T23:44:29.300526Z"
+exclude-newer = "2026-12-20T23:56:02.372503Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -124,7 +124,7 @@ wheels = [
 
 [[package]]
 name = "classreg"
-version = "0.3.1"
+version = "0.4.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
@@ -136,9 +136,9 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.3.1/classreg-0.3.1.tar.gz", hash = "sha256:877826a0e387f66166e5b26f28dc18242b4f5aa1018d054983d9c706b728dbff" }
+sdist = { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.4.0/classreg-0.4.0.tar.gz", hash = "sha256:5fb731330412c504bfccf2a9f3512891face45e8da13019f8f9610a4a8c7c6d7" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.3.1/classreg-0.3.1-py3-none-any.whl", hash = "sha256:52d3e6d5d2225a6c9a7e4725392c14e6ae08d2cfb4645938389c4b2896435ffd" },
+    { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.4.0/classreg-0.4.0-py3-none-any.whl", hash = "sha256:4a2fed4aafee161bef55f923aac3ef8a46573e7c10af3c8e334361de9e8226d4" },
 ]
 
 [[package]]
@@ -246,7 +246,7 @@ nvtx = [
 
 [[package]]
 name = "data-scaler"
-version = "0.1.1"
+version = "0.2.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
@@ -255,9 +255,9 @@ dependencies = [
     { name = "parameter-validator" },
     { name = "scikit-learn" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/DataScaler/releases/download/v0.1.1/data_scaler-0.1.1.tar.gz", hash = "sha256:efe91d1c5d5699a4602a76667eda220af552090f94b5ae0a1797908ee713eee0" }
+sdist = { url = "https://github.com/ry-yoshida-dev/DataScaler/releases/download/v0.2.0/data_scaler-0.2.0.tar.gz", hash = "sha256:0ce7fa52201f94d2c036a111e92ca41412349716325ec04d852c6b896980e0e7" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/DataScaler/releases/download/v0.1.1/data_scaler-0.1.1-py3-none-any.whl", hash = "sha256:94e90898732a69b8a110615c5b73df70c1a5bba21446d8a7dd8a1cca925cc531" },
+    { url = "https://github.com/ry-yoshida-dev/DataScaler/releases/download/v0.2.0/data_scaler-0.2.0-py3-none-any.whl", hash = "sha256:a28df440f616e942310174c26dbba0216fc18a9a1bedfdef00c9512759a99575" },
 ]
 
 [[package]]
@@ -304,15 +304,15 @@ wheels = [
 
 [[package]]
 name = "dictconfig-handler"
-version = "0.2.0"
+version = "0.3.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "dataclass-initializer" },
     { name = "omegaconf" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.2.0/dictconfig_handler-0.2.0.tar.gz", hash = "sha256:ff18d15787ba7e2ff50c589c34ce6d3ba5b1d01f977ffe95224c1fa95318f376" }
+sdist = { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.3.0/dictconfig_handler-0.3.0.tar.gz", hash = "sha256:018ffc64389a24227628cfa4d2f024547a29c8c2883cf9ee1a9555c9cf748455" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.2.0/dictconfig_handler-0.2.0-py3-none-any.whl", hash = "sha256:b0e8d6b530bf68621a8d4c0d0ef407c0329dfe4e8e277cca29e38715f236418c" },
+    { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.3.0/dictconfig_handler-0.3.0-py3-none-any.whl", hash = "sha256:4cc0211afc3d991b37820dc59b4f5b8b8fa91cedebe3dd36312e158c0d2c478d" },
 ]
 
 [[package]]
@@ -1374,8 +1374,8 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "array-type", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "classreg", specifier = ">=0.3.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
-    { name = "data-scaler", specifier = ">=0.1.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "classreg", specifier = ">=0.4.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "data-scaler", specifier = ">=0.2.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "dataclass-initializer", specifier = ">=0.2.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "deep-learning-loss", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "huggingface-hub", marker = "extra == 'pretrained'", specifier = ">=2.4" },
