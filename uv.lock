@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-21T00:16:06.518696Z"
+exclude-newer = "2026-12-21T08:02:16.466387Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -124,7 +124,7 @@ wheels = [
 
 [[package]]
 name = "classreg"
-version = "0.4.0"
+version = "0.5.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
@@ -136,9 +136,9 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.4.0/classreg-0.4.0.tar.gz", hash = "sha256:5fb731330412c504bfccf2a9f3512891face45e8da13019f8f9610a4a8c7c6d7" }
+sdist = { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.5.0/classreg-0.5.0.tar.gz", hash = "sha256:f147a2ea3c22ed3386d0e0dc2b2466831fbe072a183a44c569a44ab0a5c3380d" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.4.0/classreg-0.4.0-py3-none-any.whl", hash = "sha256:4a2fed4aafee161bef55f923aac3ef8a46573e7c10af3c8e334361de9e8226d4" },
+    { url = "https://github.com/ry-yoshida-dev/ClassReg/releases/download/v0.5.0/classreg-0.5.0-py3-none-any.whl", hash = "sha256:67718b3e49a1f462e5203303f3164d4eb857e33c6054ef4058db81ee228d7a96" },
 ]
 
 [[package]]
